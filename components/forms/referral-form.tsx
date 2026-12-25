@@ -95,14 +95,7 @@ export const ReferralForm = ({
   const [departments, setDepartments] = useState(DEFAULT_DEPARTMENTS);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
-
-  
-
-  // Debug the props
-  useEffect(() => {
-    console.log("ReferralForm received patientId:", patientId);
-    console.log("ReferralForm received doctorId:", doctorId);
-  }, [patientId, doctorId]);
+  const [selectedDept, setSelectedDept] = useState("");
 
   
 
@@ -204,6 +197,27 @@ export const ReferralForm = ({
         special_instructions: undefined as string | undefined
       }
     });
+
+    const watchedDepartment = form.watch("referred_department");
+    useEffect(() => {
+      if (watchedDepartment !== selectedDept) {
+        setSelectedDept(watchedDepartment);
+        if (form.getValues("referred_to_doctor_id")) {
+          form.setValue("referred_to_doctor_id", undefined);
+        }
+      }
+    }, [watchedDepartment, selectedDept, form]);
+
+    const filteredDoctors = doctors
+      .filter((doc) => !currentDoctor || doc.id !== currentDoctor.id)
+      .filter((doc) => {
+        if (!selectedDept) return true;
+        const selectedDeptObj = departments.find((dept) => dept.value === selectedDept);
+        const selectedDeptName = selectedDeptObj?.label || "";
+        const doctorSpecLower = doc.specialization?.toLowerCase();
+        const doctorSpecObj = SPECIALIZATION.find((spec) => spec.value === doctorSpecLower);
+        return doctorSpecObj?.department === selectedDeptName;
+      });
   
  // Modified onSubmit function to generate a new referral number before submission
  const onSubmit: SubmitHandler<any> = async (values) => {
@@ -440,69 +454,42 @@ export const ReferralForm = ({
                         <FormField
                           control={form.control}
                           name="referred_to_doctor_id"
-                          render={({ field }) => {
-                            const [selectedDept, setSelectedDept] = useState(form.getValues("referred_department"));
-                            const watchedDepartment = form.watch("referred_department");
-
-                            useEffect(() => {
-                              if (watchedDepartment !== selectedDept) {
-                                setSelectedDept(watchedDepartment);
-                                if (field.value) {
-                                  setTimeout(() => {
-                                    form.setValue('referred_to_doctor_id', undefined);
-                                  }, 0);
-                                }
-                              }
-                            }, [watchedDepartment, selectedDept, field.value]);
-
-                            const filteredDoctors = doctors
-                              .filter(doc => doc.id !== currentDoctor.id)
-                              .filter(doc => {
-                                if (!selectedDept) return true;
-                                const selectedDeptObj = departments.find(dept => dept.value === selectedDept);
-                                const selectedDeptName = selectedDeptObj?.label || "";
-                                const doctorSpecLower = doc.specialization?.toLowerCase();
-                                const doctorSpecObj = SPECIALIZATION.find(spec => spec.value === doctorSpecLower);
-                                return doctorSpecObj?.department === selectedDeptName;
-                              });
-
-                            return (
-                              <FormItem>
-                                <FormLabel>Referred To Doctor</FormLabel>
-                                <div className="grid max-h-48 grid-cols-1 gap-2 overflow-y-auto rounded-md border border-border bg-surface-subtle p-2 sm:grid-cols-2">
-                                  {selectedDept && filteredDoctors.length === 0 ? (
-                                    <div className="col-span-2 py-6 text-center text-xs text-muted-foreground">
-                                      No doctors available in this department
-                                    </div>
-                                  ) : (
-                                    filteredDoctors.map((doctor) => (
-                                      <div
-                                        key={doctor.id}
-                                        className={`flex cursor-pointer items-center gap-2 rounded-md border p-2 transition-colors ${
-                                          field.value === doctor.id
-                                            ? 'border-primary bg-primary/10'
-                                            : 'border-border bg-card hover:bg-muted/60'
-                                        }`}
-                                        onClick={() => form.setValue('referred_to_doctor_id', doctor.id)}
-                                      >
-                                        <ProfileImage
-                                          url={doctor?.img}
-                                          name={doctor?.name}
-                                          bgColor={doctor?.colorCode}
-                                          className="h-8 w-8"
-                                        />
-                                        <div className="min-w-0">
-                                          <p className="truncate text-sm font-medium text-foreground">{doctor.name}</p>
-                                          <p className="truncate text-xs text-muted-foreground">{doctor.specialization}</p>
-                                        </div>
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Referred To Doctor</FormLabel>
+                              <div className="grid max-h-48 grid-cols-1 gap-2 overflow-y-auto rounded-md border border-border bg-surface-subtle p-2 sm:grid-cols-2">
+                                {selectedDept && filteredDoctors.length === 0 ? (
+                                  <div className="col-span-2 py-6 text-center text-xs text-muted-foreground">
+                                    No doctors available in this department
+                                  </div>
+                                ) : (
+                                  filteredDoctors.map((doctor) => (
+                                    <div
+                                      key={doctor.id}
+                                      className={`flex cursor-pointer items-center gap-2 rounded-md border p-2 transition-colors ${
+                                        field.value === doctor.id
+                                          ? 'border-primary bg-primary/10'
+                                          : 'border-border bg-card hover:bg-muted/60'
+                                      }`}
+                                      onClick={() => form.setValue('referred_to_doctor_id', doctor.id)}
+                                    >
+                                      <ProfileImage
+                                        url={doctor?.img}
+                                        name={doctor?.name}
+                                        bgColor={doctor?.colorCode}
+                                        className="h-8 w-8"
+                                      />
+                                      <div className="min-w-0">
+                                        <p className="truncate text-sm font-medium text-foreground">{doctor.name}</p>
+                                        <p className="truncate text-xs text-muted-foreground">{doctor.specialization}</p>
                                       </div>
-                                    ))
-                                  )}
-                                </div>
-                                <FormMessage />
-                              </FormItem>
-                            );
-                          }}
+                                    </div>
+                                  ))
+                                )}
+                              </div>
+                              <FormMessage />
+                            </FormItem>
+                          )}
                         />
                       )}
                     </div>

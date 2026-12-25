@@ -59,8 +59,7 @@ export const AddBills = ({ id, appId, servicesData }: DataProps) => {
       } else if (resp.error) {
         toast.error(resp.msg);
       }
-    } catch (error) {
-      console.log(error);
+    } catch {
       toast.error("Something went wrong. Please try again.");
     } finally {
       setIsLoading(false);

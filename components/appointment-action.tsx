@@ -38,8 +38,7 @@ export const AppointmentAction = ({ id, status }: ActionProps) => {
       } else {
         toast.error(resp.msg);
       }
-    } catch (error) {
-      console.log(error);
+    } catch {
       toast.error("Something went wrong. Try again later.");
     } finally {
       setIsLoading(false);

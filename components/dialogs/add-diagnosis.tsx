@@ -70,8 +70,7 @@ export const AddDiagnosis = ({
       } else {
         toast.error(res.error);
       }
-    } catch (error) {
-      console.log(error);
+    } catch {
       toast.error("Failed to add diagnosis");
     } finally {
       setLoading(false);

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { useForm } from "react-hook-form";
 import { beforeAll, describe, expect, it } from "vitest";
 import { CustomInput } from "@/components/custom-input";
@@ -14,20 +14,25 @@ beforeAll(() => {
   }
 });
 
-function TestClinicalForm() {
+function TestClinicalForm({
+  onSubmitValues,
+}: {
+  onSubmitValues?: (values: Record<string, unknown>) => void;
+}) {
   const form = useForm({
     defaultValues: {
       patientName: "",
       reason: "",
       type: "",
       consent: false,
+      urgent: false,
       gender: "female",
     },
   });
 
   return (
     <Form {...form}>
-      <form>
+      <form onSubmit={form.handleSubmit((values) => onSubmitValues?.(values))}>
         <CustomInput
           type="input"
           control={form.control}
@@ -61,6 +66,13 @@ function TestClinicalForm() {
           placeholder="Patient consents to clinical review."
         />
         <CustomInput
+          type="switch"
+          control={form.control}
+          name="urgent"
+          label="Urgent Flag"
+          placeholder="Prioritize this intake."
+        />
+        <CustomInput
           type="radio"
           control={form.control}
           name="gender"
@@ -70,6 +82,7 @@ function TestClinicalForm() {
             { label: "Male", value: "male" },
           ]}
         />
+        <button type="submit">Submit</button>
       </form>
     </Form>
   );
@@ -83,11 +96,35 @@ describe("Clinical forms & CustomInput controls", () => {
     expect(screen.getByLabelText("Reason for Visit")).toBeInTheDocument();
     expect(screen.getByText("Appointment Type")).toBeInTheDocument();
     expect(screen.getByLabelText("Treatment Consent")).toBeInTheDocument();
+    expect(screen.getByLabelText("Urgent Flag")).toBeInTheDocument();
     expect(screen.getByText("Female")).toBeInTheDocument();
     expect(screen.getByText("Male")).toBeInTheDocument();
 
     expect(container.innerHTML).not.toContain("shad-");
     expect(container.innerHTML).not.toContain("bg-black-800");
     expect(container.innerHTML).not.toContain("dark-");
+  });
+
+  it("synchronizes controlled state for checkbox, switch, and radio", () => {
+    render(<TestClinicalForm />);
+
+    const checkbox = screen.getByRole("checkbox", { name: "Treatment Consent" });
+    expect(checkbox).toHaveAttribute("data-state", "unchecked");
+    fireEvent.click(checkbox);
+    expect(checkbox).toHaveAttribute("data-state", "checked");
+    fireEvent.click(checkbox);
+    expect(checkbox).toHaveAttribute("data-state", "unchecked");
+
+    const toggle = screen.getByRole("switch", { name: "Urgent Flag" });
+    expect(toggle).toHaveAttribute("data-state", "unchecked");
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("data-state", "checked");
+
+    const maleRadio = screen.getByRole("radio", { name: "Male" });
+    const femaleRadio = screen.getByRole("radio", { name: "Female" });
+    expect(femaleRadio).toHaveAttribute("data-state", "checked");
+    fireEvent.click(maleRadio);
+    expect(maleRadio).toHaveAttribute("data-state", "checked");
+    expect(femaleRadio).toHaveAttribute("data-state", "unchecked");
   });
 });

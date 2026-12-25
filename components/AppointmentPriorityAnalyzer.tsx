@@ -918,15 +918,12 @@ class PriorityQueue<T> {
 // Define expanded keywords for conditions with their associated departments and priority levels
 const fetchKeywordGroups = async (): Promise<KeywordGroup[]> => {
   try {
-    console.log("Fetching keyword groups...");
     const groups = await getKeywordGroups();
-    console.log(`Fetched ${groups.length} keyword groups`);
     
     const activeGroups = groups
       .filter(group => group.isActive)
       .map(group => {
         const activeKeywords = group.keywords.filter(k => k.isActive);
-        console.log(`Group "${group.name}": ${activeKeywords.length} active keywords`);
         
         return {
           ...group,
@@ -935,7 +932,6 @@ const fetchKeywordGroups = async (): Promise<KeywordGroup[]> => {
         };
       });
       
-    console.log(`Returning ${activeGroups.length} active groups`);
     return activeGroups;
   } catch (error) {
     console.error('Failed to fetch keyword groups:', error);
@@ -1499,11 +1495,9 @@ if (doctors.length > 0) {
 
 
   const analyzeAppointmentPriority = useCallback((text: string) => {
-    console.log('ðŸ” analyzeAppointmentPriority called with:', text); // Debug log
     
     // Reset priority result when text is empty or too short
     if (!text || text.trim().length === 0) {
-      console.log('âŒ Text too short, resetting priority result');
       setPriorityResult(null);
       setLastAnalysisResult('');
       setMultiGroupResult(null);
@@ -1514,29 +1508,23 @@ if (doctors.length > 0) {
     }
     
     if (text.length < 2) {
-      console.log('âŒ Text length < 2 characters');
       return;
     }
     
     if (loadingKeywords) {
-      console.log('â³ Keywords still loading, skipping analysis');
       return;
     }
     
     if (keywordGroups.length === 0) {
-      console.log('âŒ No keyword groups available');
       return;
     }
     
-    console.log('âœ… Starting analysis...');
     setAnalyzingPriority(true);
     
     // Immediate analysis for better responsiveness
     const performAnalysis = () => {
       try {
-        console.log('ðŸ§  Performing findOptimalPathWithDijkstra analysis...');
         const result = findOptimalPathWithDijkstra(text);
-        console.log('ðŸ“Š Analysis result:', result);
         
         setPriorityResult(result);
   
@@ -1612,10 +1600,8 @@ if (doctors.length > 0) {
     // For single words or short inputs, analyze immediately
     // For longer inputs, use debouncing
     if (text.trim().split(/\s+/).length <= 2 || text.length <= 10) {
-      console.log('ðŸš€ Immediate analysis for short input');
       performAnalysis();
     } else {
-      console.log('â±ï¸ Debounced analysis for longer input');
       // Cancel previous timeout
       if (debounceTimeout) {
         clearTimeout(debounceTimeout);
@@ -1638,7 +1624,6 @@ if (doctors.length > 0) {
   ]);
 
   const forceAnalyze = useCallback(() => {
-    console.log('ðŸ”„ Force analyzing current note:', note);
     if (note && note.trim().length > 0) {
       analyzeAppointmentPriority(note);
     }
@@ -1647,9 +1632,6 @@ if (doctors.length > 0) {
   
 
   useEffect(() => {
-    console.log('ðŸ“ Note changed to:', note);
-    console.log('ðŸ”¢ Keyword groups length:', keywordGroups.length);
-    console.log('â³ Loading keywords:', loadingKeywords);
     
     // Add a small delay to ensure state is fully updated
     const analysisTimeout = setTimeout(() => {
@@ -1665,7 +1647,6 @@ if (doctors.length > 0) {
 // Update note when appointmentNote prop changes
 useEffect(() => {
   if (appointmentNote !== undefined && appointmentNote !== note) {
-    console.log('ðŸ”„ Updating note from prop:', appointmentNote);
     setNote(appointmentNote);
   }
 }, [appointmentNote]); // Kept minimal dependencies

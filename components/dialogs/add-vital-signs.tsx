@@ -69,8 +69,7 @@ export const AddVitalSigns = ({
       } else {
         toast.error(res.msg);
       }
-    } catch (error) {
-      console.log(error);
+    } catch {
       toast.error("Failed to add vital signs");
     } finally {
       setIsLoading(false);

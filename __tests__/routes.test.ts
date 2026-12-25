@@ -65,7 +65,24 @@ describe("routeAccess", () => {
     ]);
   });
 
-  it("defines /patient/registrations rule in routeAccess", () => {
-    expect(routeAccess["/patient/registrations"]).toEqual(["patient"]);
+  it("defines /patient/registration(.*) rule before /patient(.*) in routeAccess", () => {
+    const keys = Object.keys(routeAccess);
+    expect(keys.indexOf("/patient/registration(.*)")).toBeLessThan(
+      keys.indexOf("/patient(.*)")
+    );
+    expect(matchRouteRoles("/patient/registration")).toEqual(["patient"]);
+  });
+
+  it("orders /record/billing/patient(.*) before /record/billing(.*)", () => {
+    const keys = Object.keys(routeAccess);
+    expect(keys.indexOf("/record/billing/patient(.*)")).toBeLessThan(
+      keys.indexOf("/record/billing(.*)")
+    );
+    expect(matchRouteRoles("/record/billing/patient")).toEqual([
+      "patient",
+      "admin",
+      "cashier",
+    ]);
+    expect(matchRouteRoles("/record/billing")).toEqual(["admin", "cashier"]);
   });
 });

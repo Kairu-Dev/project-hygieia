@@ -115,8 +115,7 @@ export const DoctorForm = () => {
       } else if (resp.error) {
         toast.error(resp.message);
       }
-    } catch (error) {
-      console.log(error);
+    } catch {
       toast.error("Something went wrong");
     } finally {
       setIsLoading(false);

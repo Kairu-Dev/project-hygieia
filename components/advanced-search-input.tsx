@@ -826,12 +826,7 @@ const createQueryString = useCallback(
 // Handle form submission
 const handleSearch = (e: FormEvent) => {
   e.preventDefault();
-  
-  // Add debug logging
-  console.log('Search input:', searchValue);
   const queryString = createQueryString(searchValue);
-  console.log('Generated query string:', queryString);
-  console.log('Final URL:', pathname + (queryString ? "?" + queryString : ""));
   
   // Save to search history if not empty
   if (searchValue.trim() && !searchHistory.includes(searchValue.trim())) {

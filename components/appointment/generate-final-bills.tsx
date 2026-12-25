@@ -32,8 +32,6 @@ export const GenerateFinalBills = ({ id, total_bill }: DataProps) => {
   const [isLoading, setIsLoading] = useState(false);
   const [open, setOpen] = useState(false);
   const router = useRouter();
-  
-  console.log("GenerateFinalBills rendering with:", { id, total_bill });
 
   const form = useForm<z.input<typeof PaymentSchema>, unknown, z.output<typeof PaymentSchema>>({
     resolver: zodResolver(PaymentSchema),
@@ -47,12 +45,6 @@ export const GenerateFinalBills = ({ id, total_bill }: DataProps) => {
 
   // Reset form values when dialog opens or when total_bill/id changes
   useEffect(() => {
-    console.log("Form values being updated:", { 
-      id: id?.toString() || "", 
-      total_bill: total_bill?.toString() || "0" 
-    });
-    
-    // Reset the form with current values when dependencies change
     form.reset({
       id: id?.toString() || "",
       bill_date: new Date(),
@@ -63,14 +55,9 @@ export const GenerateFinalBills = ({ id, total_bill }: DataProps) => {
 
   // Separated form submission logic
   const handleOnSubmit = useCallback(async (values: z.infer<typeof PaymentSchema>) => {
-    console.log("Submit handler called with values:", values);
-    
     try {
       setIsLoading(true);
-      console.log("Starting submission process");
-
       const resp = await generateBill(values);
-      console.log("Received response:", resp);
 
       if (resp.success) {
         toast.success("Patient bill generated successfully!");
@@ -80,22 +67,15 @@ export const GenerateFinalBills = ({ id, total_bill }: DataProps) => {
       } else if (resp.error) {
         toast.error(resp.msg);
       }
-    } catch (error) {
-      console.error("Submission error:", error);
+    } catch {
       toast.error("Something went wrong. Please try again.");
     } finally {
       setIsLoading(false);
-      console.log("Submission process completed");
     }
   }, [form, router]);
 
-  // Handle dialog open state
   const handleOpenChange = useCallback((newOpen: boolean) => {
-    console.log("Dialog open state changing to:", newOpen);
-    
     if (newOpen) {
-      // When opening the dialog, ensure form has fresh values
-      console.log("Dialog opening, resetting form");
       form.reset({
         id: id?.toString() || "",
         bill_date: new Date(),
@@ -103,15 +83,11 @@ export const GenerateFinalBills = ({ id, total_bill }: DataProps) => {
         total_amount: total_bill?.toString() || "0",
       });
     }
-    
     setOpen(newOpen);
   }, [form, id, total_bill]);
 
-  // Form submission wrapper for logging
   const onSubmit = useCallback((e: React.FormEvent) => {
-    console.log("Form onSubmit triggered");
     form.handleSubmit((values) => {
-      console.log("Form validation passed, calling handleOnSubmit");
       handleOnSubmit(values);
     })(e);
   }, [form, handleOnSubmit]);

@@ -37,6 +37,7 @@ const RenderInput = <TFieldValues extends FieldValues = FieldValues, TTransforme
                 <Input
                 type={props.inputType}
                 placeholder={props.placeholder}
+                disabled={props.disabled}
                 {...field}
                 value={field.value ?? ""}
                 />
@@ -51,6 +52,7 @@ const RenderInput = <TFieldValues extends FieldValues = FieldValues, TTransforme
             placeholder={props.placeholder}
             international
             withCountryCallingCode
+            disabled={props.disabled}
             value={field.value as E164Number | undefined}
             onChange={field.onChange}
             className="input-phone"
@@ -60,7 +62,7 @@ const RenderInput = <TFieldValues extends FieldValues = FieldValues, TTransforme
 
     case "select":
       return (
-        <Select onValueChange={field.onChange} value={field?.value}>
+        <Select onValueChange={field.onChange} value={field?.value} disabled={props.disabled}>
           <FormControl>
             <SelectTrigger>
               <SelectValue placeholder={props.placeholder} />
@@ -76,59 +78,83 @@ const RenderInput = <TFieldValues extends FieldValues = FieldValues, TTransforme
         </Select>
       );
 
-      case "checkbox":
-  return (
-    <div className="mb-3 flex items-start gap-3">
-      <Checkbox
-        id={props.name}
-        className="mt-0.5"
-        onCheckedChange={(e) => field.onChange(e === true || null)}
-      />
-      <div className="grid gap-1 leading-normal">
-        <label
-          htmlFor={props.name}
-          className="checkbox-label cursor-pointer text-sm font-medium leading-normal text-foreground peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-        >
-          {props.label}
-        </label>
-        <p className="text-xs text-muted-foreground">{props.placeholder}</p>
-      </div>
-    </div>
-  );
+    case "checkbox":
+      return (
+        <div className="mb-3 flex items-start gap-3">
+          <Checkbox
+            id={props.name}
+            className="mt-0.5"
+            checked={Boolean(field.value)}
+            onCheckedChange={(checked) => field.onChange(checked === true)}
+            disabled={props.disabled}
+          />
+          <div className="grid gap-1 leading-normal">
+            <label
+              htmlFor={props.name}
+              className="checkbox-label cursor-pointer text-sm font-medium leading-normal text-foreground peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+            >
+              {props.label}
+            </label>
+            <p className="text-xs text-muted-foreground">{props.placeholder}</p>
+          </div>
+        </div>
+      );
 
-  case "radio":
-    return (
-      <div className="w-full">
-        <FormLabel className="mb-2 block text-sm font-medium text-foreground">{props.label}</FormLabel>
-        <RadioGroup
-          defaultValue={props.defaultValue}
-          onChange={field.onChange}
-          className="flex gap-3"
-        >
-          {props?.selectList?.map((i, id) => (
-            <div className="flex w-full items-center" key={id}>
-              <RadioGroupItem
-                value={i.value}
-                id={i.value}
-                className="peer sr-only"
-              />
-              <Label
-                htmlFor={i.value}
-                className="flex flex-1 cursor-pointer items-center justify-center rounded-md border border-input bg-background p-3 text-sm font-medium text-foreground transition-colors hover:bg-muted peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/10 peer-data-[state=checked]:text-primary"
-              >
-                {i.label}
-              </Label>
-            </div>
-          ))}
-        </RadioGroup>
-      </div>
-    );
+    case "switch":
+      return (
+        <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-card p-3">
+          <div className="grid gap-0.5">
+            <Label htmlFor={props.name} className="cursor-pointer text-sm font-medium text-foreground">
+              {props.label}
+            </Label>
+            {props.placeholder && (
+              <p className="text-xs text-muted-foreground">{props.placeholder}</p>
+            )}
+          </div>
+          <Switch
+            id={props.name}
+            checked={Boolean(field.value)}
+            onCheckedChange={(checked) => field.onChange(checked === true)}
+            disabled={props.disabled}
+          />
+        </div>
+      );
+
+    case "radio":
+      return (
+        <div className="w-full">
+          <FormLabel className="mb-2 block text-sm font-medium text-foreground">{props.label}</FormLabel>
+          <RadioGroup
+            value={field.value ?? props.defaultValue}
+            onValueChange={field.onChange}
+            disabled={props.disabled}
+            className="flex gap-3"
+          >
+            {props?.selectList?.map((i, id) => (
+              <div className="flex w-full items-center" key={id}>
+                <RadioGroupItem
+                  value={i.value}
+                  id={i.value}
+                  className="peer sr-only"
+                />
+                <Label
+                  htmlFor={i.value}
+                  className="flex flex-1 cursor-pointer items-center justify-center rounded-md border border-input bg-background p-3 text-sm font-medium text-foreground transition-colors hover:bg-muted peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/10 peer-data-[state=checked]:text-primary"
+                >
+                  {i.label}
+                </Label>
+              </div>
+            ))}
+          </RadioGroup>
+        </div>
+      );
   
   case "textarea":
     return (
       <FormControl>
         <Textarea
           placeholder={props.placeholder}
+          disabled={props.disabled}
           {...field}
         />
       </FormControl>
@@ -145,7 +171,7 @@ export const CustomInput = <TFieldValues extends FieldValues = FieldValues, TTra
         name={name}
         render={({ field }) => (
             <FormItem className="w-full">
-                {type !== "radio" && type !== "checkbox" && (
+                {type !== "radio" && type !== "checkbox" && type !== "switch" && (
                     <FormLabel>{label}</FormLabel>
                 )}
                 <RenderInput field={field} props={props} />

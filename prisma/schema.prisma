@@ -152,7 +152,7 @@ model Referral {
   @@index([referring_doctor_id])
   @@index([referred_to_doctor_id])
   @@index([appointment_id])
-  @@index([referral_number])
+  @@index([status, urgency])
 }
 
 model Patient {
@@ -234,6 +234,8 @@ model WorkingDays {
 
   created_at      DateTime @default(now())
   updated_at      DateTime @updatedAt
+
+  @@index([doctor_id])
 }
 
 model Staff {
@@ -293,6 +295,10 @@ model Appointment {
   @@index([patient_id])
   @@index([doctor_id])
   @@index([booked_by])
+  @@index([status, appointment_date])
+  @@index([doctor_id, appointment_date])
+  @@index([patient_id, appointment_date])
+  @@index([priority_level, appointment_date])
 }
 
 model PriorityAssessment {
@@ -339,6 +345,9 @@ model Payment {
 
   created_at      DateTime @default(now())
   updated_at      DateTime @updatedAt
+
+  @@index([patient_id])
+  @@index([status, bill_date])
 }
 
 model PatientBills {
@@ -354,6 +363,9 @@ model PatientBills {
 
   created_at      DateTime @default(now())
   updated_at      DateTime @updatedAt
+
+  @@index([bill_id])
+  @@index([service_id])
 }
 
 model LabTest {
@@ -363,13 +375,16 @@ model LabTest {
   result        String
   status        String
   notes         String?
-  service_id    Int @unique
+  service_id    Int
   services      Services @relation(fields: [service_id], references: [id])
 
   medical_record MedicalRecords  @relation(fields: [record_id], references: [id], onDelete: Cascade)
 
   created_at    DateTime @default(now())
   updated_at    DateTime @updatedAt
+
+  @@index([record_id])
+  @@index([service_id])
 }
 
 model MedicalRecords {
@@ -393,6 +408,10 @@ model MedicalRecords {
   updated_at      DateTime @updatedAt
 
   referrals             Referral[]
+
+  @@index([patient_id])
+  @@index([appointment_id])
+  @@index([doctor_id])
 }
 
 model VitalSigns {
@@ -411,6 +430,9 @@ model VitalSigns {
 
   created_at        DateTime  @default(now())
   updated_at        DateTime  @updatedAt
+
+  @@index([patient_id, created_at])
+  @@index([medical_id])
 }
 
 model Diagnosis {
@@ -429,6 +451,10 @@ model Diagnosis {
 
   created_at       DateTime  @default(now())
   updated_at       DateTime  @updatedAt
+
+  @@index([patient_id])
+  @@index([medical_id])
+  @@index([doctor_id])
 }
 
 model AuditLog {
@@ -441,6 +467,9 @@ model AuditLog {
 
   created_at  DateTime @default(now())
   updated_at  DateTime @updatedAt
+
+  @@index([user_id, created_at])
+  @@index([model, record_id])
 }
 
 model Rating {
@@ -455,6 +484,9 @@ model Rating {
 
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
+
+  @@index([staff_id])
+  @@index([patient_id])
 }
 
 model Services {
@@ -462,7 +494,7 @@ model Services {
   service_name    String
   description     String
   price           Float
-  labtest         LabTest?
+  labtest         LabTest[]
   bills           PatientBills[]
 
   created_at      DateTime @default(now())
@@ -501,6 +533,7 @@ model Keyword {
   group         KeywordGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
   
   @@unique([text, groupId]) // Prevent duplicate keywords in same group
+  @@index([groupId, isActive])
   @@map("keywords")
 }
 
@@ -516,329 +549,3 @@ model AdvancedSettings {
 
   @@map("advanced_settings")
 }
-
-
-/* 
-
-old schema
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
-generator client {
-  provider = "prisma-client-js"
-}
-
-datasource db {
-  provider = "postgresql"
-}
-
-//https://www.prisma.io/docs/getting-started/setup-prisma/start-from-scratch/relational-databases/using-prisma-migrate-typescript-postgresql
-
-enum Role {
-  ADMIN
-  NURSE
-  DOCTOR
-  PHYSICAL_THERAPIST
-  LAB_TECHNICIAN
-  PATIENT
-  CASHIER
-}
-
-enum Status {
-  ACTIVE
-  INACTIVE
-  DORMANT
-}
-
-enum JOBTYPE {
-  FULL
-  PART
-}
-
-enum Gender {
-  MALE
-  FEMALE
-}
-
-enum AppointmentStatus {
-  PENDING
-  SCHEDULED
-  CANCELLED
-  COMPLETED
-}
-
-enum PaymentMethod {
-  CASH
-  CARD
-}
-
-enum PaymentStatus {
-  PAID
-  UNPAID
-  PART
-}
-
-model Patient {
-  id                       String   @id //clerk userId
-  first_name               String
-  last_name                String
-  date_of_birth            DateTime
-  gender                   Gender @default(MALE)
-  phone                    String
-  email                    String   @unique
-  marital_status           String
-  address                  String
-  emergency_contact_name   String
-  emergency_contact_number String
-  relation                 String
-  blood_group              String?
-  allergies                String?
-  medical_conditions       String?
-  medical_history          String?
-  insurance_provider       String?
-  insurance_number         String?
-  privacy_consent          Boolean
-  service_consent          Boolean
-  medical_consent          Boolean
-  img                      String?
-  colorCode                String?
-
-  appointments             Appointment[]
-  medical                  MedicalRecords[]
-  payments                 Payment[]
-  ratings                  Rating[]
-
-  created_at               DateTime @default(now())
-  updated_at               DateTime @updatedAt
-}
-
-model Doctor {
-  id                    String   @id
-  email                 String   @unique
-  name                  String
-  specialization        String
-  license_number        String
-  phone                 String
-  address               String
-  department            String?
-  img                   String?
-  colorCode             String?
-  availability_status   String?
-
-  type                  JOBTYPE @default(FULL)
-  working_days          WorkingDays[]
-  appointments          Appointment[]
-  ratings               Rating[]
-  diagnosis             Diagnosis[] 
-
-  created_at            DateTime @default(now())
-  updated_at            DateTime @updatedAt
-}
-
-
-model WorkingDays {
-  id              Int   @id @default(autoincrement())
-  doctor_id       String
-  day             String
-  start_time      String
-  close_time      String
-
-  doctor          Doctor  @relation(fields: [doctor_id], references: [id], onDelete: Cascade)
-
-  created_at      DateTime @default(now())
-  updated_at      DateTime @updatedAt
-}
-
-
-model Staff {
-  id            String   @id
-  email         String   @unique
-  name          String
-  phone         String
-  address       String
-  department    String?
-  img           String?
-  license_number String?
-  colorCode      String?
-
-  role          Role
-  status        Status @default(ACTIVE)
-
-  created_at    DateTime @default(now())
-  updated_at    DateTime @updatedAt
-}
-
-
-model Appointment {
-  id                Int   @id @default(autoincrement())
-  patient_id        String
-  doctor_id         String
-  appointment_date  DateTime
-  time              String
-  status            AppointmentStatus @default(PENDING)
-  type              String
-  note              String?
-  patient           Patient  @relation(fields: [patient_id], references: [id], onDelete: Cascade)
-  doctor            Doctor   @relation(fields: [doctor_id], references: [id],  onDelete:  Cascade)
-
-  bills             Payment[]
-  medical           MedicalRecords[]
-
-  reason            String?
-  created_at        DateTime @default(now())
-  updated_at        DateTime @updatedAt
-}
-
-model Payment {
-  id              Int   @id @default(autoincrement())
-  bill_id         Int?
-  patient_id      String
-  appointment_id  Int @unique
-  bill_date       DateTime
-  payment_date    DateTime
-  discount        Float
-  total_amount    Float
-  amount_paid     Float
-
-  payment_method  PaymentMethod @default(CASH)
-  status          PaymentStatus @default(UNPAID)
-  receipt_number  Int @default(autoincrement())
-
-  appointment     Appointment @relation(fields: [appointment_id], references: [id], onDelete: Cascade)
-  patient         Patient  @relation(fields: [patient_id], references: [id], onDelete: Cascade)
-  bills           PatientBills[]
-
-  created_at      DateTime @default(now())
-  updated_at      DateTime @updatedAt
-}
-
-model PatientBills {
-  id              Int   @id @default(autoincrement())
-  bill_id         Int
-  service_id      Int
-  service_date    DateTime
-  quantity        Int
-  unit_cost       Float
-  total_cost      Float
-  service         Services @relation(fields: [service_id], references: [id])
-  payment         Payment @relation(fields: [bill_id], references: [id], onDelete: Cascade)
-
-  created_at      DateTime @default(now())
-  updated_at      DateTime @updatedAt
-}
-
-model LabTest {
-  id            Int   @id @default(autoincrement())
-  record_id     Int
-  test_date     DateTime
-  result        String
-  status        String
-  notes         String?
-  service_id    Int @unique
-  services      Services @relation(fields: [service_id], references: [id])
-
-  medical_record MedicalRecords  @relation(fields: [record_id], references: [id], onDelete: Cascade)
-
-  created_at    DateTime @default(now())
-  updated_at    DateTime @updatedAt
-}
-
-model MedicalRecords {
-  id              Int @id @default(autoincrement())
-  patient_id      String
-  appointment_id  Int
-  doctor_id       String
-  treatment_plan  String?
-  prescriptions   String?
-  lab_request     String?
-
-  appointment     Appointment @relation(fields: [appointment_id], references: [id], onDelete: Cascade)
-  patient         Patient  @relation(fields: [patient_id], references: [id], onDelete: Cascade)
-  lab_test        LabTest[]
-  notes           String?
- 
-  vital_signs     VitalSigns[]
-  diagnosis       Diagnosis[]
-
-  created_at      DateTime @default(now())
-  updated_at      DateTime @updatedAt
-}
-
-model VitalSigns {
-  id                Int      @id @default(autoincrement())
-  patient_id        String
-  medical_id        Int  
-  medical           MedicalRecords @relation(fields: [medical_id], references: [id], onDelete: Cascade)
-  body_temperature   Float    
-  systolic          Int       
-  diastolic         Int     
-  heartRate         String      
-  respiratory_rate   Int?       
-  oxygen_saturation  Int?     
-  weight            Float     
-  height            Float     
-
-  created_at        DateTime  @default(now())
-  updated_at        DateTime  @updatedAt
-}
-
-model Diagnosis {
-  id              Int      @id @default(autoincrement())
-  patient_id      String
-  medical_id      Int
-  doctor_id       String
-  doctor          Doctor    @relation(fields: [doctor_id], references: [id])
-  symptoms        String    
-  diagnosis       String    
-  notes           String?   
-  prescribed_medications String?   
-  follow_up_plan   String?
-
-  medical          MedicalRecords @relation(fields: [medical_id ], references: [id], onDelete: Cascade)
-
-  created_at       DateTime  @default(now())
-  updated_at       DateTime  @updatedAt
-}
-
-model AuditLog {
-  id          Int   @id @default(autoincrement())
-  user_id     String
-  record_id   String
-  action      String
-  details     String?
-  model       String
-
-  created_at  DateTime @default(now())
-  updated_at  DateTime @updatedAt
-}
-
-model Rating {
-  id         Int      @id @default(autoincrement())
-  staff_id   String
-  patient_id String
-  rating     Int      
-  comment    String?  
-
-  doctor     Doctor   @relation(fields: [staff_id], references: [id], onDelete: Cascade)
-  patient    Patient  @relation(fields: [patient_id], references: [id], onDelete: Cascade)
-
-  created_at DateTime @default(now())
-  updated_at DateTime @updatedAt
-}
-
-model Services {
-  id             Int    @id @default(autoincrement())
-  service_name    String
-  description     String
-  price           Float
-  labtest         LabTest?
-  bills           PatientBills[]
-
-  created_at      DateTime @default(now())
-  updated_at      DateTime @updatedAt
-}
-
-*/

@@ -1,27 +1,33 @@
-import db from '@/lib/db';
-import { NextResponse } from 'next/server';
-//app>api>doctors>route.ts
+import { isAuthorizationError, requireAuth } from "@/lib/auth-guard";
+import db from "@/lib/db";
+import { logServerError } from "@/lib/logger";
+import { NextResponse } from "next/server";
 
 export async function GET() {
   try {
-    // For the referral system, we want to fetch all doctors without requiring authentication
-    // This allows the component to function properly in various contexts
-    
-    // Fetch all doctors with their department
+    await requireAuth();
+
     const doctors = await db.doctor.findMany({
       select: {
         id: true,
         name: true,
         specialization: true,
-        department: true
-      }
+        department: true,
+      },
     });
 
     return NextResponse.json(doctors);
   } catch (error) {
-    console.error('Error fetching doctors:', error);
+    if (isAuthorizationError(error)) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status }
+      );
+    }
+
+    logServerError("api.doctors.get", error);
     return NextResponse.json(
-      { error: 'Failed to fetch doctors' },
+      { error: "Failed to fetch doctors" },
       { status: 500 }
     );
   }
