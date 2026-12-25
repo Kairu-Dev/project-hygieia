@@ -1,75 +1,173 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@import "tw-animate-css";
 
-/* ========================================== TAILWIND STYLES */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --font-sans: var(--font-sans), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+
+  --color-background: var(--background);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-status-success: var(--status-success);
+  --color-status-success-subtle: var(--status-success-subtle);
+  --color-status-success-foreground: var(--status-success-foreground);
+  --color-status-warning: var(--status-warning);
+  --color-status-warning-subtle: var(--status-warning-subtle);
+  --color-status-warning-foreground: var(--status-warning-foreground);
+  --color-status-danger: var(--status-danger);
+  --color-status-danger-subtle: var(--status-danger-subtle);
+  --color-status-danger-foreground: var(--status-danger-foreground);
+  --color-status-info: var(--status-info);
+  --color-status-info-subtle: var(--status-info-subtle);
+  --color-status-info-foreground: var(--status-info-foreground);
+
+  --color-light-200: var(--foreground);
+  --color-dark-200: var(--surface-subtle);
+  --color-dark-300: var(--background);
+  --color-dark-400: var(--card);
+  --color-dark-500: var(--border);
+  --color-dark-600: var(--muted-foreground);
+  --color-dark-700: var(--foreground);
+  --color-black-800: var(--surface-subtle);
+}
+
+:root {
+  color-scheme: light;
+  --background: oklch(0.985 0.004 255);
+  --surface-subtle: oklch(0.962 0.006 255);
+  --foreground: oklch(0.195 0.015 255);
+  --card: oklch(0.996 0.002 255);
+  --card-foreground: oklch(0.195 0.015 255);
+  --popover: oklch(0.996 0.002 255);
+  --popover-foreground: oklch(0.195 0.015 255);
+  --primary: oklch(0.495 0.165 255);
+  --primary-foreground: oklch(0.985 0.004 255);
+  --secondary: oklch(0.935 0.008 255);
+  --secondary-foreground: oklch(0.240 0.015 255);
+  --muted: oklch(0.945 0.006 255);
+  --muted-foreground: oklch(0.475 0.015 255);
+  --accent: oklch(0.935 0.012 255);
+  --accent-foreground: oklch(0.215 0.018 255);
+  --destructive: oklch(0.545 0.195 25);
+  --destructive-foreground: oklch(0.985 0.004 255);
+  --border: oklch(0.895 0.008 255);
+  --input: oklch(0.865 0.010 255);
+  --ring: oklch(0.550 0.160 255);
+  --radius: 0.5rem;
+
+  --status-success: oklch(0.510 0.140 155);
+  --status-success-subtle: oklch(0.955 0.025 155);
+  --status-success-foreground: oklch(0.320 0.105 155);
+  --status-warning: oklch(0.640 0.155 75);
+  --status-warning-subtle: oklch(0.960 0.030 80);
+  --status-warning-foreground: oklch(0.380 0.105 68);
+  --status-danger: oklch(0.545 0.195 25);
+  --status-danger-subtle: oklch(0.955 0.028 25);
+  --status-danger-foreground: oklch(0.385 0.150 25);
+  --status-info: oklch(0.540 0.135 235);
+  --status-info-subtle: oklch(0.955 0.022 240);
+  --status-info-foreground: oklch(0.340 0.105 240);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.155 0.010 255);
+  --surface-subtle: oklch(0.185 0.011 255);
+  --foreground: oklch(0.945 0.006 255);
+  --card: oklch(0.205 0.012 255);
+  --card-foreground: oklch(0.945 0.006 255);
+  --popover: oklch(0.205 0.012 255);
+  --popover-foreground: oklch(0.945 0.006 255);
+  --primary: oklch(0.665 0.150 255);
+  --primary-foreground: oklch(0.155 0.012 255);
+  --secondary: oklch(0.245 0.012 255);
+  --secondary-foreground: oklch(0.920 0.006 255);
+  --muted: oklch(0.230 0.011 255);
+  --muted-foreground: oklch(0.685 0.012 255);
+  --accent: oklch(0.255 0.016 255);
+  --accent-foreground: oklch(0.945 0.006 255);
+  --destructive: oklch(0.675 0.180 25);
+  --destructive-foreground: oklch(0.155 0.012 255);
+  --border: oklch(0.285 0.012 255);
+  --input: oklch(0.320 0.014 255);
+  --ring: oklch(0.680 0.145 255);
+
+  --status-success: oklch(0.690 0.140 155);
+  --status-success-subtle: oklch(0.240 0.045 155);
+  --status-success-foreground: oklch(0.840 0.100 155);
+  --status-warning: oklch(0.760 0.145 75);
+  --status-warning-subtle: oklch(0.255 0.045 75);
+  --status-warning-foreground: oklch(0.880 0.105 80);
+  --status-danger: oklch(0.675 0.180 25);
+  --status-danger-subtle: oklch(0.255 0.055 25);
+  --status-danger-foreground: oklch(0.860 0.110 25);
+  --status-info: oklch(0.700 0.130 235);
+  --status-info-subtle: oklch(0.245 0.045 240);
+  --status-info-foreground: oklch(0.855 0.095 240);
+}
+
 @layer base {
-  /* Remove scrollbar */
-  .remove-scrollbar::-webkit-scrollbar {
-    width: 0px;
-    height: 0px;
-    border-radius: 0px;
+  * {
+    @apply border-border;
   }
 
-  .dark {
-    --background: 210 12% 9%;  /* #131619 (your dark-300) */
-    --foreground: 210 40% 98%; /* Light text color for dark mode */
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "cv01" 1, "ss01" 1;
   }
 
-  .remove-scrollbar::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  .remove-scrollbar::-webkit-scrollbar-thumb {
-    background: transparent;
-    border-radius: 0px;
-  }
-
-  .remove-scrollbar::-webkit-scrollbar-thumb:hover {
-    /* background: #1e2238; */
-    background: transparent;
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
 @layer utilities {
-  /* ===== UTILITIES */
-  .sidebar {
-    @apply remove-scrollbar w-full max-w-72 flex-col overflow-auto bg-black-800 h-screen !important; /*removed px-7 py-10 */
+  .font-clinical {
+    font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
   }
 
   .doctorCard {
-    @apply bg-teal-900 p-4 rounded-md flex gap-4 w-full md:w-[48%] xl:w-[45%] 2xl:w-[48%];
-  }
-
-
-  .acer-bg {
-    background-image: url('/AcerPalmatumShape.png');
-  }
- 
-
-
-  .left-sidebar {
-    @apply hidden lg:flex;
-  }
-
-  .right-sidebar {
-    @apply hidden xl:flex;
-  }
-
-  .clip-text {
-    @apply bg-clip-text text-transparent;
-  }
-
-  .bg-image {
-    @apply bg-black-900 bg-light-rays bg-cover bg-no-repeat;
+    @apply bg-card border border-border p-4 rounded-lg flex gap-4 w-full md:w-[48%] xl:w-[45%] 2xl:w-[48%];
   }
 
   .header {
-    @apply text-32-bold md:text-36-bold;
+    @apply text-2xl font-semibold tracking-tight md:text-3xl;
   }
 
   .sub-header {
-    @apply text-18-bold md:text-24-bold;
+    @apply text-lg font-semibold tracking-tight md:text-xl;
   }
 
   .container {
@@ -80,80 +178,42 @@
     @apply mx-auto flex size-full flex-col py-10;
   }
 
-  .side-img {
-    @apply hidden h-full object-cover md:block;
-  }
-
   .copyright {
-    @apply text-14-regular justify-items-end text-center text-dark-600 xl:text-left;
+    @apply text-xs text-muted-foreground;
   }
 
-  /* ==== SUCCESS */
-  .success-img {
-    @apply m-auto flex flex-1 flex-col items-center justify-between gap-10 py-10;
-  }
-
-  .request-details {
-    @apply flex w-full flex-col items-center gap-8 border-y-2 border-dark-400 py-8 md:w-fit md:flex-row;
-  }
-
-  /* ===== ADMIN */
-  .admin-header {
-    @apply sticky top-3 z-20 mx-3 flex items-center justify-between rounded-2xl bg-dark-200 px-[5%] py-5 shadow-lg xl:px-12;
-  }
-
-  .admin-main {
-    @apply flex flex-col items-center space-y-6 px-[5%] pb-12 xl:space-y-12 xl:px-12;
-  }
-
-  .admin-stat {
-    @apply flex w-full flex-col justify-between gap-5 sm:flex-row xl:gap-10;
-  }
-
-  /* ==== FORM */
   .radio-group {
-    @apply flex h-full flex-1 items-center gap-2 rounded-md border border-dashed border-dark-500 bg-dark-400 p-3;
+    @apply flex h-full flex-1 items-center gap-2 rounded-md border border-dashed border-input bg-surface-subtle p-3;
   }
 
   .checkbox-label {
-    @apply cursor-pointer text-sm font-medium text-dark-700 peer-disabled:cursor-not-allowed peer-disabled:opacity-70 md:leading-none;
+    @apply cursor-pointer text-sm font-medium text-foreground peer-disabled:cursor-not-allowed peer-disabled:opacity-70 md:leading-none;
   }
 
-  [data-state="checked"] {
-    background-image: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
-    border-color: #34d399 !important;
-    box-shadow: 0 0 10px rgba(52, 211, 153, 0.4) !important;
-  }
-
-  /* ==== File Upload */
   .file-upload {
-    @apply text-12-regular flex cursor-pointer  flex-col items-center justify-center gap-3 rounded-md border border-dashed border-dark-500 bg-dark-400 p-5;
+    @apply text-xs flex cursor-pointer flex-col items-center justify-center gap-3 rounded-md border border-dashed border-input bg-surface-subtle p-5;
   }
 
   .file-upload_label {
-    @apply flex flex-col justify-center gap-2 text-center text-dark-600;
+    @apply flex flex-col justify-center gap-2 text-center text-muted-foreground;
   }
 
-  /* ==== Stat Card */
   .stat-card {
-    @apply flex flex-1 flex-col gap-6 rounded-2xl bg-cover p-6 shadow-lg;
+    @apply flex flex-1 flex-col gap-4 rounded-lg border border-border bg-card p-5;
   }
 
-  /* ==== Status Badge */
   .status-badge {
-    @apply flex w-fit items-center gap-2 rounded-full px-4 py-2;
+    @apply inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium;
   }
 
-  /* Data Table */
   .data-table {
-    @apply z-10 w-full overflow-hidden rounded-lg border border-dark-400 shadow-lg;
+    @apply z-10 w-full overflow-hidden rounded-lg border border-border bg-card;
   }
 
   .table-actions {
     @apply flex w-full items-center justify-between space-x-2 p-4;
   }
 
-  /* ===== ALIGNMENTS */
   .flex-center {
     @apply flex items-center justify-center;
   }
@@ -162,17 +222,16 @@
     @apply flex items-center justify-between;
   }
 
-  /* ===== TYPOGRAPHY */
   .text-36-bold {
     @apply text-[36px] leading-[40px] font-bold;
   }
 
-  .text-24-bold {
-    @apply text-[24px] leading-[28px] font-bold;
-  }
-
   .text-32-bold {
     @apply text-[32px] leading-[36px] font-bold;
+  }
+
+  .text-24-bold {
+    @apply text-[24px] leading-[28px] font-bold;
   }
 
   .text-18-bold {
@@ -203,109 +262,63 @@
     @apply text-[12px] leading-[16px] font-semibold;
   }
 
-  /* =====  SHADCN OVERRIDES */
   .shad-primary-btn {
-    @apply bg-green-500 text-white !important;
+    @apply bg-primary text-primary-foreground hover:bg-primary/90;
   }
 
   .shad-danger-btn {
-    @apply bg-red-700 text-white !important;
+    @apply bg-destructive text-destructive-foreground hover:bg-destructive/90;
   }
 
   .shad-gray-btn {
-    @apply border border-dark-500 cursor-pointer bg-dark-400 text-white !important;
+    @apply border border-input cursor-pointer bg-secondary text-secondary-foreground hover:bg-secondary/80;
   }
 
   .shad-input-label {
-    @apply text-14-medium text-dark-700 !important;
+    @apply text-sm font-medium text-foreground;
   }
 
-  
-
-  
-
   .shad-input {
-    @apply bg-dark-400 placeholder:text-dark-600 border-dark-500 h-11
-  focus-visible:ring-1 focus-visible:ring-opacity-100 focus-visible:ring-teal-400 
-  focus-visible:border-teal-400 focus-visible:outline-none 
-  transition-all duration-200 !important;
+    @apply bg-background text-foreground placeholder:text-muted-foreground border-input h-10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none transition-colors duration-150;
   }
 
   .shad-input-icon {
-    @apply bg-dark-400 placeholder:text-dark-600 border-dark-500 h-11 focus-visible:ring-0 focus-visible:ring-offset-0 !important;
+    @apply bg-background text-foreground placeholder:text-muted-foreground border-input h-10 focus-visible:ring-2 focus-visible:ring-ring;
   }
 
   .shad-textArea {
-    @apply bg-dark-400 placeholder:text-dark-600 border-dark-500 focus-visible:ring-0 focus-visible:ring-offset-0 !important;
-  }
-
-  .shad-combobox-item {
-    @apply data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 !important;
-  }
-
-  .shad-combobox-trigger {
-    @apply h-11 !important;
+    @apply bg-background text-foreground placeholder:text-muted-foreground border-input focus-visible:ring-2 focus-visible:ring-ring;
   }
 
   .shad-select-trigger {
-    @apply bg-dark-400  placeholder:text-dark-600 border-dark-500 h-11 focus:ring-0 focus:ring-offset-0 !important;
+    @apply bg-background text-foreground placeholder:text-muted-foreground border-input h-10 focus:ring-2 focus:ring-ring;
   }
 
   .shad-select-content {
-    @apply bg-dark-400 border-dark-500 !important;
+    @apply bg-popover text-popover-foreground border-border;
   }
 
   .shad-dialog {
-    @apply bg-dark-400 border-dark-500 !important;
-  }
-
-  .shad-dialog-button {
-    @apply focus:ring-0 focus:ring-offset-0 focus-visible:border-none focus-visible:outline-none focus-visible:ring-transparent focus-visible:ring-offset-0 !important;
+    @apply bg-card text-card-foreground border-border;
   }
 
   .shad-error {
-    @apply text-red-400 mt-3 !important;
-  }
-
-  .shad-table {
-    @apply rounded-lg overflow-hidden !important;
-  }
-
-  .shad-table-row-header {
-    @apply border-b border-dark-400 text-light-200 hover:bg-transparent !important;
-  }
-
-  .shad-table-row {
-    @apply border-b border-dark-400 text-light-200 !important;
-  }
-
-  .shad-otp {
-    @apply w-full flex justify-between !important;
-  }
-
-  .shad-otp-slot {
-    @apply text-36-bold justify-center flex border border-dark-500 rounded-lg size-16 gap-4 !important;
+    @apply text-destructive text-xs mt-1.5;
   }
 
   .shad-alert-dialog {
-    @apply space-y-5 bg-dark-400 border-dark-500 outline-none !important;
+    @apply space-y-4 bg-card text-card-foreground border-border outline-none;
   }
 
-  .shad-sheet-content button {
-    @apply top-2 focus:ring-0 focus:ring-offset-0 focus-visible:border-none focus-visible:outline-none focus-visible:ring-transparent focus-visible:ring-offset-0 !important;
-  }
-
-  /* =====  REACT PHONE NUMBER INPUT OVERRIDES */
   .input-phone {
-    @apply mt-2 h-11 rounded-md px-3 text-sm border bg-dark-400 placeholder:text-dark-600 border-dark-500 !important;
+    @apply mt-1.5 h-10 rounded-md px-3 text-sm border border-input bg-background text-foreground placeholder:text-muted-foreground;
   }
-  /* =====  REACT DATE PICKER OVERRIDES */
+
   .date-picker {
-    @apply overflow-hidden border-transparent w-full placeholder:text-dark-600  h-11 text-14-medium rounded-md px-3 outline-none !important;
+    @apply overflow-hidden border border-input bg-background text-foreground w-full placeholder:text-muted-foreground h-10 text-sm rounded-md px-3 outline-none;
   }
 }
 
-/* =====  REACT-DATEPICKER OVERRIDES */
 .react-datepicker-wrapper.date-picker {
   display: flex;
   align-items: center;
@@ -318,141 +331,34 @@
 .react-datepicker__day-name,
 .react-datepicker__day,
 .react-datepicker-time__header {
-  background-color: #1a1d21 !important;
-  border-color: #363a3d !important;
-  color: #abb8c4 !important;
+  background-color: var(--popover);
+  border-color: var(--border);
+  color: var(--popover-foreground);
 }
 
-.react-datepicker__current-month,
-.react-datepicker__day-name,
-.react-datepicker-time__header {
-  color: #ffffff !important;
-}
-
-.react-datepicker__triangle {
-  fill: #1a1d21 !important;
-  color: #1a1d21 !important;
-  stroke: #1a1d21 !important;
-}
-
-.react-datepicker__time-list-item:hover {
-  background-color: #363a3d !important;
+.react-datepicker__day--selected,
+.react-datepicker__time-list-item--selected {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  border-radius: 4px;
 }
 
 .react-datepicker__input-container input {
-  background-color: #1a1d21 !important;
+  background-color: transparent;
+  color: var(--foreground);
   width: 100%;
   outline: none;
 }
 
-.react-datepicker__day--selected {
-  background-color: #24ae7c !important;
-  color: #ffffff !important;
-  border-radius: 4px;
-}
-
-.react-datepicker__time-list-item--selected {
-  background-color: #24ae7c !important;
-}
-
-.react-datepicker__time-container {
-  border-left: 1px solid #363a3d !important;
-}
-
-.react-datepicker__time-list-item {
-  display: flex !important;
-  align-items: center !important;
-}
-
-/* =====  REACT PHONE NUMBER INPUT OVERRIDES */
 .PhoneInputInput {
   outline: none;
   margin-left: 4px;
-  background: #1a1d21;
+  background: transparent;
+  color: var(--foreground);
   font-size: 14px;
   font-weight: 500;
 }
 
 .PhoneInputInput::placeholder {
-  color: #1a1d21;
+  color: var(--muted-foreground);
 }
-
-
-/* NUCLEAR OPTION - Switch and Slider Only */
-
-/* Slider Nuclear Styling */
-* [class*="slider"] *,
-* [class*="Slider"] * {
-  background-color: #363a3d !important;
-  border-radius: 9999px !important;
-  transition: all 0.2s ease !important;
-}
-
-/* Slider thumb/handle */
-* [class*="slider"] *[class*="thumb"],
-* [class*="Slider"] *[class*="thumb"],
-* [class*="slider"] button,
-* [class*="Slider"] button {
-  background-color: #ffffff !important;
-  border: 2px solid #2dd4bf !important;
-  box-shadow: 0 2px 8px rgba(45, 212, 191, 0.2) !important;
-  width: 20px !important;
-  height: 20px !important;
-}
-
-/* Slider active/filled portion */
-* [class*="slider"] *[class*="range"],
-* [class*="Slider"] *[class*="range"],
-* [class*="slider"] *[data-state="checked"],
-* [class*="Slider"] *[data-state="checked"] {
-  background-color: #2dd4bf !important;
-}
-
-/* Switch Nuclear Styling */
-* [class*="switch"],
-* [class*="Switch"],
-* [class*="switch"] *,
-* [class*="Switch"] * {
-  background-color: #363a3d !important;
-  border-radius: 9999px !important;
-  transition: all 0.2s ease !important;
-  border: none !important;
-}
-
-/* Switch disabled state - keep container */
-* [class*="switch"][disabled],
-* [class*="Switch"][disabled],
-* [class*="switch"][data-disabled="true"],
-* [class*="Switch"][data-disabled="true"] {
-  background-color: #363a3d !important;
-  opacity: 0.5 !important;
-}
-
-/* Switch when ON/checked */
-* [class*="switch"][data-state="checked"],
-* [class*="Switch"][data-state="checked"],
-* [class*="switch"]:checked,
-* [class*="Switch"]:checked {
-  background-color: #2dd4bf !important;
-}
-
-/* Switch thumb/toggle button */
-* [class*="switch"] *[class*="thumb"],
-* [class*="Switch"] *[class*="thumb"],
-* [class*="switch"] span,
-* [class*="Switch"] span {
-  background-color: #ffffff !important;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2) !important;
-  transform: translateX(0) !important;
-  transition: transform 0.2s ease !important;
-}
-
-/* Switch thumb when checked */
-* [class*="switch"][data-state="checked"] *[class*="thumb"],
-* [class*="Switch"][data-state="checked"] *[class*="thumb"],
-* [class*="switch"][data-state="checked"] span,
-* [class*="Switch"][data-state="checked"] span {
-  transform: translateX(20px) !important;
-}
-
-

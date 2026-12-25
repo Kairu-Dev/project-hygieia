@@ -39,6 +39,7 @@ const RenderInput = <TFieldValues extends FieldValues = FieldValues, TTransforme
                 type={props.inputType}
                 placeholder={props.placeholder}
                 {...field}
+                value={field.value ?? ""}
                 />
             </FormControl>
         );

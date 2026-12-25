@@ -1,32 +1,54 @@
 "use client";
 
-import React from 'react';
-import { Button } from './ui/button';
-import { LogOut } from 'lucide-react';
-import { useClerk } from '@clerk/nextjs';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import React from "react";
+import { LogOut } from "lucide-react";
+import { useClerk } from "@clerk/nextjs";
+import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 
-export const LogoutButton = () => {
+interface LogoutButtonProps {
+  collapsed?: boolean;
+  className?: string;
+}
+
+export const LogoutButton = ({
+  collapsed = false,
+  className,
+}: LogoutButtonProps) => {
   const { signOut } = useClerk();
 
+  const button = (
+    <Button
+      type="button"
+      variant="outline"
+      onClick={() => signOut({ redirectUrl: "/sign-in" })}
+      aria-label="Logout"
+      className={cn(
+        "min-h-[44px] w-full justify-start gap-2.5 border-border bg-transparent text-muted-foreground transition-colors duration-150 hover:border-status-danger/40 hover:bg-status-danger-subtle hover:text-status-danger-foreground",
+        collapsed && "justify-center px-0",
+        className
+      )}
+    >
+      <LogOut className="size-4 shrink-0" />
+      {!collapsed && <span className="truncate text-sm font-medium">Logout</span>}
+    </Button>
+  );
+
+  if (!collapsed) {
+    return button;
+  }
+
   return (
-    <TooltipProvider delayDuration={300}>
+    <TooltipProvider delayDuration={200}>
       <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            onClick={() => signOut({ redirectUrl: "/sign-in" })}
-            className="w-full group relative flex items-center justify-center lg:justify-start gap-3 px-3 py-2.5 bg-transparent border border-gray-700 text-gray-300 rounded-md hover:bg-red-900/20 hover:border-red-600/50 hover:text-red-400 transition-all duration-200 ease-in-out"
-          >
-            <LogOut className="size-5 text-gray-300 group-hover:text-red-400 transition-colors" />
-            <span className="hidden lg:block font-medium">Logout</span>
-            
-            {/* Hover indicator */}
-            <div className="absolute left-0 w-1 h-0 group-hover:h-4/5 bg-red-500 rounded-r-full transition-all duration-300 ease-out"></div>
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent side="right" className="lg:hidden">
-          Logout
-        </TooltipContent>
+        <TooltipTrigger asChild>{button}</TooltipTrigger>
+        <TooltipContent side="right">Logout</TooltipContent>
       </Tooltip>
     </TooltipProvider>
   );
