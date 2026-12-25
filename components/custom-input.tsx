@@ -34,8 +34,7 @@ const RenderInput = <TFieldValues extends FieldValues = FieldValues, TTransforme
     case "input":
         return (
             <FormControl>
-                <Input 
-                className="shad-input"
+                <Input
                 type={props.inputType}
                 placeholder={props.placeholder}
                 {...field}
@@ -63,11 +62,11 @@ const RenderInput = <TFieldValues extends FieldValues = FieldValues, TTransforme
       return (
         <Select onValueChange={field.onChange} value={field?.value}>
           <FormControl>
-            <SelectTrigger className="shad-select-trigger">
+            <SelectTrigger>
               <SelectValue placeholder={props.placeholder} />
             </SelectTrigger>
           </FormControl>
-          <SelectContent className="shad-select-content">
+          <SelectContent>
             {props.selectList?.map((i, id) => (
               <SelectItem key={id} value={i.value}>
                 {i.label}
@@ -79,20 +78,20 @@ const RenderInput = <TFieldValues extends FieldValues = FieldValues, TTransforme
 
       case "checkbox":
   return (
-    <div className="flex items-start gap-3 mb-4"> 
+    <div className="mb-3 flex items-start gap-3">
       <Checkbox
         id={props.name}
-        className="mb-1.5" 
+        className="mt-0.5"
         onCheckedChange={(e) => field.onChange(e === true || null)}
       />
-      <div className="grid gap-1.5 leading-normal"> 
+      <div className="grid gap-1 leading-normal">
         <label
           htmlFor={props.name}
-          className="checkbox-label cursor-pointer text-sm font-medium leading-normal peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+          className="checkbox-label cursor-pointer text-sm font-medium leading-normal text-foreground peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
         >
           {props.label}
         </label>
-        <p className="text-sm text-muted-foreground">{props.placeholder}</p>
+        <p className="text-xs text-muted-foreground">{props.placeholder}</p>
       </div>
     </div>
   );
@@ -100,14 +99,14 @@ const RenderInput = <TFieldValues extends FieldValues = FieldValues, TTransforme
   case "radio":
     return (
       <div className="w-full">
-        <FormLabel className="text-emerald-100 font-medium text-sm tracking-wide mb-2 block">{props.label}</FormLabel>
+        <FormLabel className="mb-2 block text-sm font-medium text-foreground">{props.label}</FormLabel>
         <RadioGroup
           defaultValue={props.defaultValue}
           onChange={field.onChange}
-          className="flex gap-4"
+          className="flex gap-3"
         >
           {props?.selectList?.map((i, id) => (
-            <div className="flex items-center w-full" key={id}>
+            <div className="flex w-full items-center" key={id}>
               <RadioGroupItem
                 value={i.value}
                 id={i.value}
@@ -115,9 +114,7 @@ const RenderInput = <TFieldValues extends FieldValues = FieldValues, TTransforme
               />
               <Label
                 htmlFor={i.value}
-                className="flex flex-1 items-center justify-center rounded-md border-2 border-emerald-700 bg-gray-900/70 p-4 font-medium tracking-wide text-emerald-200 transition-all duration-200 
-                hover:bg-emerald-900/50 hover:border-emerald-600 hover:text-emerald-100 hover:shadow-md hover:shadow-emerald-900/30
-                peer-data-[state=checked]:border-emerald-500 peer-data-[state=checked]:bg-emerald-900/80 peer-data-[state=checked]:text-emerald-100 peer-data-[state=checked]:shadow-lg peer-data-[state=checked]:shadow-emerald-900/40"
+                className="flex flex-1 cursor-pointer items-center justify-center rounded-md border border-input bg-background p-3 text-sm font-medium text-foreground transition-colors hover:bg-muted peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/10 peer-data-[state=checked]:text-primary"
               >
                 {i.label}
               </Label>
@@ -131,11 +128,9 @@ const RenderInput = <TFieldValues extends FieldValues = FieldValues, TTransforme
     return (
       <FormControl>
         <Textarea
-          className="shad-textArea"
-          type={props.inputType}
           placeholder={props.placeholder}
           {...field}
-        ></Textarea>
+        />
       </FormControl>
     );
 }
@@ -151,10 +146,10 @@ export const CustomInput = <TFieldValues extends FieldValues = FieldValues, TTra
         render={({ field }) => (
             <FormItem className="w-full">
                 {type !== "radio" && type !== "checkbox" && (
-                    <FormLabel className="shad-input-label">{label}</FormLabel>
+                    <FormLabel>{label}</FormLabel>
                 )}
                 <RenderInput field={field} props={props} />
-                <FormMessage className="shad-error"/>
+                <FormMessage />
             </FormItem>
         )}
     />
@@ -254,39 +249,39 @@ export const SwitchInput = ({ data, setWorkSchedule }: SwitchProps) => {
         return (
           <div
             key={id}
-            className="w-full flex items-center border-t border-emerald-500/20 py-4 hover:bg-emerald-900/10 transition-all rounded-md px-1"
+            className="flex w-full flex-wrap items-center gap-3 rounded-md border-t border-border px-1 py-3 transition-colors hover:bg-muted/40"
           >
             <Switch
               id={el.value}
               checked={dayData.isActive}
               onCheckedChange={(checked) => toggleDay(el.value, checked)}
-              className="data-[state=checked]:bg-emerald-500 data-[state=checked]:border-emerald-400 border-emerald-300/50 [&>span]:bg-emerald-200/80"
             />
-            <Label htmlFor={el.value} className="w-20 capitalize text-emerald-100 font-medium ml-2">
+            <Label htmlFor={el.value} className="w-24 capitalize text-foreground">
               {el.value}
             </Label>
 
             {!dayData.isActive && (
-              <span className="text-emerald-400/60 text-sm font-light italic pl-10">
+              <span className="text-xs italic text-muted-foreground">
                 Not working on this day
               </span>
             )}
 
             {dayData.isActive && (
-              <div className="flex items-center gap-2 pl-6">
+              <div className="flex items-center gap-2">
                 <Input
                   name={`${el.value}.start_time`}
                   type="time"
                   value={dayData.start_time || "09:00"}
                   onChange={(e) => updateTime(el.value, "start_time", e.target.value)}
-                  className="bg-emerald-900/30 border-emerald-500/30 text-emerald-100"
+                  className="font-clinical w-32"
                 />
+                <span className="text-xs text-muted-foreground">to</span>
                 <Input
                   name={`${el.value}.close_time`}
                   type="time"
                   value={dayData.close_time || "17:00"}
                   onChange={(e) => updateTime(el.value, "close_time", e.target.value)}
-                  className="bg-emerald-900/30 border-emerald-500/30 text-emerald-100"
+                  className="font-clinical w-32"
                 />
               </div>
             )}

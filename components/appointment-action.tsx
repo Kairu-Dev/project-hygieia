@@ -47,79 +47,47 @@ export const AppointmentAction = ({ id, status }: ActionProps) => {
   };
 
   return (
-    <div className="bg-[#0e1833] rounded-xl p-4 border border-amber-500/30 shadow-lg relative overflow-hidden">
-      {/* Golden corner decorations */}
-      <div className="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-amber-500/70 rounded-tl-xl"></div>
-      <div className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-amber-500/70 rounded-tr-xl"></div>
-      <div className="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-amber-500/70 rounded-bl-xl"></div>
-      <div className="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-amber-500/70 rounded-br-xl"></div>
-      
-      <div className="relative">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="h-8 w-1 bg-amber-500 rounded-full shadow-[0_0_10px_rgba(251,191,36,0.6)]"></div>
-          <h2 className="font-bold text-amber-500 tracking-wider">Appointment Status</h2>
-        </div>
-        
-        <div className="flex items-center space-x-3 flex-wrap gap-y-2">
-          <Button
-            variant="outline"
-            disabled={status === "PENDING" || isLoading || status === "COMPLETED"}
-            className={`border border-amber-500/50 text-stone-900 bg-[#e6bd66] hover:bg-[#edc976] transition-all duration-300 ${selected === "PENDING" ? "ring-2 ring-amber-500" : ""}`}
-            onClick={() => setSelected("PENDING")}
-          >
-            Pending
-          </Button>
-          <Button
-            variant="outline"
-            disabled={status === "SCHEDULED" || isLoading || status === "COMPLETED"}
-            className={`border border-amber-500/50 text-slate-900 bg-[#77a0c9] hover:bg-[#86afd8] transition-all duration-300 ${selected === "SCHEDULED" ? "ring-2 ring-amber-500" : ""}`}
-            onClick={() => setSelected("SCHEDULED")}
-          >
-            Approve
-          </Button>
-          <Button
-            variant="outline"
-            disabled={status === "COMPLETED" || isLoading || status === "COMPLETED"}
-            className={`border border-amber-500/50 text-emerald-900 bg-[#80c187] hover:bg-[#90d197] transition-all duration-300 ${selected === "COMPLETED" ? "ring-2 ring-amber-500" : ""}`}
-            onClick={() => setSelected("COMPLETED")}
-          >
-            Completed
-          </Button>
-          <Button
-            variant="outline"
-            disabled={status === "CANCELLED" || isLoading || status === "COMPLETED"}
-            className={`border border-amber-500/50 text-red-900 bg-[#e59090] hover:bg-[#f09e9e] transition-all duration-300 ${selected === "CANCELLED" ? "ring-2 ring-amber-500" : ""}`}
-            onClick={() => setSelected("CANCELLED")}
-          >
-            Cancel
-          </Button>
-        </div>
-        
-        {selected === "CANCELLED" && (
-          <div className="mt-4 bg-[#14223e] p-1 rounded-lg border border-amber-500/30">
-            <Textarea
-              disabled={isLoading}
-              className="bg-[#0e1833] border-amber-500/30 text-amber-400 placeholder:text-amber-400/50 focus:ring-amber-500 focus:border-amber-500"
-              placeholder="Enter reason...."
-              onChange={(e) => setReason(e.target.value)}
-            ></Textarea>
-          </div>
-        )}
+    <div className="space-y-4 rounded-lg border border-border bg-surface-subtle p-4">
+      <h2 className="text-sm font-semibold text-foreground">Appointment Status</h2>
 
-        {selected && (
-          <div className="flex items-center justify-between mt-6 bg-[#14223e] p-4 rounded-lg border border-amber-500/40 relative overflow-hidden">
-            <p className="text-amber-400 font-medium">Are you sure you want to perform this action?</p>
-            <Button 
-              disabled={isLoading} 
-              type="button" 
-              onClick={handleAction}
-              className="bg-amber-500 hover:bg-amber-600 text-[#0e1833] font-medium border-none shadow-md hover:shadow-lg transition-all duration-300"
-            >
-              Yes
-            </Button>
-          </div>
-        )}
+      <div className="flex flex-wrap items-center gap-2">
+        {[
+          { key: "PENDING", label: "Pending" },
+          { key: "SCHEDULED", label: "Approve" },
+          { key: "COMPLETED", label: "Completed" },
+          { key: "CANCELLED", label: "Cancel" },
+        ].map(({ key, label }) => (
+          <Button
+            key={key}
+            size="sm"
+            variant={selected === key ? "default" : "outline"}
+            disabled={status === key || isLoading || status === "COMPLETED"}
+            onClick={() => setSelected(key)}
+          >
+            {label}
+          </Button>
+        ))}
       </div>
+
+      {selected === "CANCELLED" && (
+        <Textarea
+          disabled={isLoading}
+          placeholder="Enter cancellation reason..."
+          onChange={(e) => setReason(e.target.value)}
+        />
+      )}
+
+      {selected && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card p-3">
+          <p className="text-sm text-muted-foreground">
+            Are you sure you want to mark this appointment as{" "}
+            <strong className="text-foreground">{selected}</strong>?
+          </p>
+          <Button disabled={isLoading} size="sm" type="button" onClick={handleAction}>
+            {isLoading ? "Saving..." : "Confirm"}
+          </Button>
+        </div>
+      )}
     </div>
   );
 };

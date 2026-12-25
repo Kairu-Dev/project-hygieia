@@ -27,12 +27,14 @@ const SearchInput = () => {
   };
 
   return (
-    <form onSubmit={handleSearch}>
-      <div className="hidden xl:flex items-center border border-gray-300 px-2 py-2 rounded-md focus-within:ring-2 focus-within:ring-blue-300 focus-within:border-blue-300">
-        <Search size={18} className="text-gray-400" />
+    <form onSubmit={handleSearch} className="w-full sm:w-auto">
+      <div className="flex items-center gap-2 rounded-md border border-input bg-background px-3 py-1.5 transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30">
+        <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <input
-          className="outline-none px-2 text-sm"
+          className="w-full min-w-0 bg-transparent text-sm text-foreground placeholder:text-muted-foreground outline-none sm:w-48 lg:w-56"
           placeholder="Search..."
+          aria-label="Search records"
+          value={searchValue}
           onChange={(e) => setSearchValue(e.target.value)}
         />
       </div>

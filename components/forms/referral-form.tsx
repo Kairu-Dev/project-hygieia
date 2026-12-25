@@ -290,101 +290,80 @@ export const ReferralForm = ({
     return (
       <Dialog>
         <DialogTrigger asChild>
-          <Button
-            variant="ghost"
-            className="px-4 py-2 rounded-lg bg-gradient-to-r from-emerald-800 to-emerald-900 text-emerald-100 border border-emerald-500/50 hover:bg-emerald-800 transition-colors duration-200 shadow-md hover:shadow-emerald-500/30 relative overflow-hidden group"
-          >
-            <span className="absolute inset-0 w-full h-full bg-emerald-500/10 transform scale-x-0 group-hover:scale-x-100 transition-transform origin-left duration-300"></span>
-            <UserPlus className="mr-2" size={16} /> Create Referral
+          <Button size="sm" variant="outline" className="gap-1.5">
+            <UserPlus className="h-4 w-4" aria-hidden="true" />
+            Create Referral
           </Button>
         </DialogTrigger>
-    
-        <DialogContent className="max-h-[90vh] overflow-hidden bg-gray-900 border border-emerald-500/40 shadow-lg shadow-emerald-500/20 rounded-xl backdrop-blur-sm">
-          {/* Decorative elements */}
-          <div className="absolute top-0 left-0 w-12 h-12 border-t-2 border-l-2 border-emerald-500/70 rounded-tl-xl"></div>
-          <div className="absolute top-0 right-0 w-12 h-12 border-t-2 border-r-2 border-emerald-500/70 rounded-tr-xl"></div>
-          <div className="absolute bottom-0 left-0 w-12 h-12 border-b-2 border-l-2 border-emerald-500/70 rounded-bl-xl"></div>
-          <div className="absolute bottom-0 right-0 w-12 h-12 border-b-2 border-r-2 border-emerald-500/70 rounded-br-xl"></div>
-          
-          {/* Glow effects */}
-          <div className="absolute -top-5 right-10 w-32 h-32 bg-emerald-300/20 rounded-full blur-2xl"></div>
-          <div className="absolute -bottom-5 left-20 w-32 h-32 bg-emerald-200/15 rounded-full blur-3xl"></div>
-    
+
+        <DialogContent className="max-h-[90vh] max-w-2xl overflow-hidden p-0">
           {loading ? (
-            <div className="flex items-center justify-center h-full">
+            <div className="flex items-center justify-center p-12">
               <div className="flex flex-col items-center gap-3">
-                <div className="size-12 rounded-full border-4 border-emerald-500/30 border-t-emerald-500 animate-spin"></div>
-                <span className="text-emerald-300">Loading patient and doctor data...</span>
+                <div className="h-9 w-9 animate-spin rounded-full border-2 border-muted border-t-primary" />
+                <span className="text-sm text-muted-foreground">Loading patient and doctor data...</span>
               </div>
             </div>
           ) : error ? (
-            <div className="flex flex-col items-center justify-center h-full p-6">
-              <AlertCircle className="text-red-400 mb-4" size={48} />
-              <h3 className="text-lg font-bold text-red-400 mb-2">Error Loading Data</h3>
-              <p className="text-gray-300 text-center">{error}</p>
-              <div className="mt-4 p-3 bg-gray-800/50 rounded-md w-full border border-red-500/30">
-                <p className="text-sm font-medium mb-2 text-emerald-400">Debug Information:</p>
-                <p className="text-xs font-mono mb-1 text-emerald-300">Patient ID: {patientId || "undefined"}</p>
-                <p className="text-xs font-mono text-emerald-300">Doctor ID: {doctorId || "undefined"}</p>
-              </div>
+            <div className="flex flex-col items-center justify-center p-8 text-center">
+              <AlertCircle className="mb-3 h-10 w-10 text-destructive" aria-hidden="true" />
+              <h3 className="mb-1 text-base font-semibold text-foreground">Error Loading Data</h3>
+              <p className="text-sm text-muted-foreground">{error}</p>
             </div>
           ) : (
-            <div className="h-full remove-scrollbar overflow-y-auto p-4 max-h-[85vh] relative">
-              <DialogHeader className="dialog-header border-b pb-2 mb-2 border-emerald-500/40">
-                <DialogTitle className="text-emerald-300 flex items-center gap-2">
-                  <FileHeart size={20} className="text-emerald-400" />
-                  <span className="font-semibold tracking-wide">Create Patient Referral</span>
+            <div className="max-h-[85vh] overflow-y-auto p-6">
+              <DialogHeader className="mb-4 border-b border-border pb-3">
+                <DialogTitle className="flex items-center gap-2 text-base font-semibold">
+                  <FileHeart className="h-4 w-4 text-primary" aria-hidden="true" />
+                  Create Patient Referral
                 </DialogTitle>
               </DialogHeader>
-    
+
               {patient && currentDoctor ? (
                 <Form {...form}>
-                  <form
-                    onSubmit={form.handleSubmit(onSubmit)}
-                    className="space-y-4 mt-4"
-                  >
-                    {/* Patient Info Section */}
-                    <div className="w-full rounded-md border border-emerald-500/30 bg-gradient-to-r from-emerald-900/70 to-emerald-950/60 px-3 py-2 flex items-center gap-4 shadow-md">
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+                    <div className="flex items-center gap-3 rounded-md border border-border bg-surface-subtle p-3.5">
                       <ProfileImage
                         url={patient?.img}
                         name={patientName}
                         bgColor={patient?.colorCode}
-                        className="size-16 border border-emerald-500/50 shadow-md shadow-emerald-500/20"
+                        className="flex h-12 w-12 md:flex"
                       />
-    
                       <div>
-                        <p className="font-semibold text-lg text-emerald-100">{patientName}</p>
-                        <div className="flex gap-4 text-sm text-emerald-300">
-                          <span className="capitalize">{patient?.gender}</span>
-                          <span>DOB: {new Date(patient?.date_of_birth).toLocaleDateString()}</span>
+                        <p className="font-semibold text-foreground">{patientName}</p>
+                        <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
+                          <span className="capitalize">{patient?.gender?.toLowerCase()}</span>
+                          <span className="font-clinical">
+                            DOB: {new Date(patient?.date_of_birth).toLocaleDateString()}
+                          </span>
                         </div>
                       </div>
                     </div>
-    
-                    {/* Referring Doctor Info */}
-                    <div className="w-full rounded-md border border-emerald-500/30 bg-gradient-to-r from-emerald-900/70 to-emerald-950/60 px-3 py-2 shadow-md relative overflow-hidden">
-                      <div className="absolute -right-4 h-6 w-1 bg-emerald-400 rounded-full shadow-[0_0_15px_rgba(52,211,153,0.8)]"></div>
-                      <h3 className="text-sm font-medium text-emerald-400 mb-2">Referring Physician</h3>
+
+                    <div className="rounded-md border border-border bg-surface-subtle p-3.5">
+                      <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        Referring Physician
+                      </h3>
                       <div className="flex items-center gap-3">
                         <ProfileImage
                           url={currentDoctor?.img}
                           name={currentDoctor?.name}
                           bgColor={currentDoctor?.colorCode}
-                          className="size-10 border border-emerald-500/50 shadow-md shadow-emerald-500/20"
+                          className="h-9 w-9"
                         />
                         <div>
-                          <p className="font-medium text-emerald-100">{currentDoctor?.name}</p>
-                          <p className="text-xs text-emerald-300">{currentDoctor?.specialization}</p>
+                          <p className="text-sm font-medium text-foreground">{currentDoctor?.name}</p>
+                          <p className="text-xs text-muted-foreground">{currentDoctor?.specialization}</p>
                         </div>
                       </div>
                     </div>
-    
-                    {/* Basic Referral Information */}
-                    <div className="space-y-4 border rounded-md p-3 border-emerald-500/40 bg-gradient-to-b from-emerald-950/60 to-emerald-900/40 shadow-md backdrop-blur-sm relative">
-                      <div className="absolute -left-4 h-6 w-1 bg-emerald-400 rounded-full shadow-[0_0_15px_rgba(52,211,153,0.8)]"></div>
-                      <h3 className="text-sm font-medium text-emerald-400 font-mono tracking-wide uppercase">Referral Information</h3>
-                      
-                      <div className="flex gap-2">
+
+                    <div className="space-y-4 rounded-md border border-border p-4">
+                      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        Referral Information
+                      </h3>
+
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <CustomInput
                           type="select"
                           selectList={REFERRAL_TYPES}
@@ -393,7 +372,6 @@ export const ReferralForm = ({
                           label="Referral Type"
                           placeholder="Select referral type"
                         />
-                        
                         <CustomInput
                           type="select"
                           selectList={URGENCY_TYPES}
@@ -403,7 +381,7 @@ export const ReferralForm = ({
                           placeholder="Select urgency"
                         />
                       </div>
-    
+
                       <CustomInput
                         type="select"
                         selectList={departments}
@@ -412,30 +390,28 @@ export const ReferralForm = ({
                         label="Department"
                         placeholder="Select department"
                       />
-    
-                      {/* Toggle between internal and external referral */}
+
                       <div className="flex items-center">
-                        <Button 
+                        <Button
                           type="button"
                           variant={externalReferral ? "outline" : "default"}
                           size="sm"
-                          className={`rounded-r-none ${!externalReferral ? 'bg-emerald-600 hover:bg-emerald-700 border border-emerald-500/70 shadow-md shadow-emerald-500/20' : 'border-emerald-500 text-emerald-400'}`}
+                          className="rounded-r-none"
                           onClick={() => externalReferral && toggleExternalReferral()}
                         >
                           Internal Referral
                         </Button>
-                        <Button 
+                        <Button
                           type="button"
                           variant={!externalReferral ? "outline" : "default"}
                           size="sm"
-                          className={`rounded-l-none ${externalReferral ? 'bg-emerald-600 hover:bg-emerald-700 border border-emerald-500/70 shadow-md shadow-emerald-500/20' : 'border-emerald-500 text-emerald-400'}`}
+                          className="rounded-l-none"
                           onClick={() => !externalReferral && toggleExternalReferral()}
                         >
                           External Referral
                         </Button>
                       </div>
-    
-                      {/* Conditional rendering based on referral type */}
+
                       {externalReferral ? (
                         <div className="space-y-3">
                           <CustomInput
@@ -465,69 +441,47 @@ export const ReferralForm = ({
                           control={form.control}
                           name="referred_to_doctor_id"
                           render={({ field }) => {
-                            // Create state to track department changes
                             const [selectedDept, setSelectedDept] = useState(form.getValues("referred_department"));
-                            
-                            // Watch the department value only
                             const watchedDepartment = form.watch("referred_department");
-                            
-                            // Effect runs when the watched department changes
+
                             useEffect(() => {
                               if (watchedDepartment !== selectedDept) {
-                                // Update our local state
                                 setSelectedDept(watchedDepartment);
-                                
-                                // If we have a doctor selected, clear it
                                 if (field.value) {
-                                  // Use setTimeout to break the call stack cycle
                                   setTimeout(() => {
                                     form.setValue('referred_to_doctor_id', undefined);
                                   }, 0);
                                 }
                               }
                             }, [watchedDepartment, selectedDept, field.value]);
-                            
-                            // Filter doctors based on current department
+
                             const filteredDoctors = doctors
                               .filter(doc => doc.id !== currentDoctor.id)
                               .filter(doc => {
-                                // If no department selected, show all doctors
                                 if (!selectedDept) return true;
-                                
-                                // Find the department label from the selected value
                                 const selectedDeptObj = departments.find(dept => dept.value === selectedDept);
                                 const selectedDeptName = selectedDeptObj?.label || "";
-                                
-                                // Convert doctor's specialization to lowercase for comparison
                                 const doctorSpecLower = doc.specialization?.toLowerCase();
-                                
-                                // Find matching specialization entry
-                                const doctorSpecObj = SPECIALIZATION.find(spec => 
-                                  spec.value === doctorSpecLower
-                                );
-                                
-                                // Check if doctor's specialization belongs to selected department
+                                const doctorSpecObj = SPECIALIZATION.find(spec => spec.value === doctorSpecLower);
                                 return doctorSpecObj?.department === selectedDeptName;
                               });
-                            
+
                             return (
                               <FormItem>
-                                <FormLabel className="text-emerald-300">
-                                  Referred To Doctor
-                                </FormLabel>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto remove-scrollbar border rounded-md border-emerald-500/40 p-2 bg-gray-900/60 backdrop-blur-sm">
+                                <FormLabel>Referred To Doctor</FormLabel>
+                                <div className="grid max-h-48 grid-cols-1 gap-2 overflow-y-auto rounded-md border border-border bg-surface-subtle p-2 sm:grid-cols-2">
                                   {selectedDept && filteredDoctors.length === 0 ? (
-                                    <div className="col-span-2 py-8 text-center text-emerald-300">
+                                    <div className="col-span-2 py-6 text-center text-xs text-muted-foreground">
                                       No doctors available in this department
                                     </div>
                                   ) : (
                                     filteredDoctors.map((doctor) => (
-                                      <div 
+                                      <div
                                         key={doctor.id}
-                                        className={`flex items-center gap-2 p-2 rounded-md cursor-pointer transition-all duration-200 ${
-                                          field.value === doctor.id 
-                                            ? 'bg-gradient-to-r from-emerald-900/80 to-emerald-800/80 border border-emerald-500/50 shadow-md shadow-emerald-500/20' 
-                                            : 'border border-emerald-500/30 hover:bg-emerald-900/40'
+                                        className={`flex cursor-pointer items-center gap-2 rounded-md border p-2 transition-colors ${
+                                          field.value === doctor.id
+                                            ? 'border-primary bg-primary/10'
+                                            : 'border-border bg-card hover:bg-muted/60'
                                         }`}
                                         onClick={() => form.setValue('referred_to_doctor_id', doctor.id)}
                                       >
@@ -535,29 +489,28 @@ export const ReferralForm = ({
                                           url={doctor?.img}
                                           name={doctor?.name}
                                           bgColor={doctor?.colorCode}
-                                          className="size-8 border border-emerald-500/30"
+                                          className="h-8 w-8"
                                         />
-                                        <div className="overflow-hidden">
-                                          <p className="font-medium text-sm text-emerald-100 truncate">{doctor.name}</p>
-                                          <p className="text-xs text-emerald-300 truncate">{doctor.specialization}</p>
+                                        <div className="min-w-0">
+                                          <p className="truncate text-sm font-medium text-foreground">{doctor.name}</p>
+                                          <p className="truncate text-xs text-muted-foreground">{doctor.specialization}</p>
                                         </div>
                                       </div>
                                     ))
                                   )}
                                 </div>
-                                <FormMessage className="text-red-400" />
+                                <FormMessage />
                               </FormItem>
                             );
                           }}
                         />
                       )}
                     </div>
-    
-                    {/* Clinical Information */}
-                    <div className="space-y-4 border rounded-md p-3 border-emerald-500/40 bg-gradient-to-b from-emerald-950/60 to-emerald-900/40 shadow-md backdrop-blur-sm relative">
-                      <div className="absolute -left-4 h-6 w-1 bg-emerald-400 rounded-full shadow-[0_0_15px_rgba(52,211,153,0.8)]"></div>
-                      <h3 className="text-sm font-medium text-emerald-400 font-mono tracking-wide uppercase">Clinical Information</h3>
-                      
+
+                    <div className="space-y-4 rounded-md border border-border p-4">
+                      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        Clinical Information
+                      </h3>
                       <CustomInput
                         type="textarea"
                         control={form.control}
@@ -565,8 +518,7 @@ export const ReferralForm = ({
                         label="Reason for Referral"
                         placeholder="Describe the primary reason for this referral"
                       />
-                      
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <CustomInput
                           type="input"
                           control={form.control}
@@ -574,7 +526,6 @@ export const ReferralForm = ({
                           label="Diagnosis (if known)"
                           placeholder="Enter current diagnosis"
                         />
-                        
                         <CustomInput
                           type="textarea"
                           control={form.control}
@@ -583,7 +534,6 @@ export const ReferralForm = ({
                           placeholder="Describe current symptoms"
                         />
                       </div>
-                      
                       <CustomInput
                         type="textarea"
                         control={form.control}
@@ -592,16 +542,12 @@ export const ReferralForm = ({
                         placeholder="Enter relevant clinical notes"
                       />
                     </div>
-    
-                    {/* Additional Information */}
-                    <div className="space-y-4 border rounded-md p-3 border-emerald-500/40 bg-gradient-to-b from-emerald-950/60 to-emerald-900/40 shadow-md backdrop-blur-sm relative">
-                      <div className="absolute -left-4 h-6 w-1 bg-emerald-400 rounded-full shadow-[0_0_15px_rgba(52,211,153,0.8)]"></div>
-                      <h3 className="text-sm font-medium text-emerald-400 flex items-center gap-1 font-mono tracking-wide uppercase">
-                        <AlertCircle size={16} className="text-emerald-400" />
+
+                    <div className="space-y-4 rounded-md border border-border p-4">
+                      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                         Additional Information
                       </h3>
-                      
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <CustomInput
                           type="textarea"
                           control={form.control}
@@ -609,7 +555,6 @@ export const ReferralForm = ({
                           label="Relevant Medical History"
                           placeholder="Enter relevant history"
                         />
-                        
                         <CustomInput
                           type="textarea"
                           control={form.control}
@@ -617,9 +562,6 @@ export const ReferralForm = ({
                           label="Current Medications"
                           placeholder="List current medications"
                         />
-                      </div>
-                      
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <CustomInput
                           type="textarea"
                           control={form.control}
@@ -627,7 +569,6 @@ export const ReferralForm = ({
                           label="Allergies"
                           placeholder="List known allergies"
                         />
-                        
                         <CustomInput
                           type="textarea"
                           control={form.control}
@@ -637,13 +578,12 @@ export const ReferralForm = ({
                         />
                       </div>
                     </div>
-    
-                    {/* Follow-up Information */}
-                    <div className="space-y-4 border rounded-md p-3 border-emerald-500/40 bg-gradient-to-b from-emerald-950/60 to-emerald-900/40 shadow-md backdrop-blur-sm relative">
-                      <div className="absolute -left-4 h-6 w-1 bg-emerald-400 rounded-full shadow-[0_0_15px_rgba(52,211,153,0.8)]"></div>
-                      <h3 className="text-sm font-medium text-emerald-400 font-mono tracking-wide uppercase">Follow-up & Administrative Details</h3>
-                      
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+
+                    <div className="space-y-4 rounded-md border border-border p-4">
+                      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        Follow-up & Administrative Details
+                      </h3>
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <CustomInput
                           type="textarea"
                           control={form.control}
@@ -651,7 +591,6 @@ export const ReferralForm = ({
                           label="Follow-up Instructions"
                           placeholder="Enter any follow-up instructions"
                         />
-                        
                         <CustomInput
                           type="input"
                           control={form.control}
@@ -659,9 +598,6 @@ export const ReferralForm = ({
                           label="Follow-up Date (if applicable)"
                           inputType="date"
                         />
-                      </div>
-                      
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <CustomInput
                           type="input"
                           control={form.control}
@@ -669,7 +605,6 @@ export const ReferralForm = ({
                           label="Insurance Details"
                           placeholder="Enter insurance information"
                         />
-                        
                         <CustomInput
                           type="input"
                           control={form.control}
@@ -678,7 +613,6 @@ export const ReferralForm = ({
                           placeholder="Enter authorization number"
                         />
                       </div>
-                      
                       <CustomInput
                         type="textarea"
                         control={form.control}
@@ -687,31 +621,20 @@ export const ReferralForm = ({
                         placeholder="Enter any special instructions"
                       />
                     </div>
-    
-                    {/* Submit Button */}
+
                     <Button
                       disabled={isSubmitting || !form.formState.isValid}
                       type="submit"
-                      className="w-full bg-gradient-to-r from-emerald-700 to-emerald-600 hover:from-emerald-600 hover:to-emerald-500 text-white font-medium py-2 border border-emerald-500/50 shadow-lg shadow-emerald-500/20 transition-all duration-300 relative overflow-hidden group"
+                      className="w-full"
                     >
-                      <span className="absolute inset-0 w-full h-full bg-emerald-400/20 transform scale-x-0 group-hover:scale-x-100 transition-transform origin-left duration-300"></span>
-                      <span className="relative flex items-center justify-center gap-2">
-                        {isSubmitting ? (
-                          <>
-                            <span className="size-4 rounded-full border-2 border-white/30 border-t-white animate-spin"></span>
-                            Creating Referral...
-                          </>
-                        ) : (
-                          <>Submit Referral</>
-                        )}
-                      </span>
+                      {isSubmitting ? "Creating Referral..." : "Submit Referral"}
                     </Button>
                   </form>
                 </Form>
               ) : (
-                <div className="text-center py-6">
-                  <p className="text-red-400">Could not load required data. Please try again later.</p>
-                </div>
+                <p className="py-6 text-center text-sm text-destructive">
+                  Could not load required data. Please try again later.
+                </p>
               )}
             </div>
           )}

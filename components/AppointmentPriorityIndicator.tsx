@@ -1,6 +1,8 @@
 import { PriorityLevel } from '@prisma/client';
 import { AlertCircle, AlertTriangle, CircleCheck } from 'lucide-react';
 import React from 'react';
+import { Badge } from './ui/badge';
+import { cn } from '@/lib/utils';
 
 interface AppointmentPriorityIndicatorProps {
   priorityLevel: PriorityLevel;
@@ -8,60 +10,51 @@ interface AppointmentPriorityIndicatorProps {
   priorityOverride: boolean;
 }
 
+const PRIORITY_META: Record<
+  PriorityLevel,
+  { label: string; variant: 'info' | 'warning' | 'danger'; barClass: string; Icon: typeof CircleCheck }
+> = {
+  NORMAL: { label: 'Normal', variant: 'info', barClass: 'bg-status-info', Icon: CircleCheck },
+  URGENT: { label: 'Urgent', variant: 'warning', barClass: 'bg-status-warning', Icon: AlertTriangle },
+  EMERGENCY: { label: 'Emergency', variant: 'danger', barClass: 'bg-status-danger', Icon: AlertCircle },
+};
+
 const AppointmentPriorityIndicator: React.FC<AppointmentPriorityIndicatorProps> = ({
   priorityLevel,
   priorityScore,
   priorityOverride,
 }) => {
-  const getPriorityColor = () => {
-    switch (priorityLevel) {
-      case 'NORMAL':
-        return 'bg-blue-600';
-      case 'URGENT':
-        return 'bg-amber-500';
-      case 'EMERGENCY':
-        return 'bg-red-600';
-      default:
-        return 'bg-blue-600';
-    }
-  };
-
-  const getPriorityIcon = () => {
-    switch (priorityLevel) {
-      case 'NORMAL':
-        return <CircleCheck className="h-4 w-4 text-blue-200" />;
-      case 'URGENT':
-        return <AlertTriangle className="h-4 w-4 text-amber-200" />;
-      case 'EMERGENCY':
-        return <AlertCircle className="h-4 w-4 text-red-200" />;
-      default:
-        return <CircleCheck className="h-4 w-4 text-blue-200" />;
-    }
-  };
+  const meta = PRIORITY_META[priorityLevel] ?? PRIORITY_META.NORMAL;
+  const Icon = meta.Icon;
+  const clampedScore = Math.max(0, Math.min(100, priorityScore));
 
   return (
-    <div className="flex items-center gap-1.5">
-      <div className={`rounded-full p-1.5 ${getPriorityColor()}`}>
-        {getPriorityIcon()}
+    <div className="flex flex-col gap-1">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Badge variant={meta.variant} className="inline-flex items-center gap-1 px-2 py-0.5">
+          <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
+          <span>{meta.label}</span>
+        </Badge>
+        {priorityOverride && (
+          <Badge variant="outline" className="px-1.5 py-0 text-[10px] text-muted-foreground">
+            Override
+          </Badge>
+        )}
       </div>
-      <div className="flex flex-col">
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-semibold text-emerald-100">
-            {priorityLevel}
-          </span>
-          {priorityOverride && (
-            <span className="px-1.5 py-0.5 rounded-full text-xs bg-purple-600/60 text-purple-100 border border-purple-400/50">
-              Override
-            </span>
-          )}
+      <div className="flex items-center gap-2">
+        <div
+          className="h-1.5 w-16 overflow-hidden rounded-full bg-muted"
+          role="progressbar"
+          aria-valuenow={clampedScore}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label={`Priority score ${clampedScore}`}
+        >
+          <div className={cn('h-full rounded-full transition-all', meta.barClass)} style={{ width: `${clampedScore}%` }} />
         </div>
-        <div className="w-16 h-1.5 bg-emerald-900/50 rounded-full mt-1">
-          <div 
-            className={`h-full rounded-full ${getPriorityColor()}`} 
-            style={{ width: `${priorityScore}%` }}
-          ></div>
-        </div>
-        <span className="text-xs text-emerald-400/80">Score: {priorityScore}</span>
+        <span className="font-clinical text-[11px] text-muted-foreground">
+          {priorityScore}
+        </span>
       </div>
     </div>
   );

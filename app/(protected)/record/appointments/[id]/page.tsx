@@ -27,13 +27,9 @@ const AppointmentDetailsPage = async ({
 
 
 
-    return (
-
-        <div className="flex p-6 flex-col lg:flex-row w-full min-h-screen gap-10">
-
-
-        {/*LEFT*/}
-            <div className="w-full lg:w-[65%] flex flex-col gap-6">
+  return (
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div className="flex flex-col gap-6 lg:col-span-8">
             { category === "charts" && <ChartContainer  id={data?.patient_id!} /> }
      
              { category === "appointments" && 
@@ -78,20 +74,14 @@ const AppointmentDetailsPage = async ({
 
              { category === "payments" && <PaymentsContainer patientId={data?.patient_id!}/> } 
 
-            </div>
-            {/*Right*/}
-            
-            <div className="flex-1 space-y-6">
-            <AppointmentQuickLinks staffId={data?.doctor_id as string} patientId={data?.patient_id!} />
-            <PatientDetailsCard data={data?.patient!} /> 
-            
-            </div>
+      </div>
 
-        </div>    
-
-
-
-    )
+      <aside className="flex flex-col gap-6 lg:col-span-4">
+        <AppointmentQuickLinks staffId={data?.doctor_id as string} patientId={data?.patient_id!} />
+        <PatientDetailsCard data={data?.patient!} />
+      </aside>
+    </div>
+  );
 };
 
 export default AppointmentDetailsPage;

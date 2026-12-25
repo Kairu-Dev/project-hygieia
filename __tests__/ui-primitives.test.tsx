@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -71,5 +73,31 @@ describe("Core UI primitives (Precision Clinical Utility)", () => {
       "focus-visible:ring-ring"
     );
     expect(screen.getByRole("switch", { name: "Auto-refresh queue" })).toBeInTheDocument();
+  });
+
+  // 02b-role-dashboards-and-clinical-records-revamp: block legacy CSS alias regressions
+  it("contains zero legacy compatibility CSS classes across app/ and components/", () => {
+    const legacyPattern =
+      /bg-black-800|dark-[2-7]00|light-200|shad-(primary|danger|gray|input|textArea|select|dialog|error|alert)|doctorCard|text-(12|14|16|18|24|32|36)-(bold|semibold|medium|regular)/;
+    const rootDir = process.cwd();
+    const targetDirs = [path.join(rootDir, "app"), path.join(rootDir, "components")];
+    const violations: string[] = [];
+
+    const walk = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const fullPath = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          walk(fullPath);
+        } else if (/\.(ts|tsx|css)$/.test(entry.name)) {
+          const content = fs.readFileSync(fullPath, "utf8");
+          if (legacyPattern.test(content)) {
+            violations.push(path.relative(rootDir, fullPath));
+          }
+        }
+      }
+    };
+
+    targetDirs.forEach(walk);
+    expect(violations).toEqual([]);
   });
 });

@@ -124,12 +124,13 @@ export const NewPatient = ({ data, type }: DataProps) => {
   
   return (
     
-    <Card className="max-w-6xl w-full p-4">
+    <Card className="w-full max-w-6xl p-2 shadow-none sm:p-4">
         <CardHeader>
-            <CardTitle className="header">
-                <h1>Patient Registration🌿</h1></CardTitle>
+            <CardTitle className="text-xl font-semibold tracking-tight sm:text-2xl">
+                Patient Registration
+            </CardTitle>
             <CardDescription>
-                <p className="text-dark-700">Let us know more about yourself. Please provide all the required information to help us understand you better.</p>
+                Let us know more about yourself. Please provide the required information to help us coordinate your care.
             </CardDescription>
         </CardHeader>
 
@@ -389,7 +390,7 @@ export const NewPatient = ({ data, type }: DataProps) => {
                                     <Button
                                     disabled={loading}
                                     type="submit"
-                                    className="shad-primary-btn w-full"
+                                    className="w-full"
                                     >
                                     {type === "create" ? "Submit" : "Update"}
                                     </Button>

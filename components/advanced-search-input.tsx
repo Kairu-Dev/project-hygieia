@@ -66,28 +66,28 @@ const AdvancedSearchInput = () => {
 
   // Predefined search keywords
   const searchKeywords = [
-    { key: 'from', label: 'from:', description: 'Search by patient name', icon: <User size={14} className="text-blue-400" /> },
-    { key: 'doctor', label: 'doctor:', description: 'Search by doctor name', icon: <UserCheck size={14} className="text-green-400" /> },
-    { key: 'status', label: 'status:', description: 'Filter by appointment status', icon: <Clock size={14} className="text-yellow-400" /> },
-    { key: 'priority', label: 'priority:', description: 'Filter by priority level', icon: <AlertCircle size={14} className="text-red-400" /> },
-    { key: 'date', label: 'date:', description: 'Filter by appointment date', icon: <CalendarIcon size={14} className="text-purple-400" /> },
-    { key: 'time', label: 'time:', description: 'Filter by appointment time', icon: <Clock size={14} className="text-cyan-400" /> },
-    { key: 'type', label: 'type:', description: 'Filter by appointment type', icon: <Search size={14} className="text-orange-400" /> }
+    { key: 'from', label: 'from:', description: 'Search by patient name', icon: <User size={14} className="text-primary" /> },
+    { key: 'doctor', label: 'doctor:', description: 'Search by doctor name', icon: <UserCheck size={14} className="text-status-success" /> },
+    { key: 'status', label: 'status:', description: 'Filter by appointment status', icon: <Clock size={14} className="text-status-warning" /> },
+    { key: 'priority', label: 'priority:', description: 'Filter by priority level', icon: <AlertCircle size={14} className="text-status-danger" /> },
+    { key: 'date', label: 'date:', description: 'Filter by appointment date', icon: <CalendarIcon size={14} className="text-status-info" /> },
+    { key: 'time', label: 'time:', description: 'Filter by appointment time', icon: <Clock size={14} className="text-muted-foreground" /> },
+    { key: 'type', label: 'type:', description: 'Filter by appointment type', icon: <Search size={14} className="text-muted-foreground" /> }
   ];
 
   // Status options
   const statusOptions = [
-    { value: 'PENDING', label: 'Pending', icon: <Clock size={14} className="text-yellow-400" />, description: 'Appointments awaiting confirmation' },
-    { value: 'SCHEDULED', label: 'Scheduled', icon: <CalendarIcon size={14} className="text-green-400" />, description: 'Confirmed appointments' },
-    { value: 'COMPLETED', label: 'Completed', icon: <User size={14} className="text-green-500" />, description: 'Finished appointments' },
-    { value: 'CANCELLED', label: 'Cancelled', icon: <X size={14} className="text-red-400" />, description: 'Cancelled appointments' }
+    { value: 'PENDING', label: 'Pending', icon: <Clock size={14} className="text-status-warning" />, description: 'Appointments awaiting confirmation' },
+    { value: 'SCHEDULED', label: 'Scheduled', icon: <CalendarIcon size={14} className="text-status-info" />, description: 'Confirmed appointments' },
+    { value: 'COMPLETED', label: 'Completed', icon: <User size={14} className="text-status-success" />, description: 'Finished appointments' },
+    { value: 'CANCELLED', label: 'Cancelled', icon: <X size={14} className="text-status-danger" />, description: 'Cancelled appointments' }
   ];
 
   // Priority options
   const priorityOptions = [
-    { value: 'NORMAL', label: 'Normal', icon: <div className="w-2 h-2 bg-green-400 rounded-full" />, description: 'Standard priority' },
-    { value: 'URGENT', label: 'Urgent', icon: <div className="w-2 h-2 bg-yellow-400 rounded-full" />, description: 'High priority' },
-    { value: 'EMERGENCY', label: 'Emergency', icon: <AlertCircle size={14} className="text-red-400" />, description: 'Critical priority' }
+    { value: 'NORMAL', label: 'Normal', icon: <div className="w-2 h-2 bg-status-info rounded-full" />, description: 'Standard priority' },
+    { value: 'URGENT', label: 'Urgent', icon: <div className="w-2 h-2 bg-status-warning rounded-full" />, description: 'High priority' },
+    { value: 'EMERGENCY', label: 'Emergency', icon: <AlertCircle size={14} className="text-status-danger" />, description: 'Critical priority' }
   ];
 
   const appointmentTypes = [
@@ -942,12 +942,12 @@ const CalendarComponent = () => {
       <button
         key={day}
         onClick={() => handleDateSelect(date)}
-        className={`w-8 h-8 text-sm rounded hover:bg-green-600 transition-colors ${
-          isSelected 
-            ? 'bg-green-500 text-black font-semibold' 
-            : isToday 
-              ? 'bg-green-600 text-white font-semibold' 
-              : 'text-gray-300 hover:text-white'
+        className={`h-8 w-8 rounded text-sm transition-colors hover:bg-accent hover:text-accent-foreground ${
+          isSelected
+            ? 'bg-primary font-semibold text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground'
+            : isToday
+              ? 'border border-primary/50 bg-primary/10 font-semibold text-primary'
+              : 'text-popover-foreground'
         }`}
       >
         {day}
@@ -956,56 +956,52 @@ const CalendarComponent = () => {
   }
   
   return (
-    <div className="calendar-container absolute top-full left-0 mt-1 bg-gray-800 border border-gray-600 rounded-lg shadow-lg p-4 z-50 min-w-[320px]">
-      {/* Timezone indicator */}
-      <div className="text-xs text-gray-400 text-center mb-2">
+    <div className="calendar-container absolute left-0 top-full z-50 mt-1 min-w-[300px] rounded-lg border border-border bg-popover p-4 text-popover-foreground shadow-sm">
+      <div className="mb-2 text-center text-xs text-muted-foreground">
         Philippines Time (UTC+8)
       </div>
-      
-      {/* Year navigation */}
-      <div className="flex items-center justify-between mb-2">
+
+      <div className="mb-2 flex items-center justify-between">
         <button
           onClick={navigateToPrevYear}
-          className="p-1 hover:bg-gray-700 rounded transition-colors"
+          className="rounded p-1 transition-colors hover:bg-muted"
           title="Previous Year"
         >
-          <ChevronRight size={16} className="text-gray-400 rotate-180 transform scale-x-150" />
+          <ChevronRight size={16} className="rotate-180 scale-x-150 transform text-muted-foreground" />
         </button>
-        <div className="text-lg font-semibold text-green-400">
+        <div className="font-clinical text-base font-semibold text-foreground">
           {currentYear}
         </div>
         <button
           onClick={navigateToNextYear}
-          className="p-1 hover:bg-gray-700 rounded transition-colors"
+          className="rounded p-1 transition-colors hover:bg-muted"
           title="Next Year"
         >
-          <ChevronRight size={16} className="text-gray-400 transform scale-x-150" />
+          <ChevronRight size={16} className="scale-x-150 transform text-muted-foreground" />
         </button>
       </div>
-      
-      {/* Month navigation */}
-      <div className="flex items-center justify-between mb-3">
+
+      <div className="mb-3 flex items-center justify-between">
         <button
           onClick={navigateToPrevMonth}
-          className="p-1 hover:bg-gray-700 rounded transition-colors"
+          className="rounded p-1 transition-colors hover:bg-muted"
           title="Previous Month"
         >
-          <ChevronRight size={16} className="text-gray-400 rotate-180" />
+          <ChevronRight size={16} className="rotate-180 text-muted-foreground" />
         </button>
-        <div className="text-center font-semibold text-green-400 min-w-[120px]">
+        <div className="min-w-[120px] text-center font-semibold text-primary">
           {monthNames[currentMonth]}
         </div>
         <button
           onClick={navigateToNextMonth}
-          className="p-1 hover:bg-gray-700 rounded transition-colors"
+          className="rounded p-1 transition-colors hover:bg-muted"
           title="Next Month"
         >
-          <ChevronRight size={16} className="text-gray-400" />
+          <ChevronRight size={16} className="text-muted-foreground" />
         </button>
       </div>
-      
-      {/* Day headers */}
-      <div className="grid grid-cols-7 gap-1 text-xs text-gray-400 mb-1">
+
+      <div className="mb-1 grid grid-cols-7 gap-1 text-center text-xs text-muted-foreground">
         <div>Sun</div>
         <div>Mon</div>
         <div>Tue</div>
@@ -1014,27 +1010,25 @@ const CalendarComponent = () => {
         <div>Fri</div>
         <div>Sat</div>
       </div>
-      
-      {/* Calendar grid */}
+
       <div className="grid grid-cols-7 gap-1">
         {days}
       </div>
-      
-      {/* Quick navigation buttons */}
-      <div className="flex gap-2 mt-3 pt-2 border-t border-gray-700">
+
+      <div className="mt-3 flex gap-2 border-t border-border pt-2">
         <button
           onClick={() => {
             const today = getPhilippinesDate();
             setCurrentDate(new Date(today.getFullYear(), today.getMonth(), 1));
             handleDateSelect(today);
           }}
-          className="px-3 py-1 text-xs bg-green-600 hover:bg-green-700 text-white rounded transition-colors"
+          className="rounded bg-primary px-3 py-1 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
         >
           Today
         </button>
         <button
           onClick={() => setShowCalendar(false)}
-          className="px-3 py-1 text-xs text-gray-400 hover:text-white transition-colors"
+          className="rounded px-3 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           Cancel
         </button>
@@ -1082,35 +1076,33 @@ const CalendarComponent = () => {
 
     
     return (
-      <div className="time-picker-container absolute top-full left-0 mt-1 bg-gray-800 border border-gray-600 rounded-lg shadow-lg p-4 z-50 min-w-[320px]">
-        <div className="text-center font-semibold mb-4 text-green-400">
+      <div className="time-picker-container absolute left-0 top-full z-50 mt-1 min-w-[280px] rounded-lg border border-border bg-popover p-4 text-popover-foreground shadow-sm">
+        <div className="mb-4 text-center text-sm font-semibold text-foreground">
           Select Time
         </div>
-        
-        <div className="flex items-center justify-center gap-4 mb-4">
-          {/* Hour Selector */}
+
+        <div className="mb-4 flex items-center justify-center gap-3">
           <div className="flex flex-col items-center">
-            <label className="text-xs text-gray-400 mb-1">Hour</label>
+            <label className="mb-1 text-xs text-muted-foreground">Hour</label>
             <select
               value={selectedHour}
               onChange={(e) => setSelectedHour(Number(e.target.value))}
-              className="bg-gray-700 border border-gray-600 rounded px-2 py-1 text-white text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+              className="rounded border border-input bg-background px-2 py-1 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
             >
               {hours.map(hour => (
                 <option key={hour} value={hour}>{hour}</option>
               ))}
             </select>
           </div>
-  
-          <div className="text-gray-400 text-lg">:</div>
-  
-          {/* Minute Selector */}
+
+          <div className="pt-4 text-lg text-muted-foreground">:</div>
+
           <div className="flex flex-col items-center">
-            <label className="text-xs text-gray-400 mb-1">Minute</label>
+            <label className="mb-1 text-xs text-muted-foreground">Minute</label>
             <select
               value={selectedMinute}
               onChange={(e) => setSelectedMinute(Number(e.target.value))}
-              className="bg-gray-700 border border-gray-600 rounded px-2 py-1 text-white text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+              className="rounded border border-input bg-background px-2 py-1 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
             >
               {minutes.filter(m => m % 5 === 0).map(minute => (
                 <option key={minute} value={minute}>
@@ -1119,39 +1111,38 @@ const CalendarComponent = () => {
               ))}
             </select>
           </div>
-  
-          {/* AM/PM Selector */}
+
           <div className="flex flex-col items-center">
-            <label className="text-xs text-gray-400 mb-1">Period</label>
+            <label className="mb-1 text-xs text-muted-foreground">Period</label>
             <select
               value={selectedPeriod}
               onChange={(e) => setSelectedPeriod(e.target.value as 'AM' | 'PM')}
-              className="bg-gray-700 border border-gray-600 rounded px-2 py-1 text-white text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+              className="rounded border border-input bg-background px-2 py-1 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
             >
               <option value="AM">AM</option>
               <option value="PM">PM</option>
             </select>
           </div>
         </div>
-  
-        <div className="text-center mb-4">
-          <div className="text-lg font-mono text-green-400">
+
+        <div className="mb-4 text-center">
+          <div className="font-clinical text-lg font-semibold text-primary">
             {selectedHour}:{selectedMinute.toString().padStart(2, '0')} {selectedPeriod}
           </div>
         </div>
-  
-        <div className="flex gap-2 justify-end">
+
+        <div className="flex justify-end gap-2">
           <button
             type="button"
             onClick={() => setShowTimePicker(false)}
-            className="px-3 py-1 text-sm text-gray-400 hover:text-white transition-colors"
+            className="rounded px-3 py-1 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={handleTimeSelect}
-            className="px-3 py-1 text-sm bg-green-600 hover:bg-green-700 text-white rounded transition-colors"
+            className="rounded bg-primary px-3 py-1 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
             Select
           </button>
@@ -1163,13 +1154,13 @@ const CalendarComponent = () => {
   // Highlight matching text in suggestions
   const highlightMatch = (text: string, query: string) => {
     if (!query) return text;
-    
+
     const regex = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
     const parts = text.split(regex);
-    
-    return parts.map((part, index) => 
+
+    return parts.map((part, index) =>
       regex.test(part) ? (
-        <span key={index} className="bg-green-500 bg-opacity-30 text-green-300 font-semibold">
+        <span key={index} className="rounded-sm bg-primary/15 px-0.5 font-semibold text-primary">
           {part}
         </span>
       ) : part
@@ -1177,27 +1168,27 @@ const CalendarComponent = () => {
   };
 
   return (
-    <div className="relative">
+    <div className="relative w-full sm:w-auto">
       <form onSubmit={handleSearch}>
-        <div className="hidden xl:flex items-center border border-gray-600 px-3 py-2 rounded-lg focus-within:ring-2 focus-within:ring-green-500 focus-within:border-green-500 bg-gray-800 transition-all duration-200">
-          <Search size={18} className="text-gray-400 mr-2 flex-shrink-0" />
+        <div className="flex items-center rounded-md border border-input bg-background px-3 py-1.5 transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30">
+          <Search size={16} className="mr-2 shrink-0 text-muted-foreground" aria-hidden="true" />
           <input
             ref={inputRef}
-            className="flex-1 outline-none text-sm bg-transparent text-gray-200 placeholder-gray-400 min-w-0"
-            placeholder="Search appointments... Try 'doctor: M' or 'from: Kyle'"
+            aria-label="Advanced appointment search"
+            className="min-w-0 flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground outline-none sm:w-64 lg:w-72"
+            placeholder="Search... Try 'doctor: M' or 'status:PENDING'"
             value={searchValue}
             onChange={handleInputChange}
             onKeyDown={handleKeyDown}
             onFocus={handleInputFocus}
             onBlur={(e) => {
-              // Check if the blur is moving to an element within our component
               const relatedTarget = e.relatedTarget as HTMLElement;
               const isWithinComponent = relatedTarget && (
                 relatedTarget.closest('.time-picker-container') ||
                 relatedTarget.closest('.calendar-container') ||
                 relatedTarget.closest('.suggestions-container')
               );
-              
+
               if (!isWithinComponent) {
                 setTimeout(() => {
                   setShowSuggestions(false);
@@ -1211,63 +1202,62 @@ const CalendarComponent = () => {
             spellCheck={false}
           />
           {isLoading && (
-            <div className="animate-spin rounded-full h-4 w-4 border-2 border-gray-600 border-t-green-500 flex-shrink-0 ml-2"></div>
+            <div className="ml-2 h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-muted border-t-primary" />
           )}
         </div>
       </form>
 
-      {/* Enhanced suggestions dropdown */}
       {showSuggestions && suggestions.length > 0 && (
-  <div className="suggestions-container absolute top-full left-0 right-0 mt-1 bg-gray-800 border border-gray-600 rounded-lg shadow-lg max-h-64 overflow-y-auto z-50">
-    {focusedKeyword && (
-      <div className="px-3 py-2 border-b border-gray-700 bg-gray-750">
-        <div className="text-xs text-gray-400 flex items-center gap-1">
-          <span>Searching for</span>
-          <span className="text-green-400 font-semibold">{focusedKeyword}:</span>
-          <ChevronRight size={12} />
-        </div>
-      </div>
-    )}
-    
-    {suggestions.map((suggestion, index) => {
-      const { currentValue } = parseSearchInput(searchValue);
-      const query = suggestion.type === 'keyword' ? currentValue : currentValue;
-      
-      return (
-        <div
-          key={suggestion.id}
-          ref={el => { suggestionRefs.current[index] = el; }}
-          className={`px-3 py-2 cursor-pointer flex items-center gap-3 transition-colors ${
-            index === selectedSuggestionIndex 
-              ? 'bg-green-600 bg-opacity-20 border-l-2 border-green-500' 
-              : 'hover:bg-gray-700'
-          }`}
-          onMouseDown={(e) => e.preventDefault()} // Prevent blur on click
-          onClick={() => handleSuggestionSelect(suggestion)}
-        >
-          <div className="flex-shrink-0">
-            {suggestion.icon}
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="text-sm text-gray-200 font-medium">
-              {highlightMatch(suggestion.label, query)}
-            </div>
-            {suggestion.description && (
-              <div className="text-xs text-gray-400 truncate">
-                {suggestion.description}
+        <div className="suggestions-container absolute left-0 right-0 top-full z-50 mt-1 max-h-64 overflow-y-auto rounded-lg border border-border bg-popover text-popover-foreground shadow-sm">
+          {focusedKeyword && (
+            <div className="border-b border-border bg-surface-subtle px-3 py-2">
+              <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                <span>Searching for</span>
+                <span className="font-clinical font-semibold text-primary">{focusedKeyword}:</span>
+                <ChevronRight size={12} aria-hidden="true" />
               </div>
-            )}
-          </div>
-          {suggestion.matchScore && (
-            <div className="text-xs text-gray-500 flex-shrink-0">
-              {Math.round(suggestion.matchScore)}%
             </div>
           )}
+
+          {suggestions.map((suggestion, index) => {
+            const { currentValue } = parseSearchInput(searchValue);
+            const query = currentValue;
+
+            return (
+              <div
+                key={suggestion.id}
+                ref={el => { suggestionRefs.current[index] = el; }}
+                className={`flex cursor-pointer items-center gap-3 px-3 py-2 transition-colors ${
+                  index === selectedSuggestionIndex
+                    ? 'border-l-2 border-primary bg-accent text-accent-foreground'
+                    : 'hover:bg-muted'
+                }`}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => handleSuggestionSelect(suggestion)}
+              >
+                <div className="shrink-0">
+                  {suggestion.icon}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-medium text-foreground">
+                    {highlightMatch(suggestion.label, query)}
+                  </div>
+                  {suggestion.description && (
+                    <div className="truncate text-xs text-muted-foreground">
+                      {suggestion.description}
+                    </div>
+                  )}
+                </div>
+                {suggestion.matchScore && (
+                  <div className="font-clinical shrink-0 text-xs text-muted-foreground">
+                    {Math.round(suggestion.matchScore)}%
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
-      );
-    })}
-  </div>
-)}
+      )}
 
       {/* Calendar popup */}
       {showCalendar && <CalendarComponent />}

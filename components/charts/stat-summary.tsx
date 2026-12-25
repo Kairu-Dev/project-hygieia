@@ -5,89 +5,89 @@ import { Button } from "../ui/button";
 import { ResponsiveContainer, RadialBarChart, RadialBar } from "recharts";
 import { Users } from "lucide-react";
 import { formatNumber } from "@/utils";
- /* eslint-disable */
+/* eslint-disable */
 
 export const StatSummary = ({ data, total }: { data: any; total: number }) => {
-  const appointment = data?.PENDING + data?.SCHEDULED || 0;
-  const consultation = data?.COMPLETED || 0;
-  
-  // Calculate total for percentage calculation
+  const appointment = (data?.PENDING ?? 0) + (data?.SCHEDULED ?? 0);
+  const consultation = data?.COMPLETED ?? 0;
+
   const totalInteractions = appointment + consultation;
-  
-  // Calculate percentages
-  const appointmentPercentage = totalInteractions > 0 
-    ? (appointment / totalInteractions) * 100 
-    : 0;
-  
-  const consultationPercentage = totalInteractions > 0 
-    ? (consultation / totalInteractions) * 100 
-    : 0;
-  
+  const appointmentPercentage =
+    totalInteractions > 0 ? (appointment / totalInteractions) * 100 : 0;
+  const consultationPercentage =
+    totalInteractions > 0 ? (consultation / totalInteractions) * 100 : 0;
+
   const dataInfo = [
-    { name: "Total", count: 100, fill: "#fde68a" },
+    { name: "Total", count: 100, fill: "var(--muted)" },
     {
       name: "Appointments",
       count: appointmentPercentage,
-      fill: "#48d380",
+      fill: "var(--primary)",
     },
-    { name: "Consultation", count: consultationPercentage, fill: "#2563eb" },
+    {
+      name: "Consultations",
+      count: consultationPercentage,
+      fill: "var(--status-success)",
+    },
   ];
 
   return (
-    <div className="bg-black-800 rounded-xl w-full h-full p-4">
-      <div className="flex justify-between items-center">
-        <h1 className="text-lg font-semibold">Summary</h1>
+    <div className="flex h-full min-h-[320px] w-full flex-col rounded-lg border border-border bg-card p-4 sm:p-5">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-base font-semibold text-foreground sm:text-lg">
+          Summary
+        </h2>
 
-        <Button
-          asChild
-          size="sm"
-          variant="outline"
-          className="font-normal text-xs"
-        >
+        <Button asChild size="sm" variant="outline" className="text-xs">
           <Link href="/record/appointments">See details</Link>
         </Button>
       </div>
 
-      <div className="relative w-full h-[75%]">
-        <ResponsiveContainer>
+      <div className="relative my-2 min-h-[200px] w-full flex-1">
+        <ResponsiveContainer width="100%" height="100%" minHeight={200}>
           <RadialBarChart
             cx="50%"
             cy="50%"
-            innerRadius="40%"
-            outerRadius="100%"
-            barSize={32}
+            innerRadius="42%"
+            outerRadius="98%"
+            barSize={20}
             data={dataInfo}
           >
-            <RadialBar background dataKey={"count"} />
+            <RadialBar background={{ fill: "var(--surface-subtle)" }} dataKey="count" />
           </RadialBarChart>
         </ResponsiveContainer>
 
-        <Users
-          size={30}
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-green-300"
-        />
+        <div className="pointer-events-none absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center">
+          <Users className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+          <span className="font-clinical text-xs font-semibold text-foreground">
+            {formatNumber(total)}
+          </span>
+        </div>
       </div>
 
-      <div className="flex justify-center gap-16">
-        <div className="flex flex-col gap-1">
+      <div className="grid grid-cols-2 gap-4 pt-1">
+        <div className="flex flex-col gap-0.5">
           <div className="flex items-center gap-2">
-            <div className="w-5 h-5 bg-green-400 rounded-xl" />
-            <h1 className="font-bold">{formatNumber(appointment)}</h1>
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
+            <span className="font-clinical text-sm font-semibold text-foreground">
+              {formatNumber(appointment)}
+            </span>
           </div>
-          <h2 className="text-xs text-gray-400">
-            {dataInfo[1].name}({appointmentPercentage.toFixed(0)}%)
-          </h2>
+          <span className="text-xs text-muted-foreground">
+            Active ({appointmentPercentage.toFixed(0)}%)
+          </span>
         </div>
 
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-0.5">
           <div className="flex items-center gap-2">
-            <div className="w-5 h-5 bg-[#2563eb] rounded-xl" />
-            <h1 className="font-bold">{formatNumber(consultation)}</h1>
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-status-success" aria-hidden="true" />
+            <span className="font-clinical text-sm font-semibold text-foreground">
+              {formatNumber(consultation)}
+            </span>
           </div>
-
-          <h2 className="text-xs text-gray-400">
-            {dataInfo[2].name}({consultationPercentage.toFixed(0)}%)
-          </h2>
+          <span className="text-xs text-muted-foreground">
+            Completed ({consultationPercentage.toFixed(0)}%)
+          </span>
         </div>
       </div>
     </div>

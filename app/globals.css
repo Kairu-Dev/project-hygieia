@@ -44,15 +44,6 @@
   --color-status-info: var(--status-info);
   --color-status-info-subtle: var(--status-info-subtle);
   --color-status-info-foreground: var(--status-info-foreground);
-
-  --color-light-200: var(--foreground);
-  --color-dark-200: var(--surface-subtle);
-  --color-dark-300: var(--background);
-  --color-dark-400: var(--card);
-  --color-dark-500: var(--border);
-  --color-dark-600: var(--muted-foreground);
-  --color-dark-700: var(--foreground);
-  --color-black-800: var(--surface-subtle);
 }
 
 :root {
@@ -158,10 +149,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .doctorCard {
-    @apply bg-card border border-border p-4 rounded-lg flex gap-4 w-full md:w-[48%] xl:w-[45%] 2xl:w-[48%];
-  }
-
   .header {
     @apply text-2xl font-semibold tracking-tight md:text-3xl;
   }
@@ -220,94 +207,6 @@
 
   .flex-between {
     @apply flex items-center justify-between;
-  }
-
-  .text-36-bold {
-    @apply text-[36px] leading-[40px] font-bold;
-  }
-
-  .text-32-bold {
-    @apply text-[32px] leading-[36px] font-bold;
-  }
-
-  .text-24-bold {
-    @apply text-[24px] leading-[28px] font-bold;
-  }
-
-  .text-18-bold {
-    @apply text-[18px] leading-[24px] font-bold;
-  }
-
-  .text-16-semibold {
-    @apply text-[16px] leading-[20px] font-semibold;
-  }
-
-  .text-16-regular {
-    @apply text-[16px] leading-[20px] font-normal;
-  }
-
-  .text-14-medium {
-    @apply text-[14px] leading-[18px] font-medium;
-  }
-
-  .text-14-regular {
-    @apply text-[14px] leading-[18px] font-normal;
-  }
-
-  .text-12-regular {
-    @apply text-[12px] leading-[16px] font-normal;
-  }
-
-  .text-12-semibold {
-    @apply text-[12px] leading-[16px] font-semibold;
-  }
-
-  .shad-primary-btn {
-    @apply bg-primary text-primary-foreground hover:bg-primary/90;
-  }
-
-  .shad-danger-btn {
-    @apply bg-destructive text-destructive-foreground hover:bg-destructive/90;
-  }
-
-  .shad-gray-btn {
-    @apply border border-input cursor-pointer bg-secondary text-secondary-foreground hover:bg-secondary/80;
-  }
-
-  .shad-input-label {
-    @apply text-sm font-medium text-foreground;
-  }
-
-  .shad-input {
-    @apply bg-background text-foreground placeholder:text-muted-foreground border-input h-10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none transition-colors duration-150;
-  }
-
-  .shad-input-icon {
-    @apply bg-background text-foreground placeholder:text-muted-foreground border-input h-10 focus-visible:ring-2 focus-visible:ring-ring;
-  }
-
-  .shad-textArea {
-    @apply bg-background text-foreground placeholder:text-muted-foreground border-input focus-visible:ring-2 focus-visible:ring-ring;
-  }
-
-  .shad-select-trigger {
-    @apply bg-background text-foreground placeholder:text-muted-foreground border-input h-10 focus:ring-2 focus:ring-ring;
-  }
-
-  .shad-select-content {
-    @apply bg-popover text-popover-foreground border-border;
-  }
-
-  .shad-dialog {
-    @apply bg-card text-card-foreground border-border;
-  }
-
-  .shad-error {
-    @apply text-destructive text-xs mt-1.5;
-  }
-
-  .shad-alert-dialog {
-    @apply space-y-4 bg-card text-card-foreground border-border outline-none;
   }
 
   .input-phone {
