@@ -44,6 +44,14 @@
   --color-status-info: var(--status-info);
   --color-status-info-subtle: var(--status-info-subtle);
   --color-status-info-foreground: var(--status-info-foreground);
+
+  --color-rail-background: var(--rail-background);
+  --color-rail-foreground: var(--rail-foreground);
+  --color-rail-muted: var(--rail-muted);
+  --color-rail-border: var(--rail-border);
+  --color-rail-accent: var(--rail-accent);
+  --color-rail-active-bg: var(--rail-active-bg);
+  --color-rail-active-fg: var(--rail-active-fg);
 }
 
 :root {
@@ -82,6 +90,14 @@
   --status-info: oklch(0.540 0.135 235);
   --status-info-subtle: oklch(0.955 0.022 240);
   --status-info-foreground: oklch(0.340 0.105 240);
+
+  --rail-background: oklch(0.195 0.014 255);
+  --rail-foreground: oklch(0.945 0.006 255);
+  --rail-muted: oklch(0.685 0.012 255);
+  --rail-border: oklch(0.285 0.014 255);
+  --rail-accent: oklch(0.265 0.016 255);
+  --rail-active-bg: oklch(0.275 0.045 255);
+  --rail-active-fg: oklch(0.750 0.135 255);
 }
 
 .dark {
@@ -119,6 +135,14 @@
   --status-info: oklch(0.700 0.130 235);
   --status-info-subtle: oklch(0.245 0.045 240);
   --status-info-foreground: oklch(0.855 0.095 240);
+
+  --rail-background: oklch(0.135 0.010 255);
+  --rail-foreground: oklch(0.945 0.006 255);
+  --rail-muted: oklch(0.665 0.012 255);
+  --rail-border: oklch(0.245 0.012 255);
+  --rail-accent: oklch(0.215 0.014 255);
+  --rail-active-bg: oklch(0.245 0.045 255);
+  --rail-active-fg: oklch(0.750 0.135 255);
 }
 
 @layer base {

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -41,26 +41,32 @@ vi.mock("next-themes", () => ({
 
 import { AppShell } from "@/components/shell/app-shell";
 
-describe("AppShell adaptive layout", () => {
+describe("AppShell adaptive layout, dark clinical rail, and module breadcrumbs", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockPathname = "/record/appointments";
     window.localStorage.clear();
   });
 
-  it("renders Hygieia branding, role-scoped links, active route indicator, and ModeToggle", () => {
+  it("renders dark charcoal rail, subordinate module headings, role-scoped links, and HYGIEIA breadcrumb", () => {
+    mockPathname = "/doctor/referral-management";
     render(
       <AppShell role="doctor">
         <div>Clinical Workspace</div>
       </AppShell>
     );
 
+    const sidebar = screen.getByRole("complementary", { name: /Primary navigation/i });
+    expect(sidebar.className).toContain("bg-rail-background");
     expect(screen.getAllByText("Hygieia").length).toBeGreaterThan(0);
     expect(screen.getByText("Clinical Workspace")).toBeInTheDocument();
+    expect(screen.getAllByText("TRIAGE").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("HERMES").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Referrals").length).toBeGreaterThan(0);
     expect(screen.queryByText("Users")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Toggle theme" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/appointments/i);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Referrals");
+    expect(screen.getByText("HYGIEIA / HERMES / Referrals")).toBeInTheDocument();
   });
 
   it("toggles desktop sidebar collapse via button and Ctrl+B shortcut", () => {
@@ -79,7 +85,7 @@ describe("AppShell adaptive layout", () => {
     expect(screen.getByRole("button", { name: /Collapse sidebar/i })).toBeInTheDocument();
   });
 
-  it("renders mobile bottom navigation with 44px touch targets and More sheet trigger", () => {
+  it("renders mobile bottom navigation with 44px touch targets and grouped subordinate modules in More sheet", () => {
     render(
       <AppShell role="admin">
         <div>Mobile Workspace</div>
@@ -90,5 +96,10 @@ describe("AppShell adaptive layout", () => {
     expect(mobileNav).toBeInTheDocument();
     const moreBtn = screen.getByRole("button", { name: /More/i });
     expect(moreBtn.className).toContain("min-h-[44px]");
+
+    fireEvent.click(moreBtn);
+    const sheet = screen.getByRole("dialog");
+    expect(within(sheet).getByText("AEGIS")).toBeInTheDocument();
+    expect(within(sheet).getByText("THEIA")).toBeInTheDocument();
   });
 });

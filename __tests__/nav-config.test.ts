@@ -3,13 +3,23 @@ import {
   getNavForRole,
   getPrimaryMobileNav,
   isNavItemActive,
+  resolveBreadcrumb,
+  type SubordinateModule,
 } from "@/components/shell/nav-config";
 
-describe("nav-config role visibility and mobile ergonomics", () => {
-  it("returns Admin-scoped links and excludes patient/doctor-only links", () => {
+describe("nav-config HYGIEIA subordinate modules, role visibility, and breadcrumbs", () => {
+  it("groups Admin-scoped links under TRIAGE, ASCLEPIUS, THEIA, ATHENA, and AEGIS", () => {
     const groups = getNavForRole("admin");
+    const moduleIds = groups.map((g) => g.module);
     const names = groups.flatMap((g) => g.items.map((i) => i.name));
 
+    expect(moduleIds).toEqual<SubordinateModule[]>([
+      "TRIAGE",
+      "ASCLEPIUS",
+      "THEIA",
+      "ATHENA",
+      "AEGIS",
+    ]);
     expect(names).toContain("Dashboard");
     expect(names).toContain("Users");
     expect(names).toContain("Doctors");
@@ -23,45 +33,78 @@ describe("nav-config role visibility and mobile ergonomics", () => {
     expect(names).not.toContain("Referrals");
   });
 
-  it("returns Doctor-scoped links including Referrals and excluding Users/Doctors", () => {
+  it("groups Doctor-scoped links under TRIAGE, ASCLEPIUS, HERMES, and AEGIS aligned with lib/routes.ts", () => {
     const groups = getNavForRole("doctor");
+    const moduleIds = groups.map((g) => g.module);
     const names = groups.flatMap((g) => g.items.map((i) => i.name));
 
+    expect(moduleIds).toEqual<SubordinateModule[]>([
+      "TRIAGE",
+      "ASCLEPIUS",
+      "HERMES",
+      "AEGIS",
+    ]);
     expect(names).toContain("Referrals");
-    expect(names).toContain("Settings");
+    expect(names).toContain("Staffs");
+    expect(names).not.toContain("Billing Overview");
+    expect(names).not.toContain("Settings");
     expect(names).not.toContain("Users");
     expect(names).not.toContain("Doctors");
   });
 
-  it("returns Nurse-scoped links excluding billing, referrals, and settings", () => {
+  it("includes Prisma enum roles lab_technician and cashier in navigation", () => {
+    const labNames = getNavForRole("lab_technician").flatMap((g) =>
+      g.items.map((i) => i.name)
+    );
+    const cashierNames = getNavForRole("cashier").flatMap((g) =>
+      g.items.map((i) => i.name)
+    );
+
+    expect(labNames).toContain("Dashboard");
+    expect(labNames).toContain("Medical Records");
+    expect(cashierNames).toContain("Dashboard");
+    expect(cashierNames).toContain("Billing Overview");
+  });
+
+  it("groups Nurse-scoped links strictly under TRIAGE and ASCLEPIUS", () => {
     const groups = getNavForRole("nurse");
+    const moduleIds = groups.map((g) => g.module);
     const names = groups.flatMap((g) => g.items.map((i) => i.name));
 
+    expect(moduleIds).toEqual<SubordinateModule[]>(["TRIAGE", "ASCLEPIUS"]);
     expect(names).toEqual([
       "Dashboard",
-      "Patients",
       "Appointments",
+      "Patients",
       "Medical Records",
     ]);
   });
 
-  it("returns Patient-scoped links excluding clinical management routes", () => {
+  it("groups Patient-scoped links under TRIAGE, ASCLEPIUS, and THEIA", () => {
     const groups = getNavForRole("patient");
+    const moduleIds = groups.map((g) => g.module);
     const names = groups.flatMap((g) => g.items.map((i) => i.name));
 
+    expect(moduleIds).toEqual<SubordinateModule[]>([
+      "TRIAGE",
+      "ASCLEPIUS",
+      "THEIA",
+    ]);
     expect(names).toEqual([
       "Dashboard",
-      "Profile",
       "Appointments",
+      "Profile",
       "Records",
       "Billing",
     ]);
   });
 
-  it("caps primary mobile bottom navigation at 4 items and places remaining items in overflow", () => {
-    const { primary, overflow } = getPrimaryMobileNav("admin");
+  it("caps primary mobile bottom navigation at 4 items and groups overflow by subordinate module", () => {
+    const { primary, overflow, overflowGroups } = getPrimaryMobileNav("admin");
     expect(primary.length).toBeLessThanOrEqual(4);
     expect(overflow.length).toBeGreaterThan(0);
+    expect(overflowGroups.length).toBeGreaterThan(0);
+    expect(overflowGroups.flatMap((g) => g.items)).toHaveLength(overflow.length);
 
     const nurseMobile = getPrimaryMobileNav("nurse");
     expect(nurseMobile.primary.length).toBeLessThanOrEqual(4);
@@ -71,5 +114,31 @@ describe("nav-config role visibility and mobile ergonomics", () => {
     expect(isNavItemActive("/record/appointments", "/record/appointments/123")).toBe(true);
     expect(isNavItemActive("/", "/admin", "admin")).toBe(true);
     expect(isNavItemActive("/record/patients", "/record/appointments")).toBe(false);
+  });
+
+  it("resolves HYGIEIA / <MODULE> / <View> breadcrumbs for static and dynamic routes", () => {
+    expect(resolveBreadcrumb("/doctor/referral-management", "doctor")).toEqual({
+      module: "HERMES",
+      title: "Referrals",
+      trail: ["HYGIEIA", "HERMES", "Referrals"],
+    });
+
+    expect(resolveBreadcrumb("/patient/pat_123", "doctor")).toEqual({
+      module: "ASCLEPIUS",
+      title: "Patient Overview",
+      trail: ["HYGIEIA", "ASCLEPIUS", "Patient Overview"],
+    });
+
+    expect(resolveBreadcrumb("/record/appointments/42", "nurse")).toEqual({
+      module: "TRIAGE",
+      title: "Appointment Detail",
+      trail: ["HYGIEIA", "TRIAGE", "Appointment Detail"],
+    });
+
+    expect(resolveBreadcrumb("/doctor", "doctor")).toEqual({
+      module: "TRIAGE",
+      title: "Dashboard",
+      trail: ["HYGIEIA", "TRIAGE", "Dashboard"],
+    });
   });
 });

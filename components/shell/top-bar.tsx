@@ -5,38 +5,24 @@ import { useAuth, UserButton } from "@clerk/nextjs";
 import { Activity, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ModeToggle } from "@/components/mode-toggle";
+import { resolveBreadcrumb } from "./nav-config";
 
 interface TopBarProps {
   pathname: string | null;
+  role: string;
   onOpenTabletDrawer: () => void;
 }
 
 const emptySubscribe = () => () => {};
 
-function formatRouteHeader(pathname: string | null): {
-  title: string;
-  breadcrumbs: string[];
-} {
-  if (!pathname || pathname === "/") {
-    return { title: "Overview", breadcrumbs: [] };
-  }
-  const segments = pathname
-    .split("/")
-    .filter(Boolean)
-    .map((segment) => segment.replace(/-/g, " "));
-  const titleIndex = segments.length - 1 > 2 ? 2 : segments.length - 1;
-  const title = segments[titleIndex] || "Overview";
-  return { title, breadcrumbs: segments };
-}
-
-export function TopBar({ pathname, onOpenTabletDrawer }: TopBarProps) {
+export function TopBar({ pathname, role, onOpenTabletDrawer }: TopBarProps) {
   const isMounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
     () => false
   );
   const { userId } = useAuth();
-  const { title, breadcrumbs } = formatRouteHeader(pathname);
+  const { title, trail } = resolveBreadcrumb(pathname, role);
 
   return (
     <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-border bg-surface-subtle px-4 lg:px-6">
@@ -57,14 +43,12 @@ export function TopBar({ pathname, onOpenTabletDrawer }: TopBarProps) {
         </span>
 
         <div className="min-w-0">
-          <h1 className="truncate text-base font-semibold capitalize tracking-tight text-foreground sm:text-lg">
+          <h1 className="truncate text-base font-semibold tracking-tight text-foreground sm:text-lg">
             {title}
           </h1>
-          {breadcrumbs.length > 1 && (
-            <p className="hidden truncate text-xs capitalize text-muted-foreground sm:block">
-              {breadcrumbs.join(" / ")}
-            </p>
-          )}
+          <p className="hidden truncate font-clinical text-[11px] font-medium tracking-wide text-muted-foreground sm:block">
+            {trail.join(" / ")}
+          </p>
         </div>
       </div>
 

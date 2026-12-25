@@ -67,7 +67,7 @@ export function AppShell({ role, children }: AppShellProps) {
   const [tabletDrawerOpen, setTabletDrawerOpen] = useState(false);
 
   const navGroups = getNavForRole(role);
-  const { primary: mobilePrimary, overflow: mobileOverflow } =
+  const { primary: mobilePrimary, overflowGroups: mobileOverflowGroups } =
     getPrimaryMobileNav(role);
 
   const toggleCollapsed = useCallback(() => {
@@ -76,7 +76,7 @@ export function AppShell({ role, children }: AppShellProps) {
       window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
       window.dispatchEvent(new Event(SIDEBAR_CHANGE_EVENT));
     } catch {
-      // Ignore storage write failures in restricted environments
+      return;
     }
   }, []);
 
@@ -155,6 +155,7 @@ export function AppShell({ role, children }: AppShellProps) {
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar
           pathname={pathname}
+          role={role}
           onOpenTabletDrawer={() => setTabletDrawerOpen(true)}
         />
         <main className="flex-1 p-4 pb-20 md:p-6 md:pb-6">{children}</main>
@@ -162,7 +163,7 @@ export function AppShell({ role, children }: AppShellProps) {
 
       <MobileBottomNav
         primary={mobilePrimary}
-        overflow={mobileOverflow}
+        overflowGroups={mobileOverflowGroups}
         pathname={pathname}
         role={role}
       />

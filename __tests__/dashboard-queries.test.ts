@@ -3,13 +3,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { mockAuth, mockDb } = vi.hoisted(() => ({
   mockAuth: vi.fn(),
   mockDb: {
-    patient: { count: vi.fn() },
+    patient: { count: vi.fn(), findUnique: vi.fn() },
     doctor: { count: vi.fn(), findMany: vi.fn() },
     staff: { count: vi.fn() },
     appointment: {
       groupBy: vi.fn(),
       findMany: vi.fn(),
     },
+    vitalSigns: { findFirst: vi.fn() },
+    medicalRecords: { findFirst: vi.fn() },
+    payment: { count: vi.fn() },
   },
 }));
 
@@ -23,6 +26,7 @@ vi.mock("@/lib/db", () => ({
 
 import { getAdminDashboardStatistics } from "@/utils/services/admin";
 import { getDoctorDashboardStatistics } from "@/utils/services/doctor";
+import { getPatientDashboardStatistics } from "@/utils/services/patientFetchInfo";
 
 describe("bounded dashboard statistics queries", () => {
   beforeEach(() => {
@@ -94,5 +98,62 @@ describe("bounded dashboard statistics queries", () => {
         where: expect.objectContaining({ doctor_id: "doc_42" }),
       })
     );
+  });
+
+  it("fetches latest vitals, active prescriptions, and unpaid billing count in parallel for patient dashboard", async () => {
+    mockDb.patient.findUnique.mockResolvedValue({
+      id: "pat_7",
+      first_name: "Mateo",
+      last_name: "Cruz",
+      gender: "MALE",
+      img: null,
+      colorCode: null,
+      phone: "09171234567",
+      allergies: "Peanuts",
+      blood_group: "O+",
+    });
+    const futureVisit = new Date(Date.now() + 7 * 86_400_000);
+    mockDb.appointment.findMany.mockResolvedValue([
+      {
+        id: 10,
+        status: "SCHEDULED",
+        appointment_date: futureVisit,
+        time: "09:00 AM",
+        type: "Follow-up",
+        doctor: { id: "d1", name: "Dr. Elena", specialization: "Cardiology" },
+      },
+    ]);
+    mockDb.vitalSigns.findFirst.mockResolvedValue({
+      systolic: 122,
+      diastolic: 78,
+      heartRate: "72-76",
+      oxygen_saturation: 98,
+      weight: 70,
+      height: 175,
+      created_at: new Date("2026-04-02T00:00:00Z"),
+    });
+    mockDb.medicalRecords.findFirst.mockResolvedValue({
+      prescriptions: "Metformin 500mg BID",
+      treatment_plan: "Low sodium diet",
+      diagnosis: [
+        {
+          prescribed_medications: "Lisinopril 10mg QD",
+          follow_up_plan: "Return in 4 weeks",
+        },
+      ],
+    });
+    mockDb.payment.count.mockResolvedValue(2);
+
+    const res = await getPatientDashboardStatistics("pat_7");
+
+    expect(res.success).toBe(true);
+    expect(res.latestVital?.systolic).toBe(122);
+    expect(res.unpaidBillingCount).toBe(2);
+    expect(res.activePrescriptions).toEqual([
+      "Metformin 500mg BID",
+      "Lisinopril 10mg QD",
+    ]);
+    expect(res.followUpPlan).toBe("Return in 4 weeks");
+    expect(res.nextAppointment?.doctorName).toBe("Dr. Elena");
   });
 });

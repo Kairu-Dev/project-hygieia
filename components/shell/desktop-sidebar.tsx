@@ -33,13 +33,13 @@ export function DesktopSidebar({
     <aside
       aria-label="Primary navigation"
       className={cn(
-        "hidden lg:flex lg:shrink-0 flex-col border-r border-border bg-surface-subtle transition-[width] duration-150 ease-out",
+        "hidden lg:flex lg:shrink-0 flex-col border-r border-rail-border bg-rail-background text-rail-foreground transition-[width] duration-150 ease-out",
         collapsed ? "w-16" : "w-60"
       )}
     >
       <div
         className={cn(
-          "flex h-14 items-center border-b border-border px-3",
+          "flex h-14 items-center border-b border-rail-border px-3",
           collapsed ? "justify-center" : "justify-between"
         )}
       >
@@ -55,7 +55,7 @@ export function DesktopSidebar({
           </span>
           <span
             className={cn(
-              "text-base font-semibold tracking-tight text-foreground",
+              "text-base font-semibold tracking-tight text-rail-foreground",
               collapsed && "sr-only"
             )}
           >
@@ -71,7 +71,7 @@ export function DesktopSidebar({
             onClick={onToggleCollapse}
             aria-label="Collapse sidebar"
             title="Collapse sidebar (Ctrl+B)"
-            className="h-8 w-8 text-muted-foreground hover:text-foreground"
+            className="h-8 w-8 text-rail-muted hover:bg-rail-accent hover:text-rail-foreground"
           >
             <PanelLeftClose className="size-4" />
           </Button>
@@ -79,7 +79,7 @@ export function DesktopSidebar({
       </div>
 
       {collapsed && (
-        <div className="flex justify-center border-b border-border py-2">
+        <div className="flex justify-center border-b border-rail-border py-2">
           <Button
             type="button"
             variant="ghost"
@@ -87,7 +87,7 @@ export function DesktopSidebar({
             onClick={onToggleCollapse}
             aria-label="Expand sidebar"
             title="Expand sidebar (Ctrl+B)"
-            className="h-8 w-8 text-muted-foreground hover:text-foreground"
+            className="h-8 w-8 text-rail-muted hover:bg-rail-accent hover:text-rail-foreground"
           >
             <PanelLeftOpen className="size-4" />
           </Button>
@@ -98,9 +98,9 @@ export function DesktopSidebar({
         <TooltipProvider delayDuration={200}>
           <nav className="space-y-5 px-2">
             {groups.map((group) => (
-              <div key={group.label} className="space-y-1">
+              <div key={group.module} className="space-y-1">
                 {!collapsed && (
-                  <p className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <p className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-rail-muted">
                     {group.label}
                   </p>
                 )}
@@ -110,15 +110,15 @@ export function DesktopSidebar({
 
                   const linkEl = (
                     <Link
-                      key={`${group.label}-${item.name}`}
+                      key={`${group.module}-${item.name}`}
                       href={item.href}
                       aria-current={active ? "page" : undefined}
                       className={cn(
                         "flex min-h-[38px] items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         collapsed && "justify-center px-0",
                         active
-                          ? "bg-primary/10 text-primary"
-                          : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                          ? "bg-rail-active-bg text-rail-active-fg"
+                          : "text-rail-muted hover:bg-rail-accent hover:text-rail-foreground"
                       )}
                     >
                       <Icon className="size-4 shrink-0" aria-hidden="true" />
@@ -133,7 +133,7 @@ export function DesktopSidebar({
                   }
 
                   return (
-                    <Tooltip key={`${group.label}-${item.name}`}>
+                    <Tooltip key={`${group.module}-${item.name}`}>
                       <TooltipTrigger asChild>{linkEl}</TooltipTrigger>
                       <TooltipContent side="right">{item.name}</TooltipContent>
                     </Tooltip>
@@ -145,8 +145,11 @@ export function DesktopSidebar({
         </TooltipProvider>
       </ScrollArea>
 
-      <div className="border-t border-border p-2.5">
-        <LogoutButton collapsed={collapsed} />
+      <div className="border-t border-rail-border p-2.5">
+        <LogoutButton
+          collapsed={collapsed}
+          className="border-rail-border text-rail-muted hover:border-status-danger/50 hover:bg-status-danger/15 hover:text-rail-foreground"
+        />
       </div>
     </aside>
   );

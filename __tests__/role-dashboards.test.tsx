@@ -46,15 +46,12 @@ vi.mock("@/utils/services/staff", () => ({
   }),
 }));
 
+const { getPatientDashboardStatisticsMock } = vi.hoisted(() => ({
+  getPatientDashboardStatisticsMock: vi.fn(),
+}));
+
 vi.mock("@/utils/services/patientFetchInfo", () => ({
-  getPatientDashboardStatistics: vi.fn().mockResolvedValue({
-    data: { first_name: "Mateo" },
-    appointmentCounts: { PENDING: 1, SCHEDULED: 1, COMPLETED: 3, CANCELLED: 0 },
-    last5Records: [],
-    totalAppointments: 5,
-    availableDoctor: [],
-    monthlyData: [],
-  }),
+  getPatientDashboardStatistics: getPatientDashboardStatisticsMock,
 }));
 
 vi.mock("@/components/available-doctor", () => ({
@@ -123,13 +120,75 @@ describe("Role dashboards", () => {
     expect(screen.getByTestId("available-nurses")).toBeInTheDocument();
   });
 
-  it("renders PatientDashboard with personal care links and ratings", async () => {
+  it("renders PatientDashboard 3-tier layout with critical vitals, next visit, care checklist, and longitudinal trends", async () => {
+    getPatientDashboardStatisticsMock.mockResolvedValue({
+      data: {
+        id: "u1",
+        first_name: "Mateo",
+        phone: "09171234567",
+        blood_group: "O+",
+      },
+      appointmentCounts: { PENDING: 1, SCHEDULED: 1, COMPLETED: 3, CANCELLED: 0 },
+      last5Records: [],
+      totalAppointments: 5,
+      availableDoctor: [],
+      monthlyData: [],
+      latestVital: {
+        systolic: 122,
+        diastolic: 78,
+        heartRate: "72-76",
+        oxygen_saturation: 98,
+        weight: 70,
+        height: 175,
+        created_at: new Date("2026-04-02T00:00:00Z"),
+      },
+      activePrescriptions: ["Metformin 500mg BID"],
+      followUpPlan: "Return in 4 weeks",
+      unpaidBillingCount: 2,
+      nextAppointment: {
+        id: 10,
+        date: "May 10, 2026",
+        time: "09:00 AM",
+        type: "Follow-up",
+        status: "SCHEDULED",
+        doctorName: "Dr. Elena",
+        doctorSpecialization: "Cardiology",
+      },
+    });
+
     render(await PatientDashboard());
     expect(screen.getByText("Welcome, Mateo")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "View Profile" })).toHaveAttribute(
       "href",
       "/patient/self"
     );
+    expect(screen.getByText("Dr. Elena")).toBeInTheDocument();
+    expect(screen.getByText("122/78 mmHg")).toBeInTheDocument();
+    expect(screen.getByText("98%")).toBeInTheDocument();
+    expect(screen.getByText(/Care Strategy Checklist/i)).toBeInTheDocument();
+    expect(screen.getByText(/2 unpaid bill/i)).toBeInTheDocument();
+    expect(screen.getByTestId("appointment-chart")).toBeInTheDocument();
     expect(screen.getByTestId("patient-ratings")).toBeInTheDocument();
+  });
+
+  it("renders PatientDashboard gracefully when a new patient has zero visits and zero vitals", async () => {
+    getPatientDashboardStatisticsMock.mockResolvedValue({
+      data: { id: "u1", first_name: "Newbie" },
+      appointmentCounts: { PENDING: 0, SCHEDULED: 0, COMPLETED: 0, CANCELLED: 0 },
+      last5Records: [],
+      totalAppointments: 0,
+      availableDoctor: [],
+      monthlyData: [],
+      latestVital: null,
+      activePrescriptions: [],
+      followUpPlan: null,
+      unpaidBillingCount: 0,
+      nextAppointment: null,
+    });
+
+    render(await PatientDashboard());
+    expect(screen.getByText("Welcome, Newbie")).toBeInTheDocument();
+    expect(screen.getByText(/No upcoming visit scheduled/i)).toBeInTheDocument();
+    expect(screen.queryByText(/NaN/i)).not.toBeInTheDocument();
   });
 });
