@@ -40,7 +40,7 @@ export const AddVitalSigns = ({
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
 
-  const form = useForm<VitalSignsFormData>({
+  const form = useForm<z.input<typeof VitalSignsSchema>, unknown, VitalSignsFormData>({
     resolver: zodResolver(VitalSignsSchema),
     defaultValues: {
       patient_id: patientId,

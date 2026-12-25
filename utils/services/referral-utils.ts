@@ -1,7 +1,16 @@
 'use server';
 
 import db from "@/lib/db";
-import { ReferralStatus, ReferralUrgency } from "@prisma/client";
+import { Prisma, ReferralStatus, ReferralUrgency } from "@prisma/client";
+import type { ReferralEmailProps } from "@/components/email-template";
+
+type CreateReferralInput = Omit<Prisma.ReferralUncheckedCreateInput, "follow_up_date"> & {
+  follow_up_date?: string | Date | null;
+};
+
+type ReferralNotificationInput = ReferralEmailProps & {
+  patientEmail: string;
+};
 
 /**
  * Fetches all available departments
@@ -96,7 +105,7 @@ export async function getAllDoctors() {
 /**
  * Creates a new referral
  */
-export async function createReferral(referralData: any) {
+export async function createReferral(referralData: CreateReferralInput) {
   try {
     // Validate required fields
     if (!referralData.patient_id || 
@@ -297,7 +306,7 @@ export async function getReferralById(referralId: string) {
 }
 
 // Add this server action to your referral-utils.ts
-export async function sendReferralNotification(referralData: any) {
+export async function sendReferralNotification(referralData: ReferralNotificationInput) {
   try {
     const { sendReferralEmail } = await import("@/lib/email-service");
     

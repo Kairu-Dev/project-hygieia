@@ -319,7 +319,7 @@ export const EnhancedBookAppointment = ({
   //const appointmentTimes = generateTimes(8, 17, 30);
   const patientName = `${data?.first_name} ${data?.last_name}`;
 
-  const form = useForm<z.infer<typeof EnhancedAppointmentSchema>>({
+  const form = useForm<z.input<typeof EnhancedAppointmentSchema>, unknown, z.output<typeof EnhancedAppointmentSchema>>({
     resolver: zodResolver(EnhancedAppointmentSchema),
     defaultValues: {
       doctor_id: "",

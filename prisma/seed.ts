@@ -1,15 +1,28 @@
+import "dotenv/config";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient, Role } from "@prisma/client";
+import { Pool } from "pg";
 import { generateRandomColor } from "@/utils";
 
-const { PrismaClient } = require("@prisma/client");
-const { fakerDE: faker } = require("@faker-js/faker");
+import { fakerDE as faker } from "@faker-js/faker";
 
-const prisma = new PrismaClient();
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  connectionTimeoutMillis: 5000,
+});
+const adapter = new PrismaPg(pool, { disposeExternalPool: true });
+const prisma = new PrismaClient({ adapter });
 
 async function seed() {
   console.log("Seeding data...");
 
   // Create 3 staff
-  const staffRoles = ["NURSE", "CASHIER", "LAB_TECHNICIAN", "PHYSICAL_THERAPIST"];
+  const staffRoles: Role[] = [
+    Role.NURSE,
+    Role.CASHIER,
+    Role.LAB_TECHNICIAN,
+    Role.PHYSICAL_THERAPIST,
+  ];
   for (const role of staffRoles) {
     const mobile = faker.phone.number();
 
@@ -112,11 +125,13 @@ async function seed() {
   }
 
   console.log("Seeding complete!");
-  await prisma.$disconnect();
 }
 
-seed().catch((e) => {
-  console.error(e);
-  prisma.$disconnect();
-  process.exit(1);
-});
+seed()
+  .catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });

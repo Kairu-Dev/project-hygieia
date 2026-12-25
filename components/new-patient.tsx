@@ -44,7 +44,7 @@ export const NewPatient = ({ data, type }: DataProps) => {
     
 
 
-  const form = useForm<z.infer<typeof PatientFormSchema>>({
+  const form = useForm<z.input<typeof PatientFormSchema>, unknown, z.output<typeof PatientFormSchema>>({
     resolver: zodResolver(PatientFormSchema),
     defaultValues: {
         ...userData,
