@@ -120,6 +120,12 @@ export async function cleanupE2ERecords(): Promise<void> {
     },
   });
 
+  const deletedKeywordGroups = await db.keywordGroup.deleteMany({
+    where: {
+      name: { startsWith: E2E_MARKER },
+    },
+  });
+
   const tmpEmailWhere = {
     email: { startsWith: "e2e.tmp.", endsWith: "+clerk_test@example.com" },
   };
@@ -152,7 +158,7 @@ export async function cleanupE2ERecords(): Promise<void> {
   }
 
   console.log(
-    `[E2E cleanup] Removed ${deletedPatientBills.count} bill items, ${deletedPayments.count} payments, ${deletedVitals.count} vitals, ${deletedDiagnoses.count} diagnoses, ${deletedLabTests.count} lab tests, ${deletedRatings.count} ratings, ${deletedReferrals.count} referrals, ${deletedMedical.count} medical records, ${deletedAppointments.count} appointments, ${deletedServices.count} services, ${deletedClerkTmpUsers} temp Clerk users.`
+    `[E2E cleanup] Removed ${deletedPatientBills.count} bill items, ${deletedPayments.count} payments, ${deletedVitals.count} vitals, ${deletedDiagnoses.count} diagnoses, ${deletedLabTests.count} lab tests, ${deletedRatings.count} ratings, ${deletedReferrals.count} referrals, ${deletedMedical.count} medical records, ${deletedAppointments.count} appointments, ${deletedServices.count} services, ${deletedKeywordGroups.count} keyword groups, ${deletedClerkTmpUsers} temp Clerk users.`
   );
 }
 

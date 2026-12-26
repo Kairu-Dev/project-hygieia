@@ -143,22 +143,26 @@ const [keywordForm, setKeywordForm] = useState({
 });
 
   // Load keyword groups
-  const loadGroups = async () => {
-    setLoading(true);
+  const loadGroups = async (showSpinner = false) => {
+    if (showSpinner) setLoading(true);
     const data = await getKeywordGroups();
-    setGroups(data.map(group => ({
+    const normalized: KeywordGroup[] = data.map(group => ({
       ...group,
       description: group.description ?? undefined,
       keywords: group.keywords.map(keyword => ({
         ...keyword,
-        color: keyword.color ?? undefined, // Ensure color is string | undefined
+        color: keyword.color ?? undefined,
       })),
-    })));
-    setLoading(false);
+    }));
+    setGroups(normalized);
+    setSelectedGroup((prev) =>
+      prev ? normalized.find((g) => g.id === prev.id) ?? null : null
+    );
+    if (showSpinner) setLoading(false);
   };
 
   useEffect(() => {
-    loadGroups();
+    loadGroups(true);
   }, []);
 
   useEffect(() => {

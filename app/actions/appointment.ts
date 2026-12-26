@@ -3,6 +3,7 @@
 import { VitalSignsFormData } from "@/components/dialogs/add-vital-signs";
 import {
   isAuthorizationError,
+  requireAuth,
   requirePatientOwnershipOrRoles,
   requireRole,
 } from "@/lib/auth-guard";
@@ -54,10 +55,40 @@ export async function appointmentAction(
   reason: string
 ): Promise<AppointmentActionResponse> {
   try {
-    await requireRole(["admin", "doctor", "nurse", "cashier"]);
+    const authCtx = await requireAuth();
+    const isStaff = ["admin", "doctor", "nurse", "cashier"].includes(
+      authCtx.role
+    );
+
+    const appointmentId = Number(id);
+    if (!Number.isInteger(appointmentId) || appointmentId <= 0) {
+      return { success: false, msg: "Invalid appointment ID." };
+    }
+
+    if (!isStaff) {
+      if (authCtx.role !== "patient" || status !== "CANCELLED") {
+        return { success: false, msg: "Forbidden" };
+      }
+
+      const existing = await db.appointment.findUnique({
+        where: { id: appointmentId },
+        select: { patient_id: true, status: true },
+      });
+
+      if (!existing || existing.patient_id !== authCtx.userId) {
+        return { success: false, msg: "Forbidden" };
+      }
+
+      if (existing.status !== "PENDING") {
+        return {
+          success: false,
+          msg: "Only pending appointments can be cancelled by the patient.",
+        };
+      }
+    }
 
     const updatedAppointment = await db.appointment.update({
-      where: { id: Number(id) },
+      where: { id: appointmentId },
       data: { status, reason },
       include: {
         patient: true,

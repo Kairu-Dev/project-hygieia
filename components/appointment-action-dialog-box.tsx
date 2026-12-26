@@ -6,6 +6,7 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
+  DialogDescription,
   DialogTitle,
   DialogTrigger,
 } from "./ui/dialog";
@@ -32,12 +33,13 @@ export const AppointmentActionDialog = ({
   id,
   disabled,
 }: ActionsProps) => {
+  const [open, setOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [reason, setReason] = useState("");
   const router = useRouter();
 
   const handleAction = async () => {
-    if (type === "cancel" && !reason) {
+    if (type === "cancel" && !reason.trim()) {
       toast.error("Please provide a reason for cancellation (e.g., scheduling conflict, personal emergency, or change of plans).");
       return;
     }
@@ -45,8 +47,8 @@ export const AppointmentActionDialog = ({
     try {
       setIsLoading(true);
       const newReason =
-        reason ||
-        `Appointment has ben ${
+        reason.trim() ||
+        `Appointment has been ${
           type === "approve" ? "scheduled" : "cancelled"
         } on ${new Date()}`;
 
@@ -59,9 +61,10 @@ export const AppointmentActionDialog = ({
       if (resp.success) {
         toast.success(resp.msg);
         setReason("");
+        setOpen(false);
         router.refresh();
-      } else if (resp.error) {
-        toast.error(resp.msg);
+      } else {
+        toast.error(resp.msg || "Failed to update appointment status.");
       }
     } catch {
       toast.error("Something went wrong. Try again later.");
@@ -71,7 +74,7 @@ export const AppointmentActionDialog = ({
   };
 
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild disabled={!disabled}>
         {type === "approve" ? (
           <Button size="sm" variant="ghost" className="w-full justify-start">
@@ -107,17 +110,18 @@ export const AppointmentActionDialog = ({
             </span>
           </DialogTitle>
 
-          <p className="mt-2 text-sm text-muted-foreground">
+          <DialogDescription className="mt-2 text-sm text-muted-foreground">
             {type === "approve"
               ? "Confirm this appointment to schedule it with the patient."
               : "Are you sure you want to cancel this appointment?"}
-          </p>
+          </DialogDescription>
 
           {type === "cancel" && (
             <Textarea
               disabled={isLoading}
               className="mt-4 w-full"
               placeholder="Cancellation reason..."
+              value={reason}
               onChange={(e) => setReason(e.target.value)}
             />
           )}
