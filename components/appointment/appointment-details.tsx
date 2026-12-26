@@ -19,26 +19,27 @@ export const AppointmentDetails = ({
   notes,
 }: AppointmentDetailsProps) => {
   return (
-   
     <Card className="shadow-none">
-      <CardHeader>
-        <CardTitle>Appointment Information</CardTitle>
+      <CardHeader className="pb-3">
+        <CardTitle className="text-base font-semibold">Appointment Information</CardTitle>
       </CardHeader>
 
       <CardContent className="space-y-4">
-        <div className="flex ">
-          <SmallCard label="Appointment #" value={`# ${id}`} />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <SmallCard label="Appointment #" value={`#${id}`} className="font-clinical" />
           <SmallCard
             label="Date"
             value={format(appointment_date, "MMM dd, yyyy")}
+            className="font-clinical"
           />
-          <SmallCard label="Time" value={time} />
+          <SmallCard label="Time" value={time} className="font-clinical" />
         </div>
 
-        <div>
-          <span className="text-sm font-medium">Additional Notes</span>
-          <p className="text-sm text-gray-500">{notes || "No notes"}</p>
-          
+        <div className="border-t border-border pt-3">
+          <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            Additional Notes
+          </span>
+          <p className="mt-1 text-sm text-foreground">{notes || "No notes"}</p>
         </div>
       </CardContent>
     </Card>

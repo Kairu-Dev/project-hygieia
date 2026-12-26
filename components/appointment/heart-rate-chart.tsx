@@ -1,17 +1,20 @@
 "use client";
 
+import { HeartPulse } from "lucide-react";
 import {
   CartesianGrid,
   Line,
   LineChart,
+  ReferenceArea,
+  ReferenceDot,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
-import { Button } from "../ui/button";
+import { classifyHeartRate, SEVERITY_BADGE_CLASS } from "@/lib/clinical-review";
+import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
-import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 
 interface DataProps {
   average: string;
@@ -24,85 +27,138 @@ interface DataProps {
 
 export function HeartRateChart({ average, data }: DataProps) {
   const lastData = data[data.length - 1];
+  const latestMid = lastData
+    ? Math.round((lastData.value1 + lastData.value2) / 2)
+    : null;
+  const classification = classifyHeartRate(latestMid);
+
+  const abnormalIndices = data
+    .map((point, index) => ({ point, index }))
+    .filter(
+      ({ point }) =>
+        point.value1 < 60 || point.value2 > 100
+    );
 
   return (
-    <Card className="py-6 px-3 2xl:px-6 bg-gray-900/60 border border-emerald-500/40 rounded-xl shadow-lg relative backdrop-blur-sm col-span-2">
-      
-      <div className="absolute top-0 left-0 w-12 h-12 border-t-2 border-l-2 border-emerald-500/70 rounded-tl-xl"></div>
-      <div className="absolute top-0 right-0 w-12 h-12 border-t-2 border-r-2 border-emerald-500/70 rounded-tr-xl"></div>
-      <div className="absolute bottom-0 left-0 w-12 h-12 border-b-2 border-l-2 border-emerald-500/70 rounded-bl-xl"></div>
-      <div className="absolute bottom-0 right-0 w-12 h-12 border-b-2 border-r-2 border-emerald-500/70 rounded-br-xl"></div>
+    <Card className="shadow-none">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-3">
+        <div className="flex items-center gap-2.5">
+          <span className="flex size-8 items-center justify-center rounded-full bg-status-danger-subtle text-status-danger-foreground">
+            <HeartPulse className="size-4" aria-hidden="true" />
+          </span>
+          <div>
+            <CardTitle className="text-base font-semibold">Heart Rate</CardTitle>
+            <p className="font-clinical text-xs text-muted-foreground">
+              {lastData ? `${lastData.value1}–${lastData.value2} bpm` : "—"}
+            </p>
+          </div>
+        </div>
 
-      <div className="absolute -top-5 right-10 w-32 h-32 bg-emerald-300/20 rounded-full blur-2xl"></div>
-      <div className="absolute -bottom-5 left-20 w-32 h-32 bg-emerald-200/15 rounded-full blur-3xl"></div>
-      
-      <CardHeader  className="relative z-10">
-        <CardTitle className="text-lg font-bold text-white tracking-wider pl-2 font-mono uppercase">Heart Rate</CardTitle>
+        <div className="flex items-center gap-2">
+          <span
+            className={cn(
+              "status-badge",
+              SEVERITY_BADGE_CLASS[classification.severity]
+            )}
+          >
+            {classification.label}
+          </span>
+          {lastData && (
+            <span className="font-clinical text-xs text-muted-foreground">
+              {lastData.label}
+            </span>
+          )}
+        </div>
       </CardHeader>
 
-      <CardContent className="relative z-10">
-        <div className="flex justify-between items-center mb-6 bg-gradient-to-b from-emerald-50/15 to-emerald-900/30 rounded-xl p-4 border border-emerald-500/40 shadow-md backdrop-blur-sm">
+      <CardContent className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-border bg-surface-subtle p-3.5">
           <div>
-            <p className="text-lg xl:text-xl font-semibold text-emerald-200 font-mono">
-              {lastData?.value1 || 0}-{lastData?.value2 || 0}
+            <p className="font-clinical text-lg font-semibold text-foreground sm:text-xl">
+              {lastData ? `${lastData.value1}–${lastData.value2} bpm` : "—"}
             </p>
-            <p className="text-sm text-emerald-300/80">Recent Reading</p>
+            <p className="text-xs text-muted-foreground">Latest Reading</p>
           </div>
           <div>
-            <p className="text-lg xl:text-xl font-semibold text-emerald-200 font-mono">{average}</p>
-            <p className="text-sm text-emerald-300/80">Average Rate</p>
+            <p className="font-clinical text-lg font-semibold text-foreground sm:text-xl">
+              {average || "—"}
+            </p>
+            <p className="text-xs text-muted-foreground">Average Rate (Normal 60–100 bpm)</p>
           </div>
-          <VisuallyHidden>
-          <Button 
-            variant={"outline"} 
-            size={"sm"}
-            className="bg-emerald-900/70 text-emerald-100 border-emerald-500/40 hover:bg-emerald-800/60 hover:text-emerald-50 transition-colors duration-200"
-          >
-            See Insight
-          </Button>
-          </VisuallyHidden>
         </div>
 
-        <div className="bg-gradient-to-b from-emerald-50/15 to-emerald-900/30 rounded-xl p-4 border border-emerald-500/40 shadow-md backdrop-blur-sm">
-          <div className="absolute -left-4 h-6 w-1 bg-emerald-400 rounded-full shadow-[0_0_15px_rgba(52,211,153,0.8)]"></div>
-
-        <ResponsiveContainer width="100%" height={400}>
-          <LineChart data={data}>
-            <CartesianGrid
-              strokeDasharray="3 3"
-              vertical={false}
-              stroke="#34d399"
-              strokeOpacity={0.2}
-            />
-            <XAxis
-              dataKey="label"
-              axisLine={false}
-              tick={{ fill: "#a7f3d0" }}
-              tickLine={false}
-            />
-            <YAxis
-              axisLine={false}
-              tick={{ fill: "#a7f3d0" }}
-              tickLine={false}
-            />
-              <Tooltip
-                contentStyle={{ 
-                  backgroundColor: "rgba(6, 78, 59, 0.8)", 
-                  borderRadius: "10px", 
-                  borderColor: "#10b981",
-                  color: "#ecfdf5" 
-                }}
-              />
-            <Line
-              type="monotone"
-              dataKey="value1"
-              stroke="#8884d8"
-              activeDot={{ r: 8 }}
-            />
-            <Line type="monotone" dataKey="value2" stroke="#82ca9d" />
-          </LineChart>
-        </ResponsiveContainer>
-        </div>
+        {data.length === 0 ? (
+          <div className="flex h-[220px] items-center justify-center rounded-md border border-dashed border-border bg-surface-subtle px-4 text-center text-sm text-muted-foreground">
+            No heart rate readings recorded in this review window.
+          </div>
+        ) : (
+          <div className="h-[260px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={data}>
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  vertical={false}
+                  stroke="var(--border)"
+                />
+                <ReferenceArea
+                  y1={60}
+                  y2={100}
+                  fill="var(--status-success)"
+                  fillOpacity={0.12}
+                />
+                {abnormalIndices.map(({ point, index }) => (
+                  <ReferenceDot
+                    key={`hr-dev-${index}-${point.label}`}
+                    x={point.label}
+                    y={point.value2 > 100 ? point.value2 : point.value1}
+                    r={5}
+                    fill="var(--status-danger)"
+                    stroke="var(--card)"
+                    strokeWidth={2}
+                  />
+                ))}
+                <XAxis
+                  dataKey="label"
+                  axisLine={false}
+                  tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+                  tickLine={false}
+                />
+                <YAxis
+                  domain={[40, "auto"]}
+                  axisLine={false}
+                  tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+                  tickLine={false}
+                  width={34}
+                />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "var(--popover)",
+                    borderRadius: "8px",
+                    border: "1px solid var(--border)",
+                    color: "var(--popover-foreground)",
+                    fontSize: "12px",
+                  }}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="value1"
+                  name="Min BPM"
+                  stroke="var(--primary)"
+                  strokeWidth={2}
+                  activeDot={{ r: 5 }}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="value2"
+                  name="Max BPM"
+                  stroke="var(--status-danger)"
+                  strokeWidth={2}
+                  activeDot={{ r: 5 }}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

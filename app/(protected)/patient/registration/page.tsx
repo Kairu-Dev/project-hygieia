@@ -1,4 +1,4 @@
-import NewPatient from '@/components/new-patient';
+import { NewPatient } from '@/components/new-patient';
 import { getPatientById } from '@/utils/services/patientFetchInfo';
 import { auth } from '@clerk/nextjs/server';
 import React from 'react'

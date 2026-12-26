@@ -1,15 +1,20 @@
 "use server";
 
+import {
+  isAuthorizationError,
+  requireAuth,
+  requirePatientOwnershipOrRoles,
+} from "@/lib/auth-guard";
 import db from "@/lib/db";
+import { logServerError } from "@/lib/logger";
 import { PatientFormSchema } from "@/lib/validation";
 import { clerkClient } from "@clerk/nextjs/server";
-/* eslint-disable */
 
-export async function updatePatient(data: any, pid: string) {
+export async function updatePatient(data: unknown, pid: string) {
   try {
-    const validateData = PatientFormSchema.safeParse(data);
-    
+    await requirePatientOwnershipOrRoles(pid, ["admin", "doctor", "nurse"]);
 
+    const validateData = PatientFormSchema.safeParse(data);
     if (!validateData.success) {
       return {
         success: false,
@@ -27,9 +32,7 @@ export async function updatePatient(data: any, pid: string) {
     });
 
     await db.patient.update({
-      data: {
-        ...patientData,
-      },
+      data: { ...patientData },
       where: { id: pid },
     });
 
@@ -38,15 +41,29 @@ export async function updatePatient(data: any, pid: string) {
       error: false,
       msg: "Patient info updated successfully",
     };
-  } catch (error: any) {
-    console.error(error);
-    return { success: false, error: true, msg: error?.message };
+  } catch (error) {
+    if (isAuthorizationError(error)) {
+      return { success: false, error: true, msg: error.message };
+    }
+
+    logServerError("actions.patient.updatePatient", error);
+    return { success: false, error: true, msg: "Failed to update patient info" };
   }
 }
-export async function createNewPatient(data: any, pid: string) {
-  try {
-    const validateData = PatientFormSchema.safeParse(data);
 
+export async function createNewPatient(data: unknown, pid: string) {
+  try {
+    const authCtx = await requireAuth();
+
+    if (pid === "new-patient" && authCtx.role !== "admin") {
+      return { success: false, error: true, msg: "Forbidden" };
+    }
+
+    if (pid !== "new-patient" && authCtx.userId !== pid && authCtx.role !== "admin") {
+      return { success: false, error: true, msg: "Forbidden" };
+    }
+
+    const validateData = PatientFormSchema.safeParse(data);
     if (!validateData.success) {
       return {
         success: false,
@@ -56,32 +73,36 @@ export async function createNewPatient(data: any, pid: string) {
     }
 
     const patientData = validateData.data;
-    let patient_id = pid;
+    let patientId = pid;
 
-    // Check if patient with this email already exists
     const existingPatient = await db.patient.findUnique({
-      where: { email: patientData.email }
+      where: { email: patientData.email },
+      select: { id: true },
     });
 
     if (existingPatient) {
-      // If patient exists, update instead of create
+      if (authCtx.role !== "admin" && existingPatient.id !== authCtx.userId) {
+        return { success: false, error: true, msg: "Email already in use" };
+      }
+
       await db.patient.update({
         where: { email: patientData.email },
         data: {
           ...patientData,
-          id: patient_id, // Update the id to current user's id if needed
+          id: patientId === "new-patient" ? existingPatient.id : patientId,
         },
       });
 
       const client = await clerkClient();
-      await client.users.updateUser(pid, {
-        publicMetadata: { role: "patient" },
-      });
+      await client.users.updateUser(
+        patientId === "new-patient" ? existingPatient.id : patientId,
+        { publicMetadata: { role: "patient" } }
+      );
 
-      return { 
-        success: true, 
-        error: false, 
-        msg: "Patient information updated successfully" 
+      return {
+        success: true,
+        error: false,
+        msg: "Patient information updated successfully",
       };
     }
 
@@ -94,25 +115,27 @@ export async function createNewPatient(data: any, pid: string) {
         lastName: patientData.last_name,
         publicMetadata: { role: "patient" },
       });
-
-      patient_id = user?.id;
+      patientId = user.id;
     } else {
       await client.users.updateUser(pid, {
         publicMetadata: { role: "patient" },
       });
     }
 
-    // Create new patient since none exists with this email
     await db.patient.create({
       data: {
         ...patientData,
-        id: patient_id,
+        id: patientId,
       },
     });
 
     return { success: true, error: false, msg: "Patient created successfully" };
-  } catch (error: any) {
-    console.error(error);
-    return { success: false, error: true, msg: error?.message };
+  } catch (error) {
+    if (isAuthorizationError(error)) {
+      return { success: false, error: true, msg: error.message };
+    }
+
+    logServerError("actions.patient.createNewPatient", error);
+    return { success: false, error: true, msg: "Failed to save patient info" };
   }
 }

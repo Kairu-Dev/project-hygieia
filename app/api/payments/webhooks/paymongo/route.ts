@@ -1,130 +1,268 @@
-// app/api/payment/webhook/route.ts
-import { NextResponse } from 'next/server';
-  /* eslint-disable */
-// This will be used to validate webhooks using the signature in headers
-function validatePaymongoWebhook(
-  payload: string,
-  signature: string,
-  webhookSecret: string
-): boolean {
-  // In a production environment, you should verify the webhook signature
-  // For now, we'll assume all webhooks are valid for testing
-  return true;
+import db from "@/lib/db";
+import { logServerError } from "@/lib/logger";
+import { getPaymongoAuthHeader, validatePaymongoWebhook } from "@/lib/paymongo";
+import { PaymentStatus } from "@prisma/client";
+import { NextResponse } from "next/server";
+
+interface PaymongoResourceAttributes {
+  amount?: number;
+  description?: string;
+  reference_number?: string;
+  metadata?: Record<string, unknown>;
+  payments?: Array<{
+    attributes?: {
+      amount?: number;
+      status?: string;
+      metadata?: Record<string, unknown>;
+    };
+  }>;
+  line_items?: Array<{
+    amount?: number;
+    quantity?: number;
+  }>;
+}
+
+const MAX_PG_INT = 2_147_483_647;
+
+interface PaymongoWebhookPayload {
+  data?: {
+    attributes?: {
+      type?: string;
+      data?: {
+        id?: string;
+        type?: string;
+        attributes?: PaymongoResourceAttributes;
+      };
+    };
+  };
+}
+
+function parsePositiveInt(value: unknown): number | null {
+  if (value === undefined || value === null) return null;
+  const str = String(value).trim();
+  if (!/^\d+$/.test(str)) return null;
+  const num = Number(str);
+  return Number.isSafeInteger(num) && num > 0 && num <= MAX_PG_INT ? num : null;
+}
+
+function extractReceiptFromDescription(description?: string): number | null {
+  if (!description) return null;
+  const match = description.match(/Receipt\s*#(\d+)/i);
+  return match ? parsePositiveInt(match[1]) : null;
+}
+
+function extractSettlementTarget(
+  eventType: string,
+  attributes?: PaymongoResourceAttributes
+): { paymentId: number | null; receiptNumber: number | null; amountCentavos: number } | null {
+  if (!attributes) return null;
+
+  const payments = Array.isArray(attributes.payments) ? attributes.payments : [];
+  const paidPayments = payments.filter(
+    (entry) =>
+      entry?.attributes?.status === undefined || entry.attributes.status === "paid"
+  );
+  const metadata = attributes.metadata ?? {};
+  const paymentMetadata = paidPayments[0]?.attributes?.metadata ?? {};
+  const paymentId =
+    parsePositiveInt(metadata.payment_id) ??
+    parsePositiveInt(paymentMetadata.payment_id);
+  const receiptNumber =
+    parsePositiveInt(attributes.reference_number) ??
+    parsePositiveInt(metadata.receipt_number) ??
+    parsePositiveInt(paymentMetadata.receipt_number) ??
+    extractReceiptFromDescription(attributes.description);
+
+  let amountCentavos = 0;
+  if (eventType === "checkout_session.payment.paid") {
+    if (payments.length > 0) {
+      amountCentavos = paidPayments.reduce((sum, entry) => {
+        const amt = Number(entry?.attributes?.amount ?? 0);
+        return Number.isFinite(amt) && amt > 0 ? sum + amt : sum;
+      }, 0);
+    } else {
+      amountCentavos = (attributes.line_items ?? []).reduce((sum, item) => {
+        const amt = Number(item?.amount ?? 0);
+        const qty = Number(item?.quantity ?? 1);
+        return Number.isFinite(amt) && amt > 0 && Number.isFinite(qty) && qty > 0
+          ? sum + amt * qty
+          : sum;
+      }, 0);
+    }
+  } else if (eventType === "payment.paid") {
+    const amt = Number(attributes.amount ?? 0);
+    amountCentavos = Number.isFinite(amt) && amt > 0 ? amt : 0;
+  }
+
+  if ((!paymentId && !receiptNumber) || amountCentavos <= 0) {
+    return null;
+  }
+
+  return { paymentId, receiptNumber, amountCentavos };
 }
 
 export async function POST(request: Request) {
   try {
     const webhookSecret = process.env.WEBHOOK_SECRET;
-    
     if (!webhookSecret) {
-      console.error("Missing webhook secret in environment variables");
-      return NextResponse.json({ error: "Server not configured for webhooks" }, { status: 500 });
+      logServerError("api.payments.webhook.config", new Error("Missing WEBHOOK_SECRET"));
+      return NextResponse.json(
+        { error: "Server not configured for webhooks" },
+        { status: 500 }
+      );
     }
-    
-    // Get request body as text for signature verification
-    const body = await request.text();
-    const signature = request.headers.get('paymongo-signature') || '';
-    
-    // Validate webhook signature (if enabled)
-    if (webhookSecret !== 'TEST_NO_VALIDATION') {
-      const isValid = validatePaymongoWebhook(body, signature, webhookSecret);
-      if (!isValid) {
-        console.error("Invalid webhook signature");
-        return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
+
+    const rawBody = await request.text();
+    const signature = request.headers.get("paymongo-signature") || "";
+
+    const isValid = validatePaymongoWebhook(rawBody, signature, webhookSecret);
+    if (!isValid) {
+      return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
+    }
+
+    let parsed: PaymongoWebhookPayload;
+    try {
+      parsed = JSON.parse(rawBody) as PaymongoWebhookPayload;
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
+    }
+
+    const eventType = parsed.data?.attributes?.type;
+    const resource = parsed.data?.attributes?.data;
+
+    if (eventType === "source.chargeable" && resource?.id && resource?.type) {
+      await createPaymentFromSource(
+        resource.id,
+        resource.type,
+        resource.attributes?.amount ?? 0,
+        resource.attributes?.description
+      );
+      return NextResponse.json({ success: true }, { status: 200 });
+    }
+
+    if (
+      eventType === "checkout_session.payment.paid" ||
+      eventType === "payment.paid"
+    ) {
+      const target = extractSettlementTarget(eventType, resource?.attributes);
+      if (!target) {
+        return NextResponse.json({ success: true, ignored: true }, { status: 200 });
       }
+
+      const outcome = await db.$transaction(async (tx) => {
+        const currentPayment = target.paymentId
+          ? await tx.payment.findUnique({ where: { id: target.paymentId } })
+          : target.receiptNumber
+            ? await tx.payment.findFirst({
+                where: { receipt_number: target.receiptNumber },
+                orderBy: { id: "desc" },
+              })
+            : null;
+
+        if (!currentPayment) {
+          return { ignored: true as const };
+        }
+
+        if (currentPayment.status === PaymentStatus.PAID) {
+          return { alreadyPaid: true as const };
+        }
+
+        const payableCentavos = Math.max(
+          0,
+          Math.round((currentPayment.total_amount - currentPayment.discount) * 100)
+        );
+        const existingPaidCentavos = Math.max(
+          0,
+          Math.round(currentPayment.amount_paid * 100)
+        );
+        const incomingCentavos = Math.round(target.amountCentavos);
+        const newPaidCentavos = Math.min(
+          payableCentavos,
+          existingPaidCentavos + incomingCentavos
+        );
+        const newAmountPaid = newPaidCentavos / 100;
+
+        let newStatus: PaymentStatus = currentPayment.status;
+        if (newPaidCentavos >= payableCentavos) {
+          newStatus = PaymentStatus.PAID;
+        } else if (newPaidCentavos > 0) {
+          newStatus = PaymentStatus.PART;
+        }
+
+        const updated = await tx.payment.updateMany({
+          where: {
+            id: currentPayment.id,
+            status: { not: PaymentStatus.PAID },
+          },
+          data: {
+            amount_paid: newAmountPaid,
+            status: newStatus,
+            payment_method: "CARD",
+            payment_date: new Date(),
+          },
+        });
+
+        if (updated.count === 0) {
+          return { alreadyPaid: true as const };
+        }
+
+        return { settled: true as const };
+      });
+
+      return NextResponse.json({ success: true, ...outcome }, { status: 200 });
     }
-    
-    // Parse the body for processing
-    const data = JSON.parse(body).data;
-    console.log("=== Webhook triggered ===");
-    console.log("Event type:", data.attributes.type);
-    console.log("Event data:", data);
-    console.log("=== Webhook end ===");
-    
-    // Handle different event types
-    if (data.attributes.type === "source.chargeable") {
-      // Process e-wallet payments (GCash/GrabPay)
-      console.log("E-wallet Payment Chargeable");
-      
-      // Create a payment using the source
-      await createPaymentFromSource(data);
-    }
-    
-    if (data.attributes.type === "payment.paid") {
-      // All payment types - payment successful
-      console.log("Payment Paid");
-      const paymentId = data.attributes.data.id;
-      const amount = data.attributes.data.attributes.amount / 100; // Convert from centavos to PHP
-      
-      // Here you would update your database to record the successful payment
-      // For now, we'll just log it
-      console.log(`Payment ${paymentId} succeeded. Amount: PHP ${amount}`);
-      
-      // You can add your own logic here to update order status, send email notifications, etc.
-    }
-    
-    if (data.attributes.type === "payment.failed") {
-      // Failed payments - Cards, PayMaya
-      console.log("Payment Failed");
-      const paymentId = data.attributes.data.id;
-      const failureCode = data.attributes.data.attributes.failed_code;
-      const failureMessage = data.attributes.data.attributes.failed_message;
-      
-      console.log(`Payment ${paymentId} failed. Reason: ${failureCode} - ${failureMessage}`);
-      
-      // You can add your own logic here to handle failed payments
-    }
-    
-    return NextResponse.json({ success: true }, { status: 200 });
+
+    return NextResponse.json({ success: true, ignored: true }, { status: 200 });
   } catch (error) {
-    console.error("Error processing webhook:", error);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+    logServerError("api.payments.webhook", error);
+    return NextResponse.json(
+      { error: "Internal Server Error" },
+      { status: 500 }
+    );
   }
 }
 
-// Function to create a payment from a chargeable source
-async function createPaymentFromSource(data: any) {
+async function createPaymentFromSource(
+  sourceId: string,
+  sourceType: string,
+  amount: number,
+  description?: string
+): Promise<boolean> {
   try {
-    const sourceId = data.attributes.data.id;
-    const sourceType = data.attributes.data.type;
-    const amount = data.attributes.data.attributes.amount;
-    
-    // Creating options for the payment creation
-    const options = {
+    const secret = process.env.PAYMONGO_SECRET;
+    if (!secret) {
+      return false;
+    }
+
+    const response = await fetch("https://api.paymongo.com/v1/payments", {
       method: "POST",
       headers: {
         Accept: "application/json",
         "Content-Type": "application/json",
-        Authorization: `Basic ${Buffer.from(
-          process.env.PAYMONGO_SECRET as string
-        ).toString("base64")}`,
+        Authorization: getPaymongoAuthHeader(secret),
       },
       body: JSON.stringify({
         data: {
           attributes: {
-            amount: amount,
+            amount,
             source: { id: sourceId, type: sourceType },
             currency: "PHP",
-            description: data.attributes.data.attributes.description || "Payment from webhook",
-            statement_descriptor: "Your Business Name"
-          }
-        }
+            description: description || "Clinic payment",
+          },
+        },
       }),
-    };
-    
-    // Call the PayMongo API to create the payment
-    const response = await fetch("https://api.paymongo.com/v1/payments", options);
-    const result = await response.json();
-    
-    if (result.errors) {
-      console.error("Error creating payment from source:", result.errors);
+    });
+
+    if (!response.ok) {
+      logServerError("api.payments.webhook.source", new Error("PayMongo rejected payment"), {
+        status: response.status,
+      });
       return false;
-    } else {
-      console.log("Payment created successfully:", result.data.id);
-      return true;
     }
+
+    return true;
   } catch (error) {
-    console.error("Error creating payment from source:", error);
+    logServerError("api.payments.webhook.source", error);
     return false;
   }
 }

@@ -6,6 +6,7 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
+  DialogDescription,
   DialogTitle,
   DialogTrigger,
 } from "./ui/dialog";
@@ -32,12 +33,13 @@ export const AppointmentActionDialog = ({
   id,
   disabled,
 }: ActionsProps) => {
+  const [open, setOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [reason, setReason] = useState("");
   const router = useRouter();
 
   const handleAction = async () => {
-    if (type === "cancel" && !reason) {
+    if (type === "cancel" && !reason.trim()) {
       toast.error("Please provide a reason for cancellation (e.g., scheduling conflict, personal emergency, or change of plans).");
       return;
     }
@@ -45,8 +47,8 @@ export const AppointmentActionDialog = ({
     try {
       setIsLoading(true);
       const newReason =
-        reason ||
-        `Appointment has ben ${
+        reason.trim() ||
+        `Appointment has been ${
           type === "approve" ? "scheduled" : "cancelled"
         } on ${new Date()}`;
 
@@ -59,12 +61,12 @@ export const AppointmentActionDialog = ({
       if (resp.success) {
         toast.success(resp.msg);
         setReason("");
+        setOpen(false);
         router.refresh();
-      } else if (resp.error) {
-        toast.error(resp.msg);
+      } else {
+        toast.error(resp.msg || "Failed to update appointment status.");
       }
-    } catch (error) {
-      console.log(error);
+    } catch {
       toast.error("Something went wrong. Try again later.");
     } finally {
       setIsLoading(false);
@@ -72,90 +74,76 @@ export const AppointmentActionDialog = ({
   };
 
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild disabled={!disabled}>
         {type === "approve" ? (
-          <Button size="sm" variant="ghost" className="w-full justify-start text-emerald-200 hover:bg-emerald-900/50 hover:text-emerald-100 font-mono tracking-wide">
-            <Check size={16} className="mr-2 text-emerald-300" /> Approve
+          <Button size="sm" variant="ghost" className="w-full justify-start">
+            <Check className="mr-2 h-4 w-4 text-status-success" aria-hidden="true" />
+            Approve
           </Button>
         ) : (
           <Button
             size="sm"
-            variant="outline"
-            className="w-full flex items-center justify-start gap-2 rounded-md text-red-400 disabled:cursor-not-allowed border-red-500/30 bg-red-900/20 hover:bg-red-900/40 hover:border-red-400/50 font-mono tracking-wide"
+            variant="ghost"
+            className="w-full justify-start text-destructive hover:bg-destructive/10 hover:text-destructive"
           >
-            <Ban size={16} /> Cancel
+            <Ban className="mr-2 h-4 w-4" aria-hidden="true" />
+            Cancel
           </Button>
         )}
       </DialogTrigger>
 
-      <DialogContent className="bg-gray-900/95 border border-emerald-500/40 shadow-lg backdrop-blur-md p-0 rounded-xl overflow-hidden">
-        <div className="relative">
-          {/* Decorative corners */}
-          <div className="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-emerald-500/70 rounded-tl-xl"></div>
-          <div className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-emerald-500/70 rounded-tr-xl"></div>
-          <div className="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-emerald-500/70 rounded-bl-xl"></div>
-          <div className="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-emerald-500/70 rounded-br-xl"></div>
-          
-          {/* Glow effects */}
-          <div className="absolute -top-10 right-10 w-32 h-32 bg-emerald-300/20 rounded-full blur-2xl"></div>
-          <div className="absolute -bottom-10 left-10 w-32 h-32 bg-emerald-200/15 rounded-full blur-3xl"></div>
-          
-          <div className="flex flex-col items-center justify-center py-8 px-6 relative z-10">
-            <DialogTitle>
-              {type === "approve" ? (
-                <div className="bg-emerald-900/70 border border-emerald-400/50 p-4 rounded-full mb-4 shadow-[0_0_15px_rgba(52,211,153,0.4)]">
-                  <GiConfirmed size={50} className="text-emerald-400" />
-                </div>
-              ) : (
-                <div className="bg-red-900/70 border border-red-400/50 p-4 rounded-full mb-4 shadow-[0_0_15px_rgba(248,113,113,0.4)]">
-                  <MdCancel size={50} className="text-red-400" />
-                </div>
-              )}
-            </DialogTitle>
-
-            <span className="text-xl text-emerald-100 font-mono tracking-wider uppercase">
-              Appointment
-              {type === "approve" ? " Confirmation" : " Cancellation"}
-            </span>
-            <p className="text-sm text-center text-emerald-300/80 mt-2 font-mono">
-              {type === "approve"
-                ? "You're about to confirm this appointment. Click Yes to approve, or No to cancel."
-                : "Are you sure you want to cancel this appointment?"}
-            </p>
-
-            {type == "cancel" && (
-              <Textarea
-                disabled={isLoading}
-                className="mt-6 bg-emerald-900/30 border border-emerald-500/40 text-emerald-100 placeholder:text-emerald-500/50 focus:ring-1 focus:ring-emerald-500/50 rounded-md w-full font-mono"
-                placeholder="Cancellation reason...."
-                onChange={(e) => setReason(e.target.value)}
-              ></Textarea>
+      <DialogContent className="max-w-sm">
+        <div className="flex flex-col items-center justify-center py-2 text-center">
+          <DialogTitle className="flex flex-col items-center gap-3">
+            {type === "approve" ? (
+              <div className="rounded-full bg-status-success-subtle p-3 text-status-success-foreground">
+                <GiConfirmed className="h-7 w-7" aria-hidden="true" />
+              </div>
+            ) : (
+              <div className="rounded-full bg-status-danger-subtle p-3 text-status-danger-foreground">
+                <MdCancel className="h-7 w-7" aria-hidden="true" />
+              </div>
             )}
+            <span className="text-lg font-semibold text-foreground">
+              Appointment {type === "approve" ? "Confirmation" : "Cancellation"}
+            </span>
+          </DialogTitle>
 
-            <div className="flex justify-center mt-6 items-center gap-x-4">
-              <Button
-                disabled={isLoading}
-                onClick={() => handleAction()}
-                variant="outline"
-                className={cn(
-                  "px-4 py-2 text-sm font-medium font-mono tracking-wide border rounded-md transition-colors duration-200",
-                  type === "approve"
-                    ? "bg-emerald-700/80 hover:bg-emerald-600/80 text-emerald-100 border-emerald-500/50 hover:border-emerald-500/70"
-                    : "bg-red-700/80 hover:bg-red-600/80 text-red-100 border-red-500/50 hover:border-red-500/70"
-                )}
-              >
-                Yes, {type === "approve" ? "Approve" : "Delete"}
+          <DialogDescription className="mt-2 text-sm text-muted-foreground">
+            {type === "approve"
+              ? "Confirm this appointment to schedule it with the patient."
+              : "Are you sure you want to cancel this appointment?"}
+          </DialogDescription>
+
+          {type === "cancel" && (
+            <Textarea
+              disabled={isLoading}
+              className="mt-4 w-full"
+              placeholder="Cancellation reason..."
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+            />
+          )}
+
+          <div className="mt-6 flex items-center justify-center gap-3">
+            <DialogClose asChild>
+              <Button variant="outline" size="sm">
+                No
               </Button>
-              <DialogClose asChild>
-                <Button
-                  variant="outline"
-                  className="px-4 py-2 text-sm text-emerald-300 border-emerald-500/30 hover:bg-emerald-900/50 hover:border-emerald-500/50 font-mono tracking-wide rounded-md"
-                >
-                  No
-                </Button>
-              </DialogClose>
-            </div>
+            </DialogClose>
+            <Button
+              disabled={isLoading}
+              onClick={() => handleAction()}
+              variant={type === "approve" ? "default" : "destructive"}
+              size="sm"
+            >
+              {isLoading
+                ? "Processing..."
+                : type === "approve"
+                  ? "Yes, Approve"
+                  : "Yes, Cancel"}
+            </Button>
           </div>
         </div>
       </DialogContent>

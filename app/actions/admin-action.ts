@@ -1,96 +1,89 @@
 "use server";
 
+import { isAuthorizationError, requireRole } from "@/lib/auth-guard";
 import db from "@/lib/db";
-import { sendDoctorWelcomeEmail, sendStaffWelcomeEmail } from "@/lib/email-service";
-import { DoctorSchema, ServicesSchema, StaffSchema, WorkingDaysSchema } from "@/lib/validation";
+import {
+  sendDoctorWelcomeEmail,
+  sendStaffWelcomeEmail,
+} from "@/lib/email-service";
+import { logServerError } from "@/lib/logger";
+import {
+  DoctorSchema,
+  ServicesSchema,
+  StaffSchema,
+  WorkingDaysSchema,
+} from "@/lib/validation";
 import { generateRandomColor } from "@/utils";
-import { checkRole } from "@/utils/roles";
-import { auth, clerkClient } from "@clerk/nextjs/server";
-/* eslint-disable */
+import { clerkClient } from "@clerk/nextjs/server";
 
-export async function createNewDoctor(data: any) {
+export async function createNewDoctor(data: unknown) {
+  try {
+    await requireRole(["admin"]);
 
-    try {
+    const values = DoctorSchema.safeParse(data);
+    const workingDaysValues = WorkingDaysSchema.safeParse(
+      (data as { work_schedule?: unknown })?.work_schedule
+    );
 
-        const values = DoctorSchema.safeParse(data);
+    if (!values.success || !workingDaysValues.success) {
+      return {
+        success: false,
+        errors: true,
+        message: "Provide all Required Information",
+      };
+    }
 
-        const workingDaysValues = WorkingDaysSchema.safeParse(data?.work_schedule);
+    const validatedValues = values.data;
+    const workingDayData = workingDaysValues.data;
 
-        if(!values.success || !workingDaysValues.success) {
-
-            return {
-                success: false, 
-                errors: true, 
-                message: "Provide all Required Information",
-            };
-        }
-
-        const validatedValues = values.data;
-
-        const workingDayData = workingDaysValues.data!;
-        
-        const client = await clerkClient();
-
-
-
-        const user = await client.users.createUser({
+    const client = await clerkClient();
+    const user = await client.users.createUser({
       emailAddress: [validatedValues.email],
       password: validatedValues.password,
       firstName: validatedValues.name.split(" ")[0],
       lastName: validatedValues.name.split(" ")[1],
       publicMetadata: { role: "doctor" },
-          });
-          
+    });
 
-        delete validatedValues["password"];
+    const { password: _password, ...doctorFields } = validatedValues;
+    void _password;
 
-        const doctor = await db.doctor.create({
-            data: {
-                ...validatedValues, 
-                id:user.id,
-            },
-        });
+    const doctor = await db.doctor.create({
+      data: {
+        ...doctorFields,
+        id: user.id,
+      },
+    });
 
-        await Promise.all(
-            workingDayData?.map((el) => 
-                db.workingDays.create({
-                    data: { ...el, doctor_id: doctor.id },
-                })
-            )
-        );
+    await Promise.all(
+      (workingDayData ?? []).map((el) =>
+        db.workingDays.create({
+          data: { ...el, doctor_id: doctor.id },
+        })
+      )
+    );
 
-        return {
-            success: true, 
-            message: "Doctor has been added successfully", 
-            error: false,
-        };
-        
-    } catch (error) {
-
-        console.log(error);
-        return {error: true, success: false, message: "Something went wrong"};
-        
+    return {
+      success: true,
+      message: "Doctor has been added successfully",
+      error: false,
+    };
+  } catch (error) {
+    if (isAuthorizationError(error)) {
+      return { error: true, success: false, message: error.message };
     }
 
-} 
+    logServerError("actions.admin.createNewDoctor", error);
+    return { error: true, success: false, message: "Something went wrong" };
+  }
+}
 
-export async function createNewStaff(data: any) {
+export async function createNewStaff(data: unknown) {
   try {
-    console.log("Create staff started with data:", JSON.stringify(data, null, 2));
-    
-    const { userId } = await auth();
-    if (!userId) {
-      return { success: false, msg: "Unauthorized" };
-    }
-
-    const isAdmin = await checkRole("ADMIN");
-    if (!isAdmin) {
-      return { success: false, msg: "Unauthorized" };
-    }
+    const authCtx = await requireRole(["admin"]);
 
     const values = StaffSchema.safeParse(data);
     if (!values.success) {
-      console.log("Validation failed:", values.error);
       return {
         success: false,
         errors: true,
@@ -99,29 +92,19 @@ export async function createNewStaff(data: any) {
     }
 
     const validatedValues = values.data;
-    console.log("Validated values:", JSON.stringify(validatedValues, null, 2));
-
-    // Store the plain password for email before we delete it
     const plainPassword = validatedValues.password;
 
     try {
       const client = await clerkClient();
-      console.log("About to create Clerk user");
-      
       const user = await client.users.createUser({
         emailAddress: [validatedValues.email],
         password: validatedValues.password,
         firstName: validatedValues.name.split(" ")[0],
         lastName: validatedValues.name.split(" ")[1],
-        publicMetadata: { role: validatedValues.role.toLowerCase() }, // Keep original for now
+        publicMetadata: { role: validatedValues.role.toLowerCase() },
       });
-      
-      console.log("Clerk user created successfully:", user.id);
-      
-      // Remove password from validated values for database storage
-      delete validatedValues["password"];
-      
-      const staff = await db.staff.create({
+
+      await db.staff.create({
         data: {
           name: validatedValues.name,
           phone: validatedValues.phone,
@@ -135,93 +118,87 @@ export async function createNewStaff(data: any) {
           status: "ACTIVE",
         },
       });
-      
-      console.log("Staff created in database");
 
-      // Get admin information for the email
-      const currentUser = await client.users.getUser(userId);
+      const currentUser = await client.users.getUser(authCtx.userId);
       let adminName = "System Administrator";
-      
       if (currentUser.firstName || currentUser.lastName) {
-        // If we have at least one name component
-        const firstName = currentUser.firstName || "";
-        const lastName = currentUser.lastName || "";
-        adminName = `${firstName} ${lastName}`.trim();
+        adminName = `${currentUser.firstName || ""} ${currentUser.lastName || ""}`.trim();
       } else if (currentUser.fullName) {
-        // Try fullName as fallback
         adminName = currentUser.fullName;
       }
-      // If no names are available, keep "System Administrator" as default
 
-      // Send welcome email to the new staff member
-      console.log("Sending welcome email to staff...");
       try {
-        const emailResult = await sendWelcomeStaffEmailAction(
-          validatedValues.email,
-          {
-            staffName: validatedValues.name,
-            staffEmail: validatedValues.email,
-            password: plainPassword || "", // Ensure password is always a string
-            adminName: adminName,
-            role: validatedValues.role,
-            department: validatedValues.department || '',
-            licenseNumber: validatedValues.license_number || '',
-            phone: validatedValues.phone,
-            address: validatedValues.address,
-          }
-        );
-
-        if (emailResult.success) {
-          console.log("Welcome email sent successfully to staff");
-        } else {
-          console.warn("Failed to send welcome email to staff:", emailResult.error);
-          // Don't fail the entire operation if email fails
-        }
+        await sendWelcomeStaffEmailAction(validatedValues.email, {
+          staffName: validatedValues.name,
+          staffEmail: validatedValues.email,
+          password: plainPassword || "",
+          adminName,
+          role: validatedValues.role,
+          department: validatedValues.department || "",
+          licenseNumber: validatedValues.license_number || "",
+          phone: validatedValues.phone,
+          address: validatedValues.address,
+        });
       } catch (emailError) {
-        console.error("Error sending welcome email to staff:", emailError);
-        // Continue with success even if email fails
+        logServerError("actions.admin.createNewStaff.email", emailError);
       }
-      
+
       return {
         success: true,
         message: "Staff added successfully",
         error: false,
       };
     } catch (error) {
-      console.error("Clerk error:", error);
-      // Add type guard for error
-      if (error && typeof error === 'object' && 'errors' in error) {
-        console.error("Clerk error details:", JSON.stringify(error.errors, null, 2));
-      }
-      return { error: true, success: false, message: "Failed to create user in authentication system. Check if User is Already Registed as a Staff in Clerk. No Duplicate Emails Allowed" };
+      logServerError("actions.admin.createNewStaff.clerk", error);
+      return {
+        error: true,
+        success: false,
+        message:
+          "Failed to create user in authentication system. Check if User is Already Registered as a Staff in Clerk. No Duplicate Emails Allowed",
+      };
     }
   } catch (error) {
-    console.error("Unexpected error:", error);
+    if (isAuthorizationError(error)) {
+      return { error: true, success: false, message: error.message };
+    }
+
+    logServerError("actions.admin.createNewStaff", error);
     return { error: true, success: false, message: "Something went wrong" };
   }
 }
 
-  export async function addNewService(data: any) {
-    try {
-      const isValidData = ServicesSchema.safeParse(data);
-  
-      const validatedData = isValidData.data;
-  
-      await db.services.create({
-        data: { ...validatedData!, price: Number(data.price!) },
-      });
-  
-      return {
-        success: true,
-        error: false,
-        msg: `Service added successfully`,
-      };
-    } catch (error) {
-      console.log(error);
-      return { success: false, msg: "Internal Server Error" };
-    }
-  }
+export async function addNewService(data: unknown) {
+  try {
+    await requireRole(["admin"]);
 
+    const isValidData = ServicesSchema.safeParse(data);
+    if (!isValidData.success) {
+      return { success: false, error: true, msg: "Invalid service data" };
+    }
+
+    const validatedData = isValidData.data;
+
+    await db.services.create({
+      data: {
+        ...validatedData,
+        price: Number(validatedData.price),
+      },
+    });
+
+    return {
+      success: true,
+      error: false,
+      msg: "Service added successfully",
+    };
+  } catch (error) {
+    if (isAuthorizationError(error)) {
+      return { success: false, error: true, msg: error.message };
+    }
+
+    logServerError("actions.admin.addNewService", error);
+    return { success: false, error: true, msg: "Internal Server Error" };
+  }
+}
 
 export async function sendWelcomeDoctorEmailAction(
   email: string,
@@ -241,15 +218,19 @@ export async function sendWelcomeDoctorEmailAction(
   }
 ) {
   try {
-    const result = await sendDoctorWelcomeEmail(email, doctorData);
-    return result;
+    await requireRole(["admin"]);
+    return await sendDoctorWelcomeEmail(email, doctorData);
   } catch (error) {
-    console.error("Failed to send doctor welcome email:", error);
+    if (isAuthorizationError(error)) {
+      return { success: false, error: error.message };
+    }
+
+    logServerError("actions.admin.sendWelcomeDoctorEmail", error);
     return { success: false, error: "Failed to send welcome email" };
   }
 }
 
-export async function sendWelcomeStaffEmailAction(
+async function sendWelcomeStaffEmailAction(
   email: string,
   staffData: {
     staffName: string;
@@ -264,10 +245,14 @@ export async function sendWelcomeStaffEmailAction(
   }
 ) {
   try {
-    const result = await sendStaffWelcomeEmail(email, staffData);
-    return result;
+    await requireRole(["admin"]);
+    return await sendStaffWelcomeEmail(email, staffData);
   } catch (error) {
-    console.error("Failed to send staff welcome email:", error);
+    if (isAuthorizationError(error)) {
+      return { success: false, error: error.message };
+    }
+
+    logServerError("actions.admin.sendWelcomeStaffEmail", error);
     return { success: false, error: "Failed to send welcome email" };
   }
 }

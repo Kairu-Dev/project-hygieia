@@ -1,35 +1,48 @@
-// app/api/payment/createsource/route.ts
-import { NextResponse } from 'next/server';
+import { isAuthorizationError, requireAuth } from "@/lib/auth-guard";
+import { logServerError } from "@/lib/logger";
+import { getPaymongoAuthHeader } from "@/lib/paymongo";
+import { NextResponse } from "next/server";
 
 export async function POST(request: Request) {
   try {
+    await requireAuth();
+    const secret = process.env.PAYMONGO_SECRET;
+    if (!secret) {
+      return NextResponse.json(
+        { error: "Payment gateway is not configured" },
+        { status: 500 }
+      );
+    }
+
     const body = await request.json();
-    
-    // Creating options for the source creation
-    const options = {
+
+    const response = await fetch("https://api.paymongo.com/v1/sources", {
       method: "POST",
       headers: {
         Accept: "application/json",
         "Content-Type": "application/json",
-        Authorization: `Basic ${Buffer.from(
-          process.env.PAYMONGO_SECRET as string
-        ).toString("base64")}`, // HTTP Basic Auth and Encoding
+        Authorization: getPaymongoAuthHeader(secret),
       },
       body: JSON.stringify(body),
-    };
-    
-    // Calling the Create Source API
-    const response = await fetch("https://api.paymongo.com/v1/sources", options);
+    });
     const result = await response.json();
-    
-    if (result.errors) {
-      console.log(JSON.stringify(result.errors));
-      return NextResponse.json({ error: result.errors }, { status: 400 });
-    } else {
-      return NextResponse.json({ body: result }, { status: 200 });
+
+    if (result.errors || !response.ok) {
+      return NextResponse.json(
+        { error: "Failed to create payment source" },
+        { status: 400 }
+      );
     }
+
+    return NextResponse.json({ body: result }, { status: 200 });
   } catch (error) {
-    console.error("Error creating source:", error);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+    if (isAuthorizationError(error)) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    logServerError("api.payments.createSource", error);
+    return NextResponse.json(
+      { error: "Internal Server Error" },
+      { status: 500 }
+    );
   }
 }

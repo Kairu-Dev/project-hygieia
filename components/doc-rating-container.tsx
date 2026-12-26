@@ -1,10 +1,10 @@
 import { getRatingById } from '@/utils/services/doctor'
 import React from 'react'
-import RatingList from './rating-list';
+import { RatingList } from './rating-list';
 import { RatingChart } from './charts/doc-rating-chart';
 
 
-export const RatingContainer = async({ id }: { id: string }) => {
+const RatingContainer = async({ id }: { id: string }) => {
     
     const { ratings, totalRatings, averageRating } = await getRatingById(id);
 

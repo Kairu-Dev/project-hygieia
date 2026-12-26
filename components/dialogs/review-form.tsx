@@ -9,7 +9,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog";
-import { Plus, Sparkles } from "lucide-react";
+import { Plus, Star } from "lucide-react";
 import { Button } from "../ui/button";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "../ui/form";
 
@@ -41,13 +41,13 @@ const GenshinPrimogem = (props: { filled: boolean }) => {
   );
 };
 
-export const reviewSchema = z.object({
-    patient_id: z.string(),
+const reviewSchema = z.object({
+    patient_id: z.string().optional(),
     staff_id: z.string(),
-    rating: z.number().min(1).max(5),
+    rating: z.number({ error: "Please select a rating from 1 to 5" }).min(1, "Please select a rating from 1 to 5").max(5),
     comment: z
-      .string()
-      .min(1, "Review must be at least 10 characters long")
+      .string({ error: "Please enter your review comment" })
+      .min(1, "Review must be at least 1 character long")
       .max(500, "Review must not exceed 500 characters"),
   });
 
@@ -58,12 +58,13 @@ export const ReviewForm = ({ staffId }: {staffId: string }) => {
     const router = useRouter()
     const user = useAuth()
     const [loading, setLoading] = useState(false)
+    const [open, setOpen] = useState(false)
     
 
     const form = useForm<ReviewFormValues>({
         resolver: zodResolver(reviewSchema),
         defaultValues:{
-            patient_id: user?.userId as string,
+            patient_id: user?.userId ?? "",
             staff_id: staffId,
             rating: 1,
             comment: "",
@@ -73,16 +74,25 @@ export const ReviewForm = ({ staffId }: {staffId: string }) => {
     const handleSubmit = async (values: ReviewFormValues) => {
         try {
           setLoading(true);
-          const response = await createReview(values);
+          const response = await createReview({
+            ...values,
+            patient_id: user?.userId ?? values.patient_id,
+          });
     
           if (response.success) {
             toast.success(response.message);
+            form.reset({
+              patient_id: user?.userId ?? "",
+              staff_id: staffId,
+              rating: 1,
+              comment: "",
+            });
+            setOpen(false);
             router.refresh();
           } else {
             toast.error(response.message);
           }
-        } catch (error) {
-          console.log(error);
+        } catch {
           toast.error("Failed to create review");
         } finally {
           setLoading(false);
@@ -90,103 +100,82 @@ export const ReviewForm = ({ staffId }: {staffId: string }) => {
       };
 
     return (
-        <>
-
-        <Dialog>
+        <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-
-                <Button 
-                size={"sm"} 
-                className="px-4 py-2 rounded-lg bg-black-800 text-white hover:bg-emerald-400 hover:text-black transition-all duration-200 font-light border border-gray-800"
-                >
-                    <Plus className="mr-1" />Add New Review
+                <Button size="sm" variant="outline">
+                    <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                    Add New Review
                 </Button>
             </DialogTrigger>
-            <DialogContent className="bg-black-800 border border-gray-800 text-white">
+            <DialogContent className="max-w-md">
                 <DialogHeader>
-                    <DialogTitle className="text-white">
-                        Add New Review
-                    </DialogTitle>
-                    <DialogDescription className="text-gray-400">
-                        Please fill in the form below to add a new review.
+                    <DialogTitle>Add New Review</DialogTitle>
+                    <DialogDescription>
+                        Please share feedback on your experience with this clinician.
                     </DialogDescription>
                 </DialogHeader>
                 <Form {...form}>
-                    <form onSubmit={form.handleSubmit(handleSubmit)}
-                    className="space-y-6"
-
-                    
-                    >
-                    <FormField 
+                    <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-5">
+                    <FormField
                     control={form.control}
                     name="rating"
                     render={({ field }) => (
                         <FormItem>
-                            <FormLabel className="text-white">Rating</FormLabel>
+                            <FormLabel>Rating</FormLabel>
                             <FormControl>
-                                 <div className="flex items-center space-x-3">
-                                     {[1, 2, 3, 4, 5].map((sparkle) => (
+                                 <div className="flex items-center gap-2">
+                                     {[1, 2, 3, 4, 5].map((value) => (
                                          <button
-                                         key={sparkle}
- 
- 
-                                         onClick={() => field.onChange(sparkle)}
- 
+                                         key={value}
+                                         type="button"
+                                         aria-label={`Rate ${value} out of 5`}
+                                         onClick={() => field.onChange(value)}
+                                         className="rounded-sm p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                          >
- 
-                                         <Sparkles
-                                         size={30}
+                                         <Star
                                          className={cn(
-                                             sparkle <= field.value ? "text-gray-500 fill-teal-500" : "text-gray-400"
-                                         )} 
+                                             "h-7 w-7 transition-colors",
+                                             value <= field.value
+                                               ? "fill-status-warning text-status-warning"
+                                               : "text-muted-foreground/40"
+                                         )}
                                          />
- 
                                          </button>
                                      ))}
                                 </div>
                             </FormControl>
-                            <FormDescription className="text-gray-400">Please rate the staff based on your experience.</FormDescription>
-                            <FormMessage className="text-teal-400" />
-
-                            
+                            <FormDescription>Please rate the staff based on your experience.</FormDescription>
+                            <FormMessage />
                         </FormItem>
                     )}
                     />
 
-                    <FormField 
+                    <FormField
                     control={form.control}
                     name="comment"
                     render={({ field }) => (
                         <FormItem>
-                            <FormLabel className="text-white">Comment</FormLabel>
+                            <FormLabel>Comment</FormLabel>
                             <FormControl>
                                 <Textarea
                                 placeholder="Write your review here..."
-                                className="bg-black-800 border border-gray-800 text-white placeholder:text-gray-500 focus:border-teal-400 hover:border-gray-700 transition-colors duration-200"
                                 {...field}
                                 />
                             </FormControl>
-                            <FormDescription className="text-gray-400">
+                            <FormDescription>
                                 Please write a detailed review of your experience.
                             </FormDescription>
-                            <FormMessage className="text-teal-400" />
+                            <FormMessage />
                         </FormItem>
                     )}
                     />
 
-                    <Button 
-                      type="submit" 
-                      disabled={loading} 
-                      className="w-full bg-teal-400 hover:bg-teal-500 text-black transition-all duration-200"
-                    >
-                        {loading ? "Submitting...." : "Submit" }
+                    <Button type="submit" disabled={loading} className="w-full">
+                        {loading ? "Submitting..." : "Submit"}
                     </Button>
-                        
                     </form>
                 </Form>
             </DialogContent>
         </Dialog>
-        
-        </>
-    )
+    );
 };

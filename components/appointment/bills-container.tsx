@@ -7,7 +7,7 @@ import { PatientBills } from "@prisma/client";
 import { format } from "date-fns";
 
 import { Separator } from "../ui/separator";
-import ActionDialog from "../action-dialog-admin";
+import { ActionDialog } from "../action-dialog-admin";
 import { AddBills } from "../dialogs/add-bills";
 import { GenerateFinalBills } from "./generate-final-bills";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
@@ -65,8 +65,8 @@ interface ExtendedBillProps extends PatientBills {
 export const BillsContainer = async ({ id }: { id: string }) => {
   // Store role check result in variables to ensure consistency
   const isAdmin = await checkRole("ADMIN");
-  const isDoctor = await checkRole("DOCTOR");
-  const isAdminOrDoctor = isAdmin || isDoctor;
+  const isCashier = await checkRole("CASHIER");
+  const canManageBills = isAdmin || isCashier;
   
   const [data, servicesData] = await Promise.all([
     db.payment.findFirst({
@@ -109,113 +109,105 @@ export const BillsContainer = async ({ id }: { id: string }) => {
   const unpaidAmount = finalAmount - amountPaid;
 
   const renderRow = (item: ExtendedBillProps) => {
-    // Safely format the date
-    const formattedDate = item?.service_date 
-      ? format(new Date(item.service_date), "MMM d, yyyy") 
+    const formattedDate = item?.service_date
+      ? format(new Date(item.service_date), "MMM d, yyyy")
       : "N/A";
-      
+
     return (
       <tr
         key={item.id}
-        className="border-b border-emerald-200/20 even:bg-gray-900/40 text-sm hover:bg-emerald-900/20 transition-colors duration-200"
+        className="border-b border-border/70 text-sm transition-colors hover:bg-muted/50 last:border-b-0"
       >
-        <td className="hidden md:table-cell py-2 xl:py-6 text-emerald-200/80 font-mono"># {item?.id}</td>
-
-        <td className="items-center py-2 text-white">{item?.service?.service_name || "Unknown Service"}</td>
-
-        <td className="text-emerald-300/80 font-mono">{formattedDate}</td>
-
-        <td className="hidden items-center py-2 md:table-cell text-emerald-200/80">
+        <td className="hidden whitespace-nowrap py-3 pr-3 font-clinical text-xs text-muted-foreground md:table-cell">
+          #{item?.id}
+        </td>
+        <td className="py-3 pr-3 font-medium text-foreground">
+          {item?.service?.service_name || "Unknown Service"}
+        </td>
+        <td className="whitespace-nowrap py-3 pr-3 font-clinical text-xs text-muted-foreground">
+          {formattedDate}
+        </td>
+        <td className="hidden py-3 pr-3 font-clinical text-xs text-foreground md:table-cell">
           {item?.quantity || 0}
         </td>
-        <td className="hidden lg:table-cell text-emerald-200/80">{formatCurrency(item?.unit_cost || 0)}</td>
-        <td className="font-medium text-white">{formatCurrency(item?.total_cost || 0)}</td>
-
-        <td className="hidden xl:table-cell">
-          
-          <ActionDialog
-            type="delete"
-            id={item?.id?.toString() || ""}
-            deleteType="bill"
-          />
-          
+        <td className="hidden whitespace-nowrap py-3 pr-3 font-clinical text-xs text-muted-foreground md:table-cell">
+          {formatCurrency(item?.unit_cost || 0)}
+        </td>
+        <td className="whitespace-nowrap py-3 pr-3 font-clinical text-xs font-medium text-foreground">
+          {formatCurrency(item?.total_cost || 0)}
+        </td>
+        <td className="hidden py-3 xl:table-cell">
+          {isAdmin && (
+            <ActionDialog
+              type="delete"
+              id={item?.id?.toString() || ""}
+              deleteType="bill"
+            />
+          )}
         </td>
       </tr>
     );
   };
 
   return (
-    <div className="bg-gray-900/60 border border-emerald-500/40 rounded-xl p-2 2xl:p-4 shadow-lg backdrop-blur-sm relative overflow-hidden">
-      {/* Ambient glow effects */}
-      <div className="absolute -top-5 right-10 w-36 h-36 bg-emerald-300/15 rounded-full blur-3xl"></div>
-      <div className="absolute -bottom-5 left-10 w-32 h-32 bg-emerald-200/10 rounded-full blur-2xl"></div>
-      
-      {/* Minecraft-style decorative elements */}
-      <div className="absolute top-0 left-0 w-10 h-10 border-t-2 border-l-2 border-emerald-500/70 rounded-tl-xl"></div>
-      <div className="absolute top-0 right-0 w-10 h-10 border-t-2 border-r-2 border-emerald-500/70 rounded-tr-xl"></div>
-      <div className="absolute bottom-0 left-0 w-10 h-10 border-b-2 border-l-2 border-emerald-500/70 rounded-bl-xl"></div>
-      <div className="absolute bottom-0 right-0 w-10 h-10 border-b-2 border-r-2 border-emerald-500/70 rounded-br-xl"></div>
-      
-      <div className="w-full flex flex-col md:flex-row md:items-center justify-between mb-6 relative z-10">
-        <div className="">
-          <h1 className="font-mono uppercase tracking-wider text-xl text-emerald-200">Patient Bills</h1>
-          <div className="hidden lg:flex items-center gap-1">
-            <ReceiptText size={20} className="text-emerald-500" />
-            <p className="text-2xl font-semibold text-emerald-200">{billData?.length || 0}</p>
-            <span className="text-emerald-300/80 text-sm xl:text-base font-mono">
-              total records
+    <div className="space-y-5 rounded-lg border border-border bg-card p-4 sm:p-5">
+      <div className="flex flex-col justify-between gap-4 border-b border-border pb-4 md:flex-row md:items-center">
+        <div className="space-y-1">
+          <h2 className="text-base font-semibold text-foreground sm:text-lg">
+            Patient Bills
+          </h2>
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <ReceiptText className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+            <span className="font-clinical font-semibold text-foreground">
+              {billData?.length || 0}
             </span>
+            <span>total records</span>
           </div>
         </div>
 
-        {isAdmin && (
-          <div className="flex gap-5 items-center mt-5 justify-end">
+        {canManageBills && (
+          <div className="flex flex-wrap items-center gap-2">
             <AddBills id={data?.id} appId={id} servicesData={servicesData} />
             <GenerateFinalBills id={data?.id} total_bill={totalBills} />
           </div>
         )}
       </div>
 
-      <div className="relative z-10 bg-gradient-to-b from-emerald-50/10 to-emerald-900/20 rounded-xl border border-emerald-500/30 shadow-md backdrop-blur-sm">
-        <Table columns={columns} renderRow={renderRow} data={billData} />
-      </div>
+      <Table columns={columns} renderRow={renderRow} data={billData} />
 
-      <Separator className="my-4 bg-emerald-500/30" />
+      <Separator />
 
-      <div className="flex flex-wrap lg:flex-nowrap items-center justify-between md:text-center py-2 space-y-6 relative z-10">
-        <div className="w-[120px] bg-gray-900/40 p-3 rounded-lg border border-emerald-500/20 backdrop-blur-sm">
-          <span className="text-emerald-300/80 font-mono text-sm tracking-wide">Total Bill</span>
-          <p className="text-xl font-semibold text-white">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-md border border-border bg-surface-subtle p-3.5">
+          <span className="text-xs text-muted-foreground">Total Bill</span>
+          <p className="mt-1 font-clinical text-lg font-semibold text-foreground">
             {formatCurrency(totalAmount)}
           </p>
         </div>
-        <div className="w-[120px] bg-gray-900/40 p-3 rounded-lg border border-emerald-500/20 backdrop-blur-sm">
-          <span className="text-emerald-300/80 font-mono text-sm tracking-wide">Discount</span>
-          <p className="text-xl font-semibold text-yellow-400">
+        <div className="rounded-md border border-border bg-surface-subtle p-3.5">
+          <span className="text-xs text-muted-foreground">Discount</span>
+          <p className="mt-1 font-clinical text-lg font-semibold text-status-warning-foreground">
             {formatCurrency(discountAmount)}{" "}
-            <span className="text-sm text-emerald-300/60">
-              {" "}
-              ({discountPercentage.toFixed(2)}%)
+            <span className="text-xs font-normal text-muted-foreground">
+              ({discountPercentage.toFixed(1)}%)
             </span>
           </p>
         </div>
-        <div className="w-[120px] bg-gray-900/40 p-3 rounded-lg border border-emerald-500/20 backdrop-blur-sm">
-          <span className="text-emerald-300/80 font-mono text-sm tracking-wide">Payable</span>
-          <p className="text-xl font-semibold text-white">
+        <div className="rounded-md border border-border bg-surface-subtle p-3.5">
+          <span className="text-xs text-muted-foreground">Payable</span>
+          <p className="mt-1 font-clinical text-lg font-semibold text-foreground">
             {formatCurrency(finalAmount)}
           </p>
         </div>
         <VisuallyHidden>
-        <div className="w-[120px] bg-gray-900/40 p-3 rounded-lg border border-emerald-500/20 backdrop-blur-sm">
-          <span className="text-emerald-300/80 font-mono text-sm tracking-wide">Amount Paid</span>
-          <p className="text-xl font-semibold text-emerald-400">
-            {formatCurrency(amountPaid)}
-          </p>
-        </div>
+          <div>
+            <span>Amount Paid</span>
+            <p>{formatCurrency(amountPaid)}</p>
+          </div>
         </VisuallyHidden>
-        <div className="w-[120px] bg-gray-900/40 p-3 rounded-lg border border-emerald-500/20 backdrop-blur-sm">
-          <span className="text-emerald-300/80 font-mono text-sm tracking-wide">Unpaid Amount</span>
-          <p className="text-xl font-semibold text-red-400">
+        <div className="rounded-md border border-border bg-surface-subtle p-3.5">
+          <span className="text-xs text-muted-foreground">Unpaid Amount</span>
+          <p className="mt-1 font-clinical text-lg font-semibold text-status-danger-foreground">
             {formatCurrency(unpaidAmount)}
           </p>
         </div>

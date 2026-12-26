@@ -1,6 +1,9 @@
 // app/api/search-suggestions/route.ts
 /* eslint-disable */
+import { isAuthorizationError, requireRole } from '@/lib/auth-guard';
 import db from '@/lib/db';
+import { formatDoctorName } from '@/lib/format-doctor';
+import { logServerError } from '@/lib/logger';
 import { NextRequest, NextResponse } from 'next/server';
 
 // Enhanced fuzzy matching function
@@ -77,6 +80,8 @@ function generateSearchPatterns(query: string) {
 
 export async function GET(request: NextRequest) {
   try {
+    await requireRole(["admin", "doctor", "nurse", "cashier", "lab_technician"]);
+
     const { searchParams } = new URL(request.url);
     const query = searchParams.get('q') || '';
     const type = searchParams.get('type') || 'all';
@@ -120,7 +125,7 @@ export async function GET(request: NextRequest) {
           id: `doctor-${doctor.id}`,
           type: 'doctor',
           value: doctor.name,
-          label: `Dr. ${doctor.name}`,
+          label: formatDoctorName(doctor.name),
           description: doctor.specialization,
           icon: 'stethoscope',
           matchScore: doctor.matchScore
@@ -314,7 +319,7 @@ export async function GET(request: NextRequest) {
             id: `doctor-${doctor.id}`,
             type: 'doctor',
             value: doctor.name,
-            label: `Dr. ${doctor.name}`,
+            label: formatDoctorName(doctor.name),
             description: doctor.specialization,
             icon: 'stethoscope',
             matchScore: doctor.matchScore
@@ -351,7 +356,13 @@ export async function GET(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error('Search suggestions error:', error);
+    if (isAuthorizationError(error)) {
+      return NextResponse.json(
+        { error: error.message, suggestions: [] },
+        { status: error.status }
+      );
+    }
+    logServerError('api.searchSuggestions', error);
     return NextResponse.json({ 
       error: 'Failed to fetch suggestions',
       suggestions: [] 

@@ -1,42 +1,37 @@
-import clsx from 'clsx'; // or { cn } from '@/lib/utils'
 import { AppointmentStatus } from '@prisma/client';
+import { CalendarCheck2, CheckCircle2, Clock, XCircle } from 'lucide-react';
 import React from 'react';
-import Image from 'next/image';
-import { StatusIcon } from '@/lib/constants';
+import { Badge } from './ui/badge';
+import { cn } from '@/lib/utils';
 
-export const AppointmentStatusIndicator = ({
+const STATUS_META: Record<
+  AppointmentStatus,
+  { label: string; variant: 'warning' | 'success' | 'danger' | 'info'; Icon: typeof Clock }
+> = {
+  PENDING: { label: 'Pending', variant: 'warning', Icon: Clock },
+  SCHEDULED: { label: 'Scheduled', variant: 'info', Icon: CalendarCheck2 },
+  COMPLETED: { label: 'Completed', variant: 'success', Icon: CheckCircle2 },
+  CANCELLED: { label: 'Cancelled', variant: 'danger', Icon: XCircle },
+};
+
+const AppointmentStatusIndicator = ({
   status,
+  className,
 }: {
   status: AppointmentStatus;
+  className?: string;
 }) => {
+  const meta = STATUS_META[status] ?? STATUS_META.PENDING;
+  const Icon = meta.Icon;
+
   return (
-    <div
-      className={clsx("status-badge flex items-center justify-center gap-2 px-3 py-1 rounded-md min-w-[100px] text-center", {
-        "bg-yellow-500/20 text-yellow-400": status === "PENDING",
-        "bg-emerald-500/20 text-emerald-400": status === "SCHEDULED",
-        "bg-red-500/20 text-red-400": status === "CANCELLED",
-        "bg-blue-500/20 text-blue-400": status === "COMPLETED",
-      })}
+    <Badge
+      variant={meta.variant}
+      className={cn("inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 py-0.5 font-medium", className)}
     >
-      <Image
-        src={StatusIcon[status]}
-        alt={`${status} icon`}
-        width={24}
-        height={24}
-        className="h-fit w-3"
-      />
-      
-      <p
-        className={clsx("text-sm font-medium capitalize", {
-          "text-yellow-400": status === "PENDING",
-          "text-emerald-400": status === "SCHEDULED",
-          "text-red-400": status === "CANCELLED",
-          "text-blue-400": status === "COMPLETED",
-        })}
-      >
-        {status}
-      </p>
-    </div>
+      <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <span>{meta.label}</span>
+    </Badge>
   );
 };
 

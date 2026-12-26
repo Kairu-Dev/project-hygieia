@@ -1,27 +1,16 @@
+import {
+  isAuthorizationError,
+  requirePatientOwnershipOrRoles,
+  requireRole,
+} from "@/lib/auth-guard";
+import db from "@/lib/db";
+import { logServerError } from "@/lib/logger";
+import { PriorityLevel } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 
-
-import { PriorityLevel } from "@prisma/client";
-import { currentUser } from "@clerk/nextjs/server";
-import db from "@/lib/db";
-import { checkRole } from "@/utils/roles";
-    /* eslint-disable */
 export async function POST(request: NextRequest) {
-    try {
-      // Use currentUser instead of auth()
-      const user = await currentUser();
-      if (!user || !user.id) {
-        return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
-      }
-  
-      // Optional: Check if user has appropriate role
-      const canAccessPatients = await checkRole("ADMIN");
-      if (!canAccessPatients) {
-        return NextResponse.json(
-          { success: false, message: "Unauthorized - Insufficient permissions" },
-          { status: 403 }
-        );
-      }
+  try {
+    await requireRole(["admin", "doctor", "nurse"]);
 
     const body = await request.json();
     const { 
@@ -43,8 +32,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const numericScore = Number(priorityScore);
+    if (!Number.isFinite(numericScore)) {
+      return NextResponse.json(
+        { success: false, message: "Invalid priority score" },
+        { status: 400 }
+      );
+    }
+    const clampedScore = Math.max(0, Math.min(100, Math.round(numericScore)));
+
     // Normalize the priority level input
-    const normalizedPriorityLevel = priorityLevel.toUpperCase() as PriorityLevel;
+    const normalizedPriorityLevel = String(priorityLevel).toUpperCase() as PriorityLevel;
     if (!['NORMAL', 'URGENT', 'EMERGENCY'].includes(normalizedPriorityLevel)) {
       return NextResponse.json(
         { success: false, message: "Invalid priority level" },
@@ -72,7 +70,7 @@ export async function POST(request: NextRequest) {
         where: { id: appointmentId },
         data: {
           priority_level: normalizedPriorityLevel,
-          priority_score: priorityScore,
+          priority_score: clampedScore,
           priority_override: manualOverride
         }
       });
@@ -89,7 +87,7 @@ export async function POST(request: NextRequest) {
           data: {
             condition,
             appointment_type: appointmentType,
-            priority_score: priorityScore,
+            priority_score: clampedScore,
             priority_level: normalizedPriorityLevel,
             notes,
             manual_override: manualOverride
@@ -103,7 +101,7 @@ export async function POST(request: NextRequest) {
             patient_id: patientId,
             condition: condition || "",
             appointment_type: appointmentType || "General",
-            priority_score: priorityScore,
+            priority_score: clampedScore,
             priority_level: normalizedPriorityLevel,
             notes,
             manual_override: manualOverride
@@ -121,7 +119,7 @@ export async function POST(request: NextRequest) {
           type: appointmentType || "General",
           status: "PENDING",
           priority_level: normalizedPriorityLevel,
-          priority_score: priorityScore,
+          priority_score: clampedScore,
           priority_override: manualOverride
         }
       });
@@ -133,7 +131,7 @@ export async function POST(request: NextRequest) {
           patient_id: patientId,
           condition: condition || "",
           appointment_type: appointmentType || "General",
-          priority_score: priorityScore,
+          priority_score: clampedScore,
           priority_level: normalizedPriorityLevel,
           notes,
           manual_override: manualOverride
@@ -147,10 +145,16 @@ export async function POST(request: NextRequest) {
       data: priorityAssessment 
     });
 
-  } catch (error: any) {
-    console.error("Error creating priority assessment:", error);
+  } catch (error) {
+    if (isAuthorizationError(error)) {
+      return NextResponse.json(
+        { success: false, message: error.message },
+        { status: error.status }
+      );
+    }
+    logServerError("api.appointments.priority.post", error);
     return NextResponse.json(
-      { success: false, message: error.message || "Internal server error" },
+      { success: false, message: "Internal server error" },
       { status: 500 }
     );
   }
@@ -158,13 +162,7 @@ export async function POST(request: NextRequest) {
 
 // GET endpoint to retrieve priority assessments for a patient
 export async function GET(request: NextRequest) {
-    try {
-        // Use currentUser instead of auth()
-        const user = await currentUser();
-        if (!user || !user.id) {
-          return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
-        }
-
+  try {
     const url = new URL(request.url);
     const patientId = url.searchParams.get("patientId");
     const appointmentId = url.searchParams.get("appointmentId");
@@ -176,14 +174,27 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    let query: any = {};
+    if (patientId) {
+      await requirePatientOwnershipOrRoles(patientId, ["admin", "doctor", "nurse"]);
+    } else {
+      await requireRole(["admin", "doctor", "nurse"]);
+    }
+
+    const query: { patient_id?: string; appointment_id?: number } = {};
     
     if (patientId) {
       query.patient_id = patientId;
     }
     
     if (appointmentId) {
-      query.appointment_id = parseInt(appointmentId);
+      const parsedAppointmentId = Number(appointmentId);
+      if (!Number.isInteger(parsedAppointmentId) || parsedAppointmentId <= 0) {
+        return NextResponse.json(
+          { success: false, message: "Invalid appointment ID" },
+          { status: 400 }
+        );
+      }
+      query.appointment_id = parsedAppointmentId;
     }
 
     const priorityAssessments = await db.priorityAssessment.findMany({
@@ -207,10 +218,16 @@ export async function GET(request: NextRequest) {
       data: priorityAssessments 
     });
 
-  } catch (error: any) {
-    console.error("Error fetching priority assessments:", error);
+  } catch (error) {
+    if (isAuthorizationError(error)) {
+      return NextResponse.json(
+        { success: false, message: error.message },
+        { status: error.status }
+      );
+    }
+    logServerError("api.appointments.priority.get", error);
     return NextResponse.json(
-      { success: false, message: error.message || "Internal server error" },
+      { success: false, message: "Internal server error" },
       { status: 500 }
     );
   }

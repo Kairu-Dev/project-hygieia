@@ -16,56 +16,70 @@ import {
 interface DataProps {
   data: AppointmentsChartProps;
 }
+
 export const AppointmentChart = ({ data }: DataProps) => {
   return (
-    <div className="bg-black-800 rounded-xl p-4 h-full">
-      <div className="flex justify-between items-center">
-        <h1 className="header">Appointments</h1>
+    <div className="flex h-full min-h-[320px] flex-col rounded-lg border border-border bg-card p-4 sm:p-5">
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="text-base font-semibold text-foreground sm:text-lg">
+          Appointments
+        </h2>
       </div>
 
-      <ResponsiveContainer width={"100%"} height="90%">
-        <BarChart width={100} height={300} data={data} barSize={25}>
-          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#ddd" />
-
-          <XAxis
-            dataKey="name"
-            axisLine={false}
-            tick={{ fill: "#4fd1c5" }}
-            tickLine={false}
-          />
-          <YAxis axisLine={false} tick={{ fill: "#9ca3af" }} tickLine={false} />
-          <Tooltip
-            contentStyle={{ borderRadius: "10px", borderColor: "#fff", backgroundColor: "#000A12" }}
-            // ADDED: This single line controls the gray highlight that appears when hovering
-            // You can change 'rgba(74, 85, 104, 0.2)' to any color with transparency:
-            // - First 3 numbers (74, 85, 104) represent the color (currently a slate gray)
-            // - The last number (0.2) controls transparency (0.1 = very faint, 0.9 = very solid)
-            cursor={{ fill: 'rgba(74, 85, 104, 0.2)' }}
-          />
-          <Legend
-            align="left"
-            verticalAlign="top"
-            wrapperStyle={{
-              paddingTop: "20px",
-              paddingBottom: "40px",
-              textTransform: "capitalize",
-            }}
-          />
-          <Bar
-            dataKey="appointment"
-            fill="#32CD32"
-            legendType="circle"
-            radius={[10, 10, 0, 0]}
-            
-          />
-          <Bar
-            dataKey="completed"
-            fill="#4169E1"
-            legendType="circle"
-            radius={[10, 10, 0, 0]}
-          />
-        </BarChart>
-      </ResponsiveContainer>
+      <div className="min-h-[260px] w-full flex-1">
+        <ResponsiveContainer width="100%" height="100%" minHeight={260}>
+          <BarChart data={data} barSize={22}>
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
+            <XAxis
+              dataKey="name"
+              axisLine={false}
+              tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+              tickLine={false}
+            />
+            <YAxis
+              axisLine={false}
+              tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+              tickLine={false}
+              width={32}
+            />
+            <Tooltip
+              contentStyle={{
+                borderRadius: "8px",
+                border: "1px solid var(--border)",
+                backgroundColor: "var(--popover)",
+                color: "var(--popover-foreground)",
+                fontSize: "12px",
+              }}
+              itemStyle={{ color: "var(--popover-foreground)" }}
+              labelStyle={{ color: "var(--muted-foreground)", marginBottom: "4px" }}
+              cursor={{ fill: "var(--muted)", fillOpacity: 0.45 }}
+            />
+            <Legend
+              align="left"
+              verticalAlign="top"
+              wrapperStyle={{
+                paddingTop: "4px",
+                paddingBottom: "20px",
+                textTransform: "capitalize",
+                fontSize: "12px",
+                color: "var(--muted-foreground)",
+              }}
+            />
+            <Bar
+              dataKey="appointment"
+              fill="var(--primary)"
+              legendType="circle"
+              radius={[6, 6, 0, 0]}
+            />
+            <Bar
+              dataKey="completed"
+              fill="var(--status-success)"
+              legendType="circle"
+              radius={[6, 6, 0, 0]}
+            />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
     </div>
   );
 };

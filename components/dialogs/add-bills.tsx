@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -29,14 +29,23 @@ interface DataProps {
 export const AddBills = ({ id, appId, servicesData }: DataProps) => {
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
-  const [data, setData] = useState<any>();
+  const data = useMemo(
+    () =>
+      servicesData?.map((service) => ({
+        value: service.id.toString(),
+        label: service.service_name,
+      })) ?? [],
+    [servicesData]
+  );
+
+  const todayIso = () => new Date().toISOString().split("T")[0];
 
   const form = useForm<z.infer<typeof PatientBillSchema>>({
     resolver: zodResolver(PatientBillSchema),
     defaultValues: {
-      bill_id: String(id),
+      bill_id: id !== undefined ? String(id) : "",
       service_id: undefined,
-      service_date: new Date().toDateString(),
+      service_date: todayIso(),
       appointment_id: String(appId),
       quantity: undefined,
       unit_cost: undefined,
@@ -45,6 +54,21 @@ export const AddBills = ({ id, appId, servicesData }: DataProps) => {
   });
 
   const [open, setOpen] = useState(false);
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (nextOpen) {
+      form.reset({
+        bill_id: id !== undefined ? String(id) : "",
+        service_id: undefined,
+        service_date: todayIso(),
+        appointment_id: String(appId),
+        quantity: undefined,
+        unit_cost: undefined,
+        total_cost: undefined,
+      });
+    }
+    setOpen(nextOpen);
+  };
 
   const handleOnSubmit = async (values: z.infer<typeof PatientBillSchema>) => {
     try {
@@ -59,145 +83,103 @@ export const AddBills = ({ id, appId, servicesData }: DataProps) => {
       } else if (resp.error) {
         toast.error(resp.msg);
       }
-    } catch (error) {
-      console.log(error);
+    } catch {
       toast.error("Something went wrong. Please try again.");
     } finally {
       setIsLoading(false);
     }
   };
 
-  useEffect(() => {
-    if (servicesData) {
-      setData(
-        servicesData?.map((service) => ({
-          value: service.id.toString(),
-          label: service.service_name,
-        }))
-      );
-    }
-  }, [servicesData, id]);
-
   const selectedService = form.watch("service_id");
   const quantity = form.watch("quantity");
 
   useEffect(() => {
-    if (selectedService) {
-      const unit_cost = servicesData.find(
-        (el) => el.id === Number(selectedService)
-      );
+    if (!selectedService) return;
+    const unitCost = servicesData.find(
+      (el) => el.id === Number(selectedService)
+    );
+    if (!unitCost) return;
 
-      if (unit_cost) {
-        form.setValue("unit_cost", unit_cost?.price.toFixed(2));
-      }
-      if (quantity) {
-        form.setValue(
-          "total_cost",
-          (Number(quantity) * unit_cost?.price!).toFixed(2)
-        );
-      }
+    form.setValue("unit_cost", unitCost.price.toFixed(2));
+    if (quantity) {
+      form.setValue(
+        "total_cost",
+        (Number(quantity) * unitCost.price).toFixed(2)
+      );
     }
   }, [selectedService, quantity, form, servicesData]);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button 
-          size="sm" 
-          className="bg-gray-900/80 text-emerald-400 border border-emerald-500/40 hover:bg-emerald-900/30 hover:text-emerald-300 transition-all duration-300 px-4 rounded-md shadow-lg backdrop-blur-sm font-mono text-sm tracking-wide"
-        >
-          <Plus size={18} className="mr-2 text-emerald-500" />
-          ADD BILL
+        <Button size="sm">
+          <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
+          Add Bill
         </Button>
       </DialogTrigger>
-      <DialogContent className="bg-gray-900/95 border border-emerald-500/40 shadow-lg backdrop-blur-xl max-w-md overflow-y-auto remove-scrollbar">
-        {/* Ambient glow effects */}
-        <div className="absolute -top-10 right-10 w-36 h-36 bg-emerald-300/10 rounded-full blur-3xl"></div>
-        <div className="absolute -bottom-5 left-10 w-32 h-32 bg-emerald-200/10 rounded-full blur-2xl"></div>
-        
-        {/* Decorative elements */}
-        <div className="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-emerald-500/50 rounded-tl-xl"></div>
-        <div className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-emerald-500/50 rounded-tr-xl"></div>
-        <div className="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-emerald-500/50 rounded-bl-xl"></div>
-        <div className="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-emerald-500/50 rounded-br-xl"></div>
-        
-        <CardHeader className="px-0 relative z-10">
-          <div className="flex items-center mb-1">
-            <div className="h-6 w-1 bg-emerald-500 mr-2 rounded-full"></div>
-            <DialogTitle className="text-emerald-200 font-mono tracking-wide text-xl">ADD PATIENT BILL</DialogTitle>
-          </div>
-          <CardDescription className="text-emerald-300/70 ml-3 font-light">
-            Enter bill details accurately as this information will be used for
-            patient billing records and financial reporting.
+      <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto">
+        <CardHeader className="px-0 pt-0">
+          <DialogTitle>Add Patient Bill</DialogTitle>
+          <CardDescription>
+            Enter bill details accurately for patient billing records and reporting.
           </CardDescription>
         </CardHeader>
 
-        <Separator className="bg-emerald-500/30 my-2" />
+        <Separator />
 
         <Form {...form}>
-          <form
-            onSubmit={form.handleSubmit(handleOnSubmit)}
-            className="space-y-6 relative z-10"
-          >
-            <div className="bg-gray-800/60 p-4 rounded-lg border border-emerald-500/20 backdrop-blur-sm">
-              <h3 className="text-emerald-400 font-mono text-sm mb-3 flex items-center">
-                <CreditCard size={16} className="mr-2" />
-                SERVICE DETAILS
+          <form onSubmit={form.handleSubmit(handleOnSubmit)} className="space-y-4">
+            <div className="space-y-3 rounded-md border border-border bg-surface-subtle p-4">
+              <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
+                Service Details
               </h3>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="col-span-1">
-                  <CustomInput
-                    type="select"
-                    control={form.control}
-                    name="service_id"
-                    placeholder="Select service"
-                    label="Service Name"
-                    selectList={data!}
-                  />
-                </div>
-                <div className="col-span-1">
-                  <CustomInput
-                    type="input"
-                    control={form.control}
-                    name="unit_cost"
-                    placeholder=""
-                    label="Unit Cost"
-                  />
-                </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <CustomInput
+                  type="select"
+                  control={form.control}
+                  name="service_id"
+                  placeholder="Select service"
+                  label="Service Name"
+                  selectList={data!}
+                />
+                <CustomInput
+                  type="input"
+                  control={form.control}
+                  name="unit_cost"
+                  placeholder="0.00"
+                  label="Unit Cost"
+                />
               </div>
             </div>
 
-            <div className="bg-gray-800/60 p-4 rounded-lg border border-emerald-500/20 backdrop-blur-sm">
-              <h3 className="text-emerald-400 font-mono text-sm mb-3 flex items-center">
-                <Calculator size={16} className="mr-2" />
-                QUANTITY & COST
+            <div className="space-y-3 rounded-md border border-border bg-surface-subtle p-4">
+              <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                <Calculator className="h-3.5 w-3.5" aria-hidden="true" />
+                Quantity & Cost
               </h3>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="col-span-1">
-                  <CustomInput
-                    type="input"
-                    control={form.control}
-                    name="quantity"
-                    placeholder="Enter quantity"
-                    label="Quantity"
-                  />
-                </div>
-                <div className="col-span-1">
-                  <CustomInput
-                    type="input"
-                    control={form.control}
-                    name="total_cost"
-                    placeholder="0.00"
-                    label="Total Cost"
-                  />
-                </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <CustomInput
+                  type="input"
+                  control={form.control}
+                  name="quantity"
+                  placeholder="Enter quantity"
+                  label="Quantity"
+                />
+                <CustomInput
+                  type="input"
+                  control={form.control}
+                  name="total_cost"
+                  placeholder="0.00"
+                  label="Total Cost"
+                />
               </div>
             </div>
 
-            <div className="bg-gray-800/60 p-4 rounded-lg border border-emerald-500/20 backdrop-blur-sm">
-              <h3 className="text-emerald-400 font-mono text-sm mb-3 flex items-center">
-                <Calendar size={16} className="mr-2" />
-                DATE INFO
+            <div className="space-y-3 rounded-md border border-border bg-surface-subtle p-4">
+              <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                Date Info
               </h3>
               <CustomInput
                 type="input"
@@ -209,20 +191,8 @@ export const AddBills = ({ id, appId, servicesData }: DataProps) => {
               />
             </div>
 
-            <Button
-              type="submit"
-              disabled={isLoading}
-              className="w-full bg-emerald-700 hover:bg-emerald-600 text-white transition-all duration-300 border border-emerald-500/50 font-mono tracking-wide shadow-lg" 
-            >
-              {isLoading ? (
-                <span className="flex items-center">
-                  PROCESSING...
-                </span>
-              ) : (
-                <span className="flex items-center">
-                  SUBMIT BILL
-                </span>
-              )}
+            <Button type="submit" disabled={isLoading} className="w-full">
+              {isLoading ? "Processing..." : "Submit Bill"}
             </Button>
           </form>
         </Form>

@@ -1,83 +1,5 @@
 import db from '@/lib/db';
-
-/**
- * Retrieves payment records with pagination and search functionality
- * @param options - Options for pagination and search
- * @returns Payment records with pagination metadata
- */
-export async function getPaymentRecords({
-  page = "1",
-  search = "",
-  limit = "10"
-}: {
-  page?: string;
-  search?: string;
-  limit?: string;
-}) {
-  try {
-    const currentPage = parseInt(page);
-    const dataLimit = parseInt(limit);
-    const skip = (currentPage - 1) * dataLimit;
-
-    // Create base query
-    const baseQuery = {
-      where: {},
-      include: {
-        patient: true
-      },
-      orderBy: {
-        created_at: 'desc' as const
-      }
-    };
-
-    // Add search if provided
-    if (search) {
-      baseQuery.where = {
-        OR: [
-          {
-            patient: {
-              OR: [
-                { first_name: { contains: search, mode: 'insensitive' } },
-                { last_name: { contains: search, mode: 'insensitive' } },
-                { phone: { contains: search } }
-              ]
-            }
-          },
-          { receipt_number: parseInt(search) || undefined }
-        ]
-      };
-    }
-
-    // Get count of all records matching search
-    const totalRecords = await db.payment.count({
-      where: baseQuery.where
-    });
-
-    // Get paginated data
-    const data = await db.payment.findMany({
-      ...baseQuery,
-      skip,
-      take: dataLimit
-    });
-
-    const totalPages = Math.ceil(totalRecords / dataLimit);
-
-    return {
-      data,
-      totalPages,
-      totalRecords,
-      currentPage
-    };
-  } catch (error) {
-    console.error("Error fetching payment records:", error);
-    return {
-      data: [],
-      totalPages: 0,
-      totalRecords: 0,
-      currentPage: 1
-    };
-  }
-}
+import { logServerError } from '@/lib/logger';
 
 /**
  * Gets a single payment record by ID
@@ -125,7 +47,7 @@ export async function getPaymentById(id: string) {
       status: 200 
     };
   } catch (error) {
-    console.error("Error fetching payment details:", error);
+    logServerError("services.paymentFetch.getPaymentById", error);
     return { 
       success: false, 
       message: "Internal Server Error", 
@@ -180,7 +102,7 @@ export async function getPaymentByAppointmentId(appointmentId: string) {
       status: 200 
     };
   } catch (error) {
-    console.error("Error fetching payment by appointment ID:", error);
+    logServerError("services.paymentFetch.getPaymentByAppointmentId", error);
     return { 
       success: false, 
       message: "Internal Server Error", 
