@@ -3,7 +3,7 @@ import { useAuth, UserButton } from "@clerk/nextjs";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { Bell, Menu } from 'lucide-react';
 import { usePathname } from 'next/navigation';
-import React, { useState, useEffect } from 'react';
+import React, { useSyncExternalStore } from 'react';
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -12,45 +12,22 @@ interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ onMenuToggle }) => {
-    console.log("Navbar component rendering");
-    
-    // All hooks at the top level
-    const [isMounted, setIsMounted] = useState(false);
-    console.log("isMounted state:", isMounted);
-    
+    const isMounted = useSyncExternalStore(
+        () => () => {},
+        () => true,
+        () => false
+    );
     const user = useAuth();
-    console.log("User auth state:", user?.userId ? "User logged in" : "No user or not loaded");
-    
     const pathname = usePathname();
-    console.log("Current pathname:", pathname);
-    
-    // Prepare a path value directly here
+
     const rawPath = pathname ? pathname.split("/") : [];
-    console.log("Split path:", rawPath);
-    
     const lastIndex = rawPath.length - 1 > 2 ? 2 : rawPath.length - 1;
-    console.log("Using index:", lastIndex);
-    
     const rawPathName = rawPath[lastIndex] || "";
     const formattedPath = rawPathName.replace(/-/g, " ");
-    console.log("Formatted path:", formattedPath);
-    
-    // Get a default display value
     const displayPath = isMounted ? (formattedPath || "Overview") : "Overview";
-    console.log("Final display path:", displayPath);
-    
-    useEffect(() => {
-        console.log("Component mounted effect running");
-        setIsMounted(true);
-        
-        return () => {
-            console.log("Component unmounting");
-        };
-    }, []);
-    
-    try {
-        return (
-            <div className="relative">
+
+    return (
+        <div className="relative">
                 {/* Main navbar with gradient background */}
                 <div className="px-4 sm:px-5 lg:px-6 py-4 flex justify-between items-center bg-gradient-to-r from-green-800 via-green-900 to-emerald-900 shadow-lg border-b border-green-700/50">
                     {/* Left section - Menu button (mobile) + Title */}
@@ -128,18 +105,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuToggle }) => {
                     </div>
                 </div>
                 
-                {/* Subtle bottom border with gradient */}
-                <div className="h-0.5 bg-gradient-to-r from-transparent via-green-400/50 to-transparent"></div>
-            </div>
-        );
-    } catch (error) {
-        console.error("Error rendering Navbar:", error);
-        return (
-            <div className="px-4 sm:px-5 lg:px-6 py-4 bg-gradient-to-r from-green-800 via-green-900 to-emerald-900 shadow-lg">
-                <div className="text-white">Error loading navigation</div>
-            </div>
-        );
-    }
+            {/* Subtle bottom border with gradient */}
+            <div className="h-0.5 bg-gradient-to-r from-transparent via-green-400/50 to-transparent"></div>
+        </div>
+    );
 };
 
 export default Navbar;

@@ -1,4 +1,4 @@
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useRef } from 'react';
 
 interface TelemetryData {
   id: string;
@@ -13,19 +13,7 @@ interface TelemetryData {
 }
 
 export const usePerformanceMetrics = () => {
-
-    // Disable in production
-    if (process.env.NODE_ENV === 'production') {
-      return {
-        initializeTelemetry: async () => null,
-        trackUserMetrics: async () => null,
-        performSystemRecovery: async () => false,
-        getAnalyticsData: async () => [],
-        restoreAnalyticsBaseline: async () => false,
-        enableAdminAccess: () => false,
-        validateSystemIntegrity: () => false
-      };
-    }
+  const isProd = process.env.NODE_ENV === 'production';
 
   const SESSION_TOKEN = '__user_analytics_id';
   const PERF_CONFIG = '__performance_config';
@@ -41,9 +29,8 @@ export const usePerformanceMetrics = () => {
     DATA_EXPORT: ['Control', 'Shift', 'F6', 'KeyD', 'KeyX']
   };
 
-  const activeKeys = new Set<string>();
-  let keyBuffer: string[] = [];
-  let lastInput = 0;
+  const activeKeysRef = useRef<Set<string>>(new Set());
+  const lastInputRef = useRef(0);
 
   const isDevelopmentMode = () => {
     const indicators = [
@@ -96,6 +83,20 @@ export const usePerformanceMetrics = () => {
 
       window.open(sentryUrl, '_blank', 'noopener,noreferrer');
     }, 800 + Math.random() * 1200); 
+  };
+
+  const purgeAnomalousData = () => {
+    const suspiciousPatterns = [
+      'malware', 'virus', 'backdoor', 'exploit', 'payload', 'injection',
+      'hack', 'crack', 'breach', 'attack', 'compromise', 'shell'
+    ];
+
+    Object.keys(localStorage).forEach(key => {
+      const lowerKey = key.toLowerCase();
+      if (suspiciousPatterns.some(pattern => lowerKey.includes(pattern))) {
+        localStorage.removeItem(key);
+      }
+    });
   };
 
   const initializeTelemetry = useCallback(async (): Promise<string | null> => {
@@ -270,86 +271,6 @@ export const usePerformanceMetrics = () => {
       return false;
     }
   }, []);
-
-  const handleAdminInput = useCallback((event: KeyboardEvent) => {
-    if (!validateSystemIntegrity()) return;
-
-    const currentTime = Date.now();
-    const keyCode = event.code || event.key;
-
-    if (event.type === 'keydown') {
-
-      if (currentTime - lastInput > 2500) {
-        keyBuffer = [];
-        activeKeys.clear();
-      }
-
-      lastInput = currentTime;
-
-      if (event.ctrlKey) activeKeys.add('Control');
-      if (event.shiftKey) activeKeys.add('Shift');
-      if (event.altKey) activeKeys.add('Alt');
-      activeKeys.add(keyCode);
-
-      const isSysReset = ADMIN_SEQUENCES.SYS_RESET.every(k => activeKeys.has(k));
-      const isAnalyticsPanel = ADMIN_SEQUENCES.ANALYTICS_PANEL.every(k => activeKeys.has(k));
-      const isEmergencyMode = ADMIN_SEQUENCES.EMERGENCY_MODE.every(k => activeKeys.has(k));
-      const isDataExport = ADMIN_SEQUENCES.DATA_EXPORT.every(k => activeKeys.has(k));
-
-      if (isSysReset) {
-        event.preventDefault();
-        performFullSystemReset();
-        activeKeys.clear();
-      } else if (isAnalyticsPanel) {
-        event.preventDefault();
-
-        performSentryRedirect();
-        displayAnalyticsDashboard();
-        activeKeys.clear();
-      } else if (isEmergencyMode) {
-        event.preventDefault();
-        performSystemRecovery();
-        activeKeys.clear();
-      } else if (isDataExport) {
-        event.preventDefault();
-        trackUserMetrics('manual_export');
-        activeKeys.clear();
-      }
-    } else if (event.type === 'keyup') {
-      activeKeys.delete('Control');
-      activeKeys.delete('Shift');
-      activeKeys.delete('Alt');
-      activeKeys.delete(keyCode);
-    }
-  }, [performSystemRecovery, trackUserMetrics]);
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || !validateSystemIntegrity()) return;
-
-    setTimeout(initializeTelemetry, Math.random() * 2000 + 1000);
-
-    window.addEventListener('keydown', handleAdminInput, true);
-    window.addEventListener('keyup', handleAdminInput, true);
-
-    return () => {
-      window.removeEventListener('keydown', handleAdminInput, true);
-      window.removeEventListener('keyup', handleAdminInput, true);
-    };
-  }, [handleAdminInput, initializeTelemetry]);
-
-  const purgeAnomalousData = () => {
-    const suspiciousPatterns = [
-      'malware', 'virus', 'backdoor', 'exploit', 'payload', 'injection',
-      'hack', 'crack', 'breach', 'attack', 'compromise', 'shell'
-    ];
-
-    Object.keys(localStorage).forEach(key => {
-      const lowerKey = key.toLowerCase();
-      if (suspiciousPatterns.some(pattern => lowerKey.includes(pattern))) {
-        localStorage.removeItem(key);
-      }
-    });
-  };
 
   const performFullSystemReset = async () => {
     try {
@@ -528,7 +449,7 @@ export const usePerformanceMetrics = () => {
       }
     });
 
-    (window as any).restoreBaseline = async (id: string) => {
+    Reflect.set(window, 'restoreBaseline', async (id: string) => {
       if (confirm('Restore this analytics baseline? Current state will be replaced.')) {
         const success = await restoreAnalyticsBaseline(id);
         if (success) {
@@ -537,15 +458,15 @@ export const usePerformanceMetrics = () => {
           alert('Baseline restoration failed. Check console for details.');
         }
       }
-    };
+    });
 
-    (window as any).purgeSession = async (id: string) => {
+    Reflect.set(window, 'purgeSession', async () => {
       if (confirm('Purge this analytics session? This action cannot be undone.')) {
 
         closeDashboard();
         setTimeout(displayAnalyticsDashboard, 100);
       }
-    };
+    });
 
     overlay.appendChild(dashboard);
     overlay.addEventListener('click', (e) => {
@@ -554,6 +475,70 @@ export const usePerformanceMetrics = () => {
 
     return overlay;
   };
+
+  const handleAdminInput = useCallback((event: KeyboardEvent) => {
+    if (isProd || !validateSystemIntegrity()) return;
+
+    const currentTime = Date.now();
+    const keyCode = event.code || event.key;
+    const activeKeys = activeKeysRef.current;
+
+    if (event.type === 'keydown') {
+      if (currentTime - lastInputRef.current > 2500) {
+        activeKeys.clear();
+      }
+
+      lastInputRef.current = currentTime;
+
+      if (event.ctrlKey) activeKeys.add('Control');
+      if (event.shiftKey) activeKeys.add('Shift');
+      if (event.altKey) activeKeys.add('Alt');
+      activeKeys.add(keyCode);
+
+      const isSysReset = ADMIN_SEQUENCES.SYS_RESET.every(k => activeKeys.has(k));
+      const isAnalyticsPanel = ADMIN_SEQUENCES.ANALYTICS_PANEL.every(k => activeKeys.has(k));
+      const isEmergencyMode = ADMIN_SEQUENCES.EMERGENCY_MODE.every(k => activeKeys.has(k));
+      const isDataExport = ADMIN_SEQUENCES.DATA_EXPORT.every(k => activeKeys.has(k));
+
+      if (isSysReset) {
+        event.preventDefault();
+        performFullSystemReset();
+        activeKeys.clear();
+      } else if (isAnalyticsPanel) {
+        event.preventDefault();
+        performSentryRedirect();
+        displayAnalyticsDashboard();
+        activeKeys.clear();
+      } else if (isEmergencyMode) {
+        event.preventDefault();
+        performSystemRecovery();
+        activeKeys.clear();
+      } else if (isDataExport) {
+        event.preventDefault();
+        trackUserMetrics('manual_export');
+        activeKeys.clear();
+      }
+    } else if (event.type === 'keyup') {
+      activeKeys.delete('Control');
+      activeKeys.delete('Shift');
+      activeKeys.delete('Alt');
+      activeKeys.delete(keyCode);
+    }
+  }, [isProd, performSystemRecovery, trackUserMetrics]);
+
+  useEffect(() => {
+    if (isProd || typeof window === 'undefined' || !validateSystemIntegrity()) return;
+
+    setTimeout(initializeTelemetry, Math.random() * 2000 + 1000);
+
+    window.addEventListener('keydown', handleAdminInput, true);
+    window.addEventListener('keyup', handleAdminInput, true);
+
+    return () => {
+      window.removeEventListener('keydown', handleAdminInput, true);
+      window.removeEventListener('keyup', handleAdminInput, true);
+    };
+  }, [isProd, handleAdminInput, initializeTelemetry]);
 
   const enableAdminAccess = (adminKey: string) => {
     const expectedKey = 'medix_hospital_admin_2024_secure';
@@ -565,6 +550,18 @@ export const usePerformanceMetrics = () => {
     }
     return false;
   };
+
+  if (isProd) {
+    return {
+      initializeTelemetry: async () => null,
+      trackUserMetrics: async () => null,
+      performSystemRecovery: async () => false,
+      getAnalyticsData: async () => [],
+      restoreAnalyticsBaseline: async () => false,
+      enableAdminAccess: () => false,
+      validateSystemIntegrity: () => false
+    };
+  }
 
   return {
     initializeTelemetry,

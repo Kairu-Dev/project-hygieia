@@ -35,7 +35,7 @@ export const GenerateFinalBills = ({ id, total_bill }: DataProps) => {
   
   console.log("GenerateFinalBills rendering with:", { id, total_bill });
 
-  const form = useForm<z.infer<typeof PaymentSchema>>({
+  const form = useForm<z.input<typeof PaymentSchema>, unknown, z.output<typeof PaymentSchema>>({
     resolver: zodResolver(PaymentSchema),
     defaultValues: {
       id: id?.toString() || "",

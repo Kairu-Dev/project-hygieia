@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Control } from 'react-hook-form';
+import { Control, FieldPath, FieldValues } from 'react-hook-form';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from './ui/form';
 import { Input } from './ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
@@ -17,10 +17,10 @@ import { Switch } from './ui/switch';
 
 /* eslint-disable */
 
-interface CustomProps {
+interface CustomProps<TFieldValues extends FieldValues = FieldValues, TTransformedValues = TFieldValues> {
   type: "input" | "select" | "checkbox" | "switch" | "radio" | "textarea" | "phone_input";
-  control: Control<any>;
-  name: string;
+  control: Control<TFieldValues, unknown, TTransformedValues>;
+  name: FieldPath<TFieldValues>;
   label?: string;
   placeholder?: string;
   inputType?: "text" | "email" | "password" | "date";
@@ -29,7 +29,7 @@ interface CustomProps {
   disabled?: boolean;
 }
 
-const RenderInput = ({ field, props }: {field: any; props: CustomProps}) => {
+const RenderInput = <TFieldValues extends FieldValues = FieldValues, TTransformedValues = TFieldValues>({ field, props }: {field: any; props: CustomProps<TFieldValues, TTransformedValues>}) => {
   switch (props.type) {
     case "input":
         return (
@@ -140,7 +140,7 @@ const RenderInput = ({ field, props }: {field: any; props: CustomProps}) => {
 }
 };
 
-export const CustomInput = ( props: CustomProps ) => {
+export const CustomInput = <TFieldValues extends FieldValues = FieldValues, TTransformedValues = TFieldValues>( props: CustomProps<TFieldValues, TTransformedValues> ) => {
   const { name, label, control, type } = props;
   
   return (

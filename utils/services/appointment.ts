@@ -1,5 +1,5 @@
 import db from "@/lib/db";
-import { Prisma } from "@prisma/client";
+import { AppointmentStatus, PriorityLevel, Prisma } from "@prisma/client";
 
 export async function getAppointmentById(id: number) {
   try {
@@ -142,14 +142,14 @@ const buildQuery = (id?: string, search?: string, filters?: AllAppointmentsProps
     // Status filter
     if (filters.status) {
       conditions.push({
-        status: filters.status as any, // Cast to your status enum type
+        status: filters.status as AppointmentStatus,
       });
     }
 
     // Priority filter
     if (filters.priority) {
       conditions.push({
-        priority_level: filters.priority as any, // Cast to PriorityLevel enum
+        priority_level: filters.priority as PriorityLevel,
       });
     }
 

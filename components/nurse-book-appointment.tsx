@@ -297,7 +297,7 @@ export const NurseBookAppointment = ({
 
   const patientName = `${patient?.first_name} ${patient?.last_name}`;
 
-  const form = useForm<z.infer<typeof EnhancedAppointmentSchema>>({
+  const form = useForm<z.input<typeof EnhancedAppointmentSchema>, unknown, z.output<typeof EnhancedAppointmentSchema>>({
     resolver: zodResolver(EnhancedAppointmentSchema),
     defaultValues: {
       doctor_id: "",
