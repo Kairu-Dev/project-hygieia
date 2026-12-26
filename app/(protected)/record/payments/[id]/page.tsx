@@ -1,12 +1,14 @@
 /* eslint-disable */
 import ClientPaymentButton from '@/components/billing-actions';
 import { ProfileImage } from '@/components/profile-image';
+import { getRole } from '@/utils/roles';
 import { getPaymentByAppointmentId, getPaymentById } from '@/utils/services/payment-fetch';
+import { auth } from '@clerk/nextjs/server';
 import { Patient, Payment, PaymentMethod, PaymentStatus } from '@prisma/client';
 import { format } from 'date-fns';
 import { ArrowLeft, CreditCard, DollarSign, PercentIcon, Receipt, User } from 'lucide-react';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import React from 'react';
 
 interface PaymentDetailsProps {
@@ -71,10 +73,15 @@ export default async function PaymentDetailsPage({ params, searchParams }: Payme
   const resolvedSearchParams = await Promise.resolve(searchParams);
   const category = resolvedSearchParams?.cat || 'billing';
 
-  if (!id) {
+  if (!id || !/^\d+$/.test(id) || Number(id) <= 0) {
     notFound();
   }
-  
+
+  const [{ userId }, role] = await Promise.all([auth(), getRole()]);
+  if (!userId) {
+    redirect('/sign-in');
+  }
+
   let response = await getPaymentById(id);
 
   if (!response.success || !response.data) {
@@ -86,6 +93,9 @@ export default async function PaymentDetailsPage({ params, searchParams }: Payme
   }
 
   const payment = response.data as ExtendedPayment;
+  if (role === 'patient' && payment.patient_id !== userId) {
+    redirect('/patient');
+  }
   const payable = payment.total_amount - payment.discount;
   const balance = payable - payment.amount_paid;
   const patient = payment.patient;

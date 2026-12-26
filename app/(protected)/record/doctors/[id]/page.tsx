@@ -6,6 +6,7 @@ import { getDoctorById } from '@/utils/services/doctor'
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
 import { format } from 'date-fns';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import React from 'react'
 
 import { BsCalendarDateFill, BsPersonWorkspace } from "react-icons/bs";
@@ -18,7 +19,7 @@ const DoctorProfile = async(props: {params: Promise <{id: string}>}) => {
     const {data, totalAppointment } = await getDoctorById(params?.id);
     /* eslint-disable */
 
-    if (!data) return null;
+    if (!data) notFound();
 
   return (
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">

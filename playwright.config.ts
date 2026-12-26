@@ -70,10 +70,37 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
     {
+      name: "dynamic-pages",
+      testMatch: /pages\/.*\.spec\.ts/,
+      dependencies: ["setup"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
       name: "cross-role-flows",
       testMatch: /flows\/.*\.spec\.ts/,
       dependencies: ["setup"],
       use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "firefox-smoke",
+      testMatch: /cross-browser\/.*\.spec\.ts/,
+      dependencies: ["setup"],
+      use: { ...devices["Desktop Firefox"] },
+    },
+    {
+      name: "webkit-desktop-smoke",
+      testMatch: /cross-browser\/.*\.spec\.ts/,
+      dependencies: ["setup"],
+      use: { ...devices["Desktop Safari"] },
+    },
+    {
+      name: "webkit-mobile-smoke",
+      testMatch: /cross-browser\/.*\.spec\.ts/,
+      dependencies: ["setup"],
+      use: {
+        ...devices["iPhone 14"],
+        viewport: { width: 390, height: 844 },
+      },
     },
   ],
 });

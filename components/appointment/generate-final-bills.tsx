@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
@@ -30,20 +30,25 @@ interface DataProps {
 
 export const GenerateFinalBills = ({ id, total_bill }: DataProps) => {
   const [isLoading, setIsLoading] = useState(false);
+  const submittingRef = useRef(false);
   const [open, setOpen] = useState(false);
   const router = useRouter();
+
+  const todayIso = () => new Date().toISOString().split("T")[0];
 
   const form = useForm<z.input<typeof PaymentSchema>, unknown, z.output<typeof PaymentSchema>>({
     resolver: zodResolver(PaymentSchema),
     defaultValues: {
       id: id?.toString() || "",
-      bill_date: new Date(),
+      bill_date: todayIso(),
       discount: "0",
       total_amount: total_bill?.toString() || "0",
     },
   });
 
   const handleOnSubmit = useCallback(async (values: z.infer<typeof PaymentSchema>) => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     try {
       setIsLoading(true);
       const resp = await generateBill(values);
@@ -59,6 +64,7 @@ export const GenerateFinalBills = ({ id, total_bill }: DataProps) => {
     } catch {
       toast.error("Something went wrong. Please try again.");
     } finally {
+      submittingRef.current = false;
       setIsLoading(false);
     }
   }, [form, router]);
@@ -67,7 +73,7 @@ export const GenerateFinalBills = ({ id, total_bill }: DataProps) => {
     if (newOpen) {
       form.reset({
         id: id?.toString() || "",
-        bill_date: new Date(),
+        bill_date: todayIso(),
         discount: "0",
         total_amount: total_bill?.toString() || "0",
       });

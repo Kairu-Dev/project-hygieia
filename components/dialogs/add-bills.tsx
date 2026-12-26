@@ -38,12 +38,14 @@ export const AddBills = ({ id, appId, servicesData }: DataProps) => {
     [servicesData]
   );
 
+  const todayIso = () => new Date().toISOString().split("T")[0];
+
   const form = useForm<z.infer<typeof PatientBillSchema>>({
     resolver: zodResolver(PatientBillSchema),
     defaultValues: {
-      bill_id: String(id),
+      bill_id: id !== undefined ? String(id) : "",
       service_id: undefined,
-      service_date: new Date().toDateString(),
+      service_date: todayIso(),
       appointment_id: String(appId),
       quantity: undefined,
       unit_cost: undefined,
@@ -52,6 +54,21 @@ export const AddBills = ({ id, appId, servicesData }: DataProps) => {
   });
 
   const [open, setOpen] = useState(false);
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (nextOpen) {
+      form.reset({
+        bill_id: id !== undefined ? String(id) : "",
+        service_id: undefined,
+        service_date: todayIso(),
+        appointment_id: String(appId),
+        quantity: undefined,
+        unit_cost: undefined,
+        total_cost: undefined,
+      });
+    }
+    setOpen(nextOpen);
+  };
 
   const handleOnSubmit = async (values: z.infer<typeof PatientBillSchema>) => {
     try {
@@ -93,7 +110,7 @@ export const AddBills = ({ id, appId, servicesData }: DataProps) => {
   }, [selectedService, quantity, form, servicesData]);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button size="sm">
           <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />

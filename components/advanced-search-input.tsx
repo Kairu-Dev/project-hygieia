@@ -1181,7 +1181,7 @@ const CalendarComponent = () => {
           <input
             ref={inputRef}
             aria-label="Advanced appointment search"
-            className="min-w-0 flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground outline-none sm:w-64 lg:w-72"
+            className="min-w-0 flex-1 bg-transparent text-base text-foreground placeholder:text-muted-foreground outline-none sm:w-64 md:text-sm lg:w-72"
             placeholder="Search... Try 'doctor: M' or 'status:PENDING'"
             value={searchValue}
             onChange={handleInputChange}

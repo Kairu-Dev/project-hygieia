@@ -25,9 +25,11 @@ const AppointmentQuickLinks = async ({
         <CardTitle className="text-base font-semibold">Quick Links</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-wrap gap-2">
-        <Link href="?category=overview" className={linkClass}>
-          Clinical Overview
-        </Link>
+        {(isAdmin || isDoctor || isNurse || isPatient) && (
+          <Link href="?category=overview" className={linkClass}>
+            Clinical Overview
+          </Link>
+        )}
         <Link href="?category=charts" className={linkClass}>
           Charts
         </Link>

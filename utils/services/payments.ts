@@ -1,4 +1,5 @@
 import db from "@/lib/db";
+import { logServerError } from "@/lib/logger";
 import { Prisma } from "@prisma/client";
 import { DATA_LIMIT } from "../setting";
 
@@ -17,21 +18,28 @@ export async function getPaymentRecords({
 
     const SKIP = (PAGE_NUMBER - 1) * LIMIT;
 
-    const where: Prisma.PaymentWhereInput = {
-      OR: [
-        {
-          patient: {
-            first_name: { contains: search, mode: "insensitive" },
-          },
-        },
-        {
-          patient: {
-            last_name: { contains: search, mode: "insensitive" },
-          },
-        },
-        { patient_id: { contains: search, mode: "insensitive" } },
-      ],
-    };
+    const trimmedSearch = search?.trim();
+    const tokens = trimmedSearch ? trimmedSearch.split(/\s+/).filter(Boolean) : [];
+    const where: Prisma.PaymentWhereInput =
+      tokens.length > 0
+        ? {
+            AND: tokens.map((token) => ({
+              OR: [
+                {
+                  patient: {
+                    first_name: { contains: token, mode: "insensitive" },
+                  },
+                },
+                {
+                  patient: {
+                    last_name: { contains: token, mode: "insensitive" },
+                  },
+                },
+                { patient_id: { contains: token, mode: "insensitive" } },
+              ],
+            })),
+          }
+        : {};
 
     const [data, totalRecords] = await Promise.all([
       db.payment.findMany({
@@ -71,7 +79,7 @@ export async function getPaymentRecords({
       status: 200,
     };
   } catch (error) {
-    console.log(error);
+    logServerError("services.payments.getPaymentRecords", error);
     return { success: false, message: "Internal Server Error", status: 500 };
   }
 }
@@ -95,34 +103,41 @@ export const getPatientPaymentRecords = async ({
     const currentPage = parseInt(page) || 1;
     const skip = (currentPage - 1) * DATA_LIMIT;
 
-    // Build the where clause for patient-specific filtering
-    const whereClause = {
-      patient_id: patientId, // Filter by the specific patient ID
-      AND: search
-        ? {
-            OR: [
-              {
-                patient: {
-                  first_name: {
-                    contains: search,
-                    mode: 'insensitive' as const,
+    const trimmedSearch = search?.trim();
+    const tokens = trimmedSearch ? trimmedSearch.split(/\s+/).filter(Boolean) : [];
+    const validStatuses = new Set(["PAID", "UNPAID", "PART"]);
+    const whereClause: Prisma.PaymentWhereInput = {
+      patient_id: patientId,
+      AND:
+        tokens.length > 0
+          ? tokens.map((token) => {
+              const upper = token.toUpperCase();
+              const orClauses: Prisma.PaymentWhereInput[] = [
+                {
+                  patient: {
+                    first_name: {
+                      contains: token,
+                      mode: 'insensitive' as const,
+                    },
                   },
                 },
-              },
-              {
-                patient: {
-                  last_name: {
-                    contains: search,
-                    mode: 'insensitive' as const,
+                {
+                  patient: {
+                    last_name: {
+                      contains: token,
+                      mode: 'insensitive' as const,
+                    },
                   },
                 },
-              },
-              {
-                status: search as Prisma.EnumPaymentStatusFilter,
-              },
-            ],
-          }
-        : undefined,
+              ];
+              if (validStatuses.has(upper)) {
+                orClauses.push({
+                  status: upper as "PAID" | "UNPAID" | "PART",
+                });
+              }
+              return { OR: orClauses };
+            })
+          : undefined,
     };
 
     // Get total count for pagination
@@ -153,7 +168,7 @@ export const getPatientPaymentRecords = async ({
       currentPage,
     };
   } catch (error) {
-    console.error('Error fetching patient payment records:', error);
+    logServerError("services.payments.getPatientPaymentRecords", error);
     return {
       data: [],
       totalPages: 0,

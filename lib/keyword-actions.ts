@@ -2,29 +2,29 @@
 
 import { PriorityLevel } from "@prisma/client";
 import { revalidatePath } from "next/cache";
+import {
+  isAuthorizationError,
+  requireAuth,
+  requireRole,
+} from "./auth-guard";
 import db from "./db";
+import { logServerError } from "./logger";
 import { DEFAULT_SETTINGS, AdvancedSettings } from "@/components/AdvancedSettings";
 
-// Fetch all keyword groups with their keywords
 export const getKeywordGroups = async () => {
-  try {
-    const groups = await db.keywordGroup.findMany({
-      include: {
-        keywords: {
-          where: { isActive: true },
-          orderBy: { text: "asc" },
-        },
-      },
-      orderBy: { name: "asc" },
-    });
+  await requireAuth();
 
-    return groups;
-  } catch (error) {
-    throw error;
-  }
+  return db.keywordGroup.findMany({
+    include: {
+      keywords: {
+        where: { isActive: true },
+        orderBy: { text: "asc" },
+      },
+    },
+    orderBy: { name: "asc" },
+  });
 };
 
-// Create a new keyword group
 export const createKeywordGroup = async (data: {
   name: string;
   department: string;
@@ -33,6 +33,8 @@ export const createKeywordGroup = async (data: {
   description?: string;
 }) => {
   try {
+    await requireRole(["admin", "doctor"]);
+
     const group = await db.keywordGroup.create({
       data: {
         name: data.name,
@@ -42,172 +44,208 @@ export const createKeywordGroup = async (data: {
         description: data.description,
       },
       include: {
-        keywords: true
-      }
+        keywords: true,
+      },
     });
-    
-    revalidatePath('/system-settings');
+
+    revalidatePath("/system-settings");
     return { success: true, data: group };
   } catch (error) {
-    console.error("Error creating keyword group:", error);
+    if (isAuthorizationError(error)) {
+      return { success: false, error: error.message };
+    }
+    logServerError("actions.keywords.createKeywordGroup", error);
     return { success: false, error: "Failed to create keyword group" };
   }
 };
 
-// Update keyword group
-export const updateKeywordGroup = async (id: string, data: {
-  name?: string;
-  department?: string;
-  priority?: PriorityLevel;
-  baseScore?: number;
-  description?: string;
-  isActive?: boolean;
-}) => {
+export const updateKeywordGroup = async (
+  id: string,
+  data: {
+    name?: string;
+    department?: string;
+    priority?: PriorityLevel;
+    baseScore?: number;
+    description?: string;
+    isActive?: boolean;
+  }
+) => {
   try {
+    await requireRole(["admin", "doctor"]);
+
     const group = await db.keywordGroup.update({
       where: { id },
       data,
       include: {
-        keywords: true
-      }
+        keywords: true,
+      },
     });
-    
-    revalidatePath('/system-settings');
+
+    revalidatePath("/system-settings");
     return { success: true, data: group };
   } catch (error) {
-    console.error("Error updating keyword group:", error);
+    if (isAuthorizationError(error)) {
+      return { success: false, error: error.message };
+    }
+    logServerError("actions.keywords.updateKeywordGroup", error);
     return { success: false, error: "Failed to update keyword group" };
   }
 };
 
-// Delete keyword group
 export const deleteKeywordGroup = async (id: string) => {
   try {
+    await requireRole(["admin", "doctor"]);
+
     await db.keywordGroup.delete({
-      where: { id }
+      where: { id },
     });
-    
-    revalidatePath('/system-settings');
+
+    revalidatePath("/system-settings");
     return { success: true };
   } catch (error) {
-    console.error("Error deleting keyword group:", error);
+    if (isAuthorizationError(error)) {
+      return { success: false, error: error.message };
+    }
+    logServerError("actions.keywords.deleteKeywordGroup", error);
     return { success: false, error: "Failed to delete keyword group" };
   }
 };
 
-// Add keyword to group
-export const addKeyword = async (groupId: string, data: {
-  text: string;
-  weight?: number;
-  isPartialMatch?: boolean;
-  color?: string; // Add color parameter
-}) => {
+export const addKeyword = async (
+  groupId: string,
+  data: {
+    text: string;
+    weight?: number;
+    isPartialMatch?: boolean;
+    color?: string;
+  }
+) => {
   try {
+    await requireRole(["admin", "doctor"]);
+
     const keyword = await db.keyword.create({
       data: {
         text: data.text.toLowerCase().trim(),
         weight: data.weight || 1.0,
         isPartialMatch: data.isPartialMatch || false,
-        color: data.color, // Include color in database insert
+        color: data.color,
         groupId,
-      }
+      },
     });
-    
-    revalidatePath('/system-settings');
+
+    revalidatePath("/system-settings");
     return { success: true, data: keyword };
   } catch (error) {
-    console.error("Error adding keyword:", error);
+    if (isAuthorizationError(error)) {
+      return { success: false, error: error.message };
+    }
+    logServerError("actions.keywords.addKeyword", error);
     return { success: false, error: "Failed to add keyword" };
   }
 };
 
-// Update keyword
-export const updateKeyword = async (id: string, data: {
-  text?: string;
-  weight?: number;
-  isPartialMatch?: boolean;
-  isActive?: boolean;
-  color?: string;
-}) => {
+export const updateKeyword = async (
+  id: string,
+  data: {
+    text?: string;
+    weight?: number;
+    isPartialMatch?: boolean;
+    isActive?: boolean;
+    color?: string;
+  }
+) => {
   try {
+    await requireRole(["admin", "doctor"]);
+
     const keyword = await db.keyword.update({
       where: { id },
       data: {
         ...data,
         text: data.text ? data.text.toLowerCase().trim() : undefined,
-      }
+      },
     });
-    
-    revalidatePath('/system-settings');
+
+    revalidatePath("/system-settings");
     return { success: true, data: keyword };
   } catch (error) {
-    console.error("Error updating keyword:", error);
+    if (isAuthorizationError(error)) {
+      return { success: false, error: error.message };
+    }
+    logServerError("actions.keywords.updateKeyword", error);
     return { success: false, error: "Failed to update keyword" };
   }
 };
 
-// Delete keyword
 export const deleteKeyword = async (id: string) => {
   try {
+    await requireRole(["admin", "doctor"]);
+
     await db.keyword.delete({
-      where: { id }
+      where: { id },
     });
-    
-    revalidatePath('/system-settings');
+
+    revalidatePath("/system-settings");
     return { success: true };
   } catch (error) {
-    console.error("Error deleting keyword:", error);
+    if (isAuthorizationError(error)) {
+      return { success: false, error: error.message };
+    }
+    logServerError("actions.keywords.deleteKeyword", error);
     return { success: false, error: "Failed to delete keyword" };
   }
 };
 
-// Bulk add keywords to group
 export const bulkAddKeywords = async (groupId: string, keywords: string[]) => {
   try {
+    await requireRole(["admin", "doctor"]);
+
     const keywordData = keywords
-      .filter(k => k.trim().length > 0)
-      .map(text => ({
+      .filter((k) => k.trim().length > 0)
+      .map((text) => ({
         text: text.toLowerCase().trim(),
         weight: 1.0,
         isPartialMatch: false,
         groupId,
       }));
-    
+
     await db.keyword.createMany({
       data: keywordData,
-      skipDuplicates: true
+      skipDuplicates: true,
     });
-    
-    revalidatePath('/system-settings');
+
+    revalidatePath("/system-settings");
     return { success: true };
   } catch (error) {
-    console.error("Error bulk adding keywords:", error);
+    if (isAuthorizationError(error)) {
+      return { success: false, error: error.message };
+    }
+    logServerError("actions.keywords.bulkAddKeywords", error);
     return { success: false, error: "Failed to add keywords" };
   }
 };
 
-//ADVANCED SETTINGS
 export async function getAdvancedSettings(): Promise<AdvancedSettings> {
+  await requireAuth();
+
   try {
     const settings = await db.advancedSettings.findUnique({
-      where: { id: 'global' }
+      where: { id: "global" },
     });
 
     if (!settings) {
-      // Create default settings if they don't exist
       const created = await db.advancedSettings.create({
         data: {
-          id: 'global',
-          ...DEFAULT_SETTINGS
-        }
+          id: "global",
+          ...DEFAULT_SETTINGS,
+        },
       });
-      
+
       return {
         sensitivityLevel: created.sensitivityLevel,
         showPartialMatches: created.showPartialMatches,
         enableSymptomCombinations: created.enableSymptomCombinations,
         urgentThreshold: created.urgentThreshold,
-        emergencyThreshold: created.emergencyThreshold
+        emergencyThreshold: created.emergencyThreshold,
       };
     }
 
@@ -216,10 +254,10 @@ export async function getAdvancedSettings(): Promise<AdvancedSettings> {
       showPartialMatches: settings.showPartialMatches,
       enableSymptomCombinations: settings.enableSymptomCombinations,
       urgentThreshold: settings.urgentThreshold,
-      emergencyThreshold: settings.emergencyThreshold
+      emergencyThreshold: settings.emergencyThreshold,
     };
   } catch (error) {
-    console.error('Error fetching advanced settings:', error);
+    logServerError("actions.keywords.getAdvancedSettings", error);
     return DEFAULT_SETTINGS;
   }
 }
@@ -228,58 +266,71 @@ export async function updateAdvancedSettings(
   settings: AdvancedSettings
 ): Promise<{ success: boolean; error?: string }> {
   try {
+    await requireRole(["admin", "doctor"]);
+
     await db.advancedSettings.upsert({
-      where: { id: 'global' },
+      where: { id: "global" },
       update: {
         sensitivityLevel: settings.sensitivityLevel,
         showPartialMatches: settings.showPartialMatches,
         enableSymptomCombinations: settings.enableSymptomCombinations,
         urgentThreshold: settings.urgentThreshold,
         emergencyThreshold: settings.emergencyThreshold,
-        updatedAt: new Date()
+        updatedAt: new Date(),
       },
       create: {
-        id: 'global',
+        id: "global",
         sensitivityLevel: settings.sensitivityLevel,
         showPartialMatches: settings.showPartialMatches,
         enableSymptomCombinations: settings.enableSymptomCombinations,
         urgentThreshold: settings.urgentThreshold,
-        emergencyThreshold: settings.emergencyThreshold
-      }
+        emergencyThreshold: settings.emergencyThreshold,
+      },
     });
 
-    revalidatePath('/keyword-management'); // Adjust path as needed
+    revalidatePath("/system-settings");
     return { success: true };
   } catch (error) {
-    console.error('Error updating advanced settings:', error);
-    return { 
-      success: false, 
-      error: error instanceof Error ? error.message : 'Unknown error' 
+    if (isAuthorizationError(error)) {
+      return { success: false, error: error.message };
+    }
+    logServerError("actions.keywords.updateAdvancedSettings", error);
+    return {
+      success: false,
+      error: "Failed to update analysis settings",
     };
   }
 }
 
-export async function resetAdvancedSettings(): Promise<{ success: boolean; error?: string }> {
+export async function resetAdvancedSettings(): Promise<{
+  success: boolean;
+  error?: string;
+}> {
   try {
+    await requireRole(["admin", "doctor"]);
+
     await db.advancedSettings.upsert({
-      where: { id: 'global' },
+      where: { id: "global" },
       update: {
         ...DEFAULT_SETTINGS,
-        updatedAt: new Date()
+        updatedAt: new Date(),
       },
       create: {
-        id: 'global',
-        ...DEFAULT_SETTINGS
-      }
+        id: "global",
+        ...DEFAULT_SETTINGS,
+      },
     });
 
-    revalidatePath('/keyword-management'); // Adjust path as needed
+    revalidatePath("/system-settings");
     return { success: true };
   } catch (error) {
-    console.error('Error resetting advanced settings:', error);
-    return { 
-      success: false, 
-      error: error instanceof Error ? error.message : 'Unknown error' 
+    if (isAuthorizationError(error)) {
+      return { success: false, error: error.message };
+    }
+    logServerError("actions.keywords.resetAdvancedSettings", error);
+    return {
+      success: false,
+      error: "Failed to reset analysis settings",
     };
   }
 }

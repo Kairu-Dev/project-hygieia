@@ -1,4 +1,5 @@
 import db from "@/lib/db";
+import { logServerError } from "@/lib/logger";
 import { daysOfWeek } from "..";
 import { auth } from "@clerk/nextjs/server";
 import { processAppointments } from "./patientFetchInfo";
@@ -46,7 +47,7 @@ export async function getAllStaff({
       status: 200,
     };
   } catch (error) {
-    console.log(error);
+    logServerError("services.staff.getAllStaff", error);
     return { success: false, message: "Internal Server Error", status: 500 };
   }
 }
@@ -122,8 +123,7 @@ export async function getStaffDashboardStatistics() {
       status: 200,
     };
   } catch (error) {
-    console.log(error);
-
+    logServerError("services.staff.getStaffDashboardStatistics", error);
     return { error: true, message: "Something went wrong" };
   }
 }

@@ -31,7 +31,7 @@ const SearchInput = () => {
       <div className="flex items-center gap-2 rounded-md border border-input bg-background px-3 py-1.5 transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30">
         <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <input
-          className="w-full min-w-0 bg-transparent text-sm text-foreground placeholder:text-muted-foreground outline-none sm:w-48 lg:w-56"
+          className="w-full min-w-0 bg-transparent text-base text-foreground placeholder:text-muted-foreground outline-none sm:w-48 md:text-sm lg:w-56"
           placeholder="Search..."
           aria-label="Search records"
           value={searchValue}

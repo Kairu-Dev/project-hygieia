@@ -1,4 +1,5 @@
 import db from "@/lib/db";
+import { logServerError } from "@/lib/logger";
 import { AppointmentStatus, PriorityLevel, Prisma } from "@prisma/client";
 
 export async function getAppointmentById(id: number) {
@@ -79,7 +80,7 @@ export async function getAppointmentById(id: number) {
 
     return { success: true, data, status: 200 };
   } catch (error) {
-    console.log(error);
+    logServerError("services.appointment.getAppointmentById", error);
     return { success: false, message: "Internal Server Error", status: 500 };
   }
 }
@@ -107,26 +108,29 @@ interface AllAppointmentsProps {
 const buildQuery = (id?: string, search?: string, filters?: AllAppointmentsProps['filters']) => {
   const conditions: Prisma.AppointmentWhereInput[] = [];
 
-  // Base search conditions (general search across patient/doctor names)
-  if (search) {
+  const trimmedSearch = search?.trim();
+  const tokens = trimmedSearch ? trimmedSearch.split(/\s+/).filter(Boolean) : [];
+  if (tokens.length > 0) {
     conditions.push({
-      OR: [
-        {
-          patient: {
-            first_name: { contains: search, mode: "insensitive" },
+      AND: tokens.map((token) => ({
+        OR: [
+          {
+            patient: {
+              first_name: { contains: token, mode: "insensitive" },
+            },
           },
-        },
-        {
-          patient: {
-            last_name: { contains: search, mode: "insensitive" },
+          {
+            patient: {
+              last_name: { contains: token, mode: "insensitive" },
+            },
           },
-        },
-        {
-          doctor: {
-            name: { contains: search, mode: "insensitive" },
+          {
+            doctor: {
+              name: { contains: token, mode: "insensitive" },
+            },
           },
-        },
-      ],
+        ],
+      })),
     });
   }
 
@@ -285,10 +289,7 @@ export async function getPatientAppointments({
     const LIMIT = Number(limit) || 10;
     const SKIP = (PAGE_NUMBER - 1) * LIMIT;
 
-    // Build the where clause with all filters
     const whereClause = buildQuery(id, search, filters);
-
-    console.log('Database Query Where Clause:', JSON.stringify(whereClause, null, 2));
 
     const [data, totalRecord] = await Promise.all([
       db.appointment.findMany({
@@ -389,7 +390,7 @@ export async function getPatientAppointments({
       status: 200,
     };
   } catch (error) {
-    console.error('Error in getPatientAppointments:', error);
+    logServerError("services.appointment.getPatientAppointments", error);
     return { success: false, message: "Internal Server Error", status: 500 };
   }
 }
@@ -432,7 +433,7 @@ export async function getAppointmentWithMedicalRecordsById(id: number) {
 
     return { success: true, data, status: 200 };
   } catch (error) {
-    console.log(error);
+    logServerError("services.appointment.getAppointmentWithMedicalRecordsById", error);
     return { success: false, message: "Internal Server Error", status: 500 };
   }
 }

@@ -5,6 +5,7 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
+  DialogDescription,
   DialogTitle,
   DialogTrigger,
 } from "./ui/dialog";
@@ -33,6 +34,7 @@ export const ActionDialog = ({
 }: ActionDialogProps) => {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [open, setOpen] = useState(false);
 
   if (type === "delete") {
     const handleDelete = async () => {
@@ -43,6 +45,7 @@ export const ActionDialog = ({
 
         if (res.success) {
           toast.success("Record deleted successfully");
+          setOpen(false);
           router.refresh();
         } else {
           toast.error("Failed to delete record");
@@ -55,11 +58,12 @@ export const ActionDialog = ({
     };
 
     return (
-      <Dialog>
+      <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>
           <Button
             variant="outline"
             size="sm"
+            aria-label="Delete record"
             className="h-8 gap-1.5 border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -78,9 +82,9 @@ export const ActionDialog = ({
               </span>
             </DialogTitle>
 
-            <p className="mt-2 max-w-xs text-sm text-muted-foreground">
+            <DialogDescription className="mt-2 max-w-xs text-sm text-muted-foreground">
               Are you sure you want to delete the selected record?
-            </p>
+            </DialogDescription>
 
             <div className="mt-6 flex items-center justify-center gap-3">
               <DialogClose asChild>

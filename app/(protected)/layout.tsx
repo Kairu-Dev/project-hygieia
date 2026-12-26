@@ -20,7 +20,7 @@ const ProtectedLayout = async ({
   return (
     <AppShell role={role}>
       {children}
-      <SpeedInsights />
+      {process.env.VERCEL === "1" && <SpeedInsights />}
     </AppShell>
   );
 };

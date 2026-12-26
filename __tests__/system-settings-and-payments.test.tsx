@@ -139,14 +139,25 @@ describe("System settings role-gating and payment outcomes", () => {
     expect(screen.getByRole("button", { name: "Add Diagnosis" })).toBeInTheDocument();
   });
 
-  it("hides bill delete button from non-admin users in BillsContainer", async () => {
+  it("allows Cashier to add and generate bills while restricting bill deletion to Admin", async () => {
     mockCheckRole.mockImplementation(async (role: string) => role === "DOCTOR");
-    const { unmount } = render(await BillsContainer({ id: "1" }));
+    const doctorView = render(await BillsContainer({ id: "1" }));
+    expect(screen.queryByRole("button", { name: "Add Bills" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Generate Bill" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
-    unmount();
+    doctorView.unmount();
+
+    mockCheckRole.mockImplementation(async (role: string) => role === "CASHIER");
+    const cashierView = render(await BillsContainer({ id: "1" }));
+    expect(screen.getByRole("button", { name: "Add Bills" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Generate Bill" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
+    cashierView.unmount();
 
     mockCheckRole.mockImplementation(async (role: string) => role === "ADMIN");
     render(await BillsContainer({ id: "1" }));
+    expect(screen.getByRole("button", { name: "Add Bills" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Generate Bill" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Delete" })).toHaveAttribute(
       "data-delete-type",
       "bill"

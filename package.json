@@ -12,9 +12,10 @@
     "verify:quiet": "npm run verify:fast && vitest run --reporter=dot && next build",
     "audit:deadcode": "knip",
     "e2e:seed": "tsx scripts/seed-e2e-personas.ts",
-    "test:e2e": "playwright test",
-    "test:e2e:headed": "playwright test --headed",
-    "test:e2e:rbac": "playwright test --project=setup --project=unauthenticated --project=rbac-matrix"
+    "test:e2e": "playwright test --project=setup --project=unauthenticated --project=rbac-matrix --project=role-dashboards --project=dynamic-pages --project=cross-role-flows",
+    "test:e2e:headed": "playwright test --headed --project=setup --project=unauthenticated --project=rbac-matrix --project=role-dashboards --project=dynamic-pages --project=cross-role-flows",
+    "test:e2e:rbac": "playwright test --project=setup --project=unauthenticated --project=rbac-matrix",
+    "test:e2e:cross-browser": "playwright test --project=setup --project=firefox-smoke --project=webkit-desktop-smoke --project=webkit-mobile-smoke"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.15.3",

@@ -1,4 +1,5 @@
 import db from '@/lib/db';
+import { logServerError } from '@/lib/logger';
 
 /**
  * Gets a single payment record by ID
@@ -46,7 +47,7 @@ export async function getPaymentById(id: string) {
       status: 200 
     };
   } catch (error) {
-    console.error("Error fetching payment details:", error);
+    logServerError("services.paymentFetch.getPaymentById", error);
     return { 
       success: false, 
       message: "Internal Server Error", 
@@ -101,7 +102,7 @@ export async function getPaymentByAppointmentId(appointmentId: string) {
       status: 200 
     };
   } catch (error) {
-    console.error("Error fetching payment by appointment ID:", error);
+    logServerError("services.paymentFetch.getPaymentByAppointmentId", error);
     return { 
       success: false, 
       message: "Internal Server Error", 

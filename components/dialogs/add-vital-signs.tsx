@@ -99,7 +99,7 @@ export const AddVitalSigns = ({
                 type="input"
                 control={form.control}
                 name="body_temperature"
-                label="Body Temperature (Â°C)"
+                label="Body Temperature (°C)"
                 placeholder="e.g., 37.5"
               />
               <CustomInput

@@ -46,6 +46,11 @@ export const RatingList = ({ data }: { data: any[] }) => {
                 </span>
               </div>
             </div>
+            {rate?.comment && (
+              <p className="mt-2 break-words text-sm text-muted-foreground">
+                {rate.comment}
+              </p>
+            )}
           </div>
         ))}
 

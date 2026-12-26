@@ -15,6 +15,16 @@ import { auth } from "@clerk/nextjs/server";
 import { formatDate } from "date-fns";
 import { notFound, redirect } from "next/navigation";
 
+const VALID_CATEGORIES = new Set([
+  "overview",
+  "charts",
+  "appointments",
+  "diagnosis",
+  "billing",
+  "medical-history",
+  "payments",
+]);
+
 const AppointmentDetailsPage = async ({
   params,
   searchParams,
@@ -26,7 +36,9 @@ const AppointmentDetailsPage = async ({
   const search = await searchParams;
   const rawCategory = search?.category;
   const category =
-    typeof rawCategory === "string" ? rawCategory : "charts";
+    typeof rawCategory === "string" && VALID_CATEGORIES.has(rawCategory)
+      ? rawCategory
+      : "charts";
 
   const numericId = Number(id);
   if (!Number.isInteger(numericId) || numericId <= 0) {
@@ -53,16 +65,24 @@ const AppointmentDetailsPage = async ({
 
   const canViewDiagnosis = role === "admin" || role === "doctor";
   const canViewBilling = role !== "nurse";
+  const canViewOverview =
+    role === "admin" ||
+    role === "doctor" ||
+    role === "nurse" ||
+    role === "patient";
 
   const clinicalOverview =
-    category === "overview" && data.patient_id
+    category === "overview" && canViewOverview && data.patient_id
       ? await getPatientClinicalOverview(data.patient_id)
       : null;
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       <div className="flex flex-col gap-6 lg:col-span-8">
-        {category === "overview" && clinicalOverview && data?.patient && (
+        {category === "overview" &&
+          canViewOverview &&
+          clinicalOverview &&
+          data?.patient && (
           <ClinicalOverview
             patient={{
               name: `${data.patient.first_name} ${data.patient.last_name}`,
