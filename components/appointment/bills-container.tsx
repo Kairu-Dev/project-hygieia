@@ -65,8 +65,8 @@ interface ExtendedBillProps extends PatientBills {
 export const BillsContainer = async ({ id }: { id: string }) => {
   // Store role check result in variables to ensure consistency
   const isAdmin = await checkRole("ADMIN");
-  const isDoctor = await checkRole("DOCTOR");
-  const isAdminOrDoctor = isAdmin || isDoctor;
+  const isCashier = await checkRole("CASHIER");
+  const canManageBills = isAdmin || isCashier;
   
   const [data, servicesData] = await Promise.all([
     db.payment.findFirst({
@@ -165,7 +165,7 @@ export const BillsContainer = async ({ id }: { id: string }) => {
           </div>
         </div>
 
-        {isAdmin && (
+        {canManageBills && (
           <div className="flex flex-wrap items-center gap-2">
             <AddBills id={data?.id} appId={id} servicesData={servicesData} />
             <GenerateFinalBills id={data?.id} total_bill={totalBills} />

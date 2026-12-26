@@ -37,7 +37,7 @@ export const NewPatient = ({ data, type }: DataProps) => {
   const router = useRouter();
   const hydratedRef = useRef(false);
 
-  const userId = user?.id;
+  const userId = user?.id ?? data?.id;
 
   const form = useForm<PatientFormInput, unknown, PatientFormOutput>({
     resolver: zodResolver(PatientFormSchema),
@@ -92,6 +92,18 @@ export const NewPatient = ({ data, type }: DataProps) => {
       const dob = data.date_of_birth
         ? new Date(data.date_of_birth).toISOString().split("T")[0]
         : "";
+      const normalizedMarital = data.marital_status?.trim().toLowerCase();
+      const validMarital = MARITAL_STATUS.some(
+        (m) => m.value === normalizedMarital
+      )
+        ? (normalizedMarital as PatientFormInput["marital_status"])
+        : undefined;
+      const normalizedRelation = data.relation?.trim().toLowerCase();
+      const validRelation = RELATION.some((r) => r.value === normalizedRelation)
+        ? (normalizedRelation as PatientFormInput["relation"])
+        : normalizedRelation
+          ? ("other" as PatientFormInput["relation"])
+          : undefined;
       form.reset({
         first_name: data.first_name,
         last_name: data.last_name,
@@ -99,11 +111,11 @@ export const NewPatient = ({ data, type }: DataProps) => {
         phone: data.phone,
         date_of_birth: dob,
         gender: data.gender,
-        marital_status: data.marital_status as PatientFormInput["marital_status"],
+        marital_status: validMarital,
         address: data.address,
         emergency_contact_name: data.emergency_contact_name,
         emergency_contact_number: data.emergency_contact_number,
-        relation: data.relation as PatientFormInput["relation"],
+        relation: validRelation,
         blood_group: data.blood_group ?? "",
         allergies: data.allergies ?? "",
         medical_conditions: data.medical_conditions ?? "",

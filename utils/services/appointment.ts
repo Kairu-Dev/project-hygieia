@@ -107,26 +107,29 @@ interface AllAppointmentsProps {
 const buildQuery = (id?: string, search?: string, filters?: AllAppointmentsProps['filters']) => {
   const conditions: Prisma.AppointmentWhereInput[] = [];
 
-  // Base search conditions (general search across patient/doctor names)
-  if (search) {
+  const trimmedSearch = search?.trim();
+  const tokens = trimmedSearch ? trimmedSearch.split(/\s+/).filter(Boolean) : [];
+  if (tokens.length > 0) {
     conditions.push({
-      OR: [
-        {
-          patient: {
-            first_name: { contains: search, mode: "insensitive" },
+      AND: tokens.map((token) => ({
+        OR: [
+          {
+            patient: {
+              first_name: { contains: token, mode: "insensitive" },
+            },
           },
-        },
-        {
-          patient: {
-            last_name: { contains: search, mode: "insensitive" },
+          {
+            patient: {
+              last_name: { contains: token, mode: "insensitive" },
+            },
           },
-        },
-        {
-          doctor: {
-            name: { contains: search, mode: "insensitive" },
+          {
+            doctor: {
+              name: { contains: token, mode: "insensitive" },
+            },
           },
-        },
-      ],
+        ],
+      })),
     });
   }
 

@@ -9,10 +9,11 @@ import { toast } from "sonner";
 import { z } from "zod";
 
 import { Button } from "../ui/button";
-import { CardDescription, CardHeader } from "../ui/card";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "../ui/dialog";
@@ -24,14 +25,15 @@ import { addNewService } from "@/app/actions/admin-action";
 
 export const AddService = () => {
   const [isLoading, setIsLoading] = useState(false);
+  const [open, setOpen] = useState(false);
   const router = useRouter();
 
   const form = useForm<z.infer<typeof ServicesSchema>>({
     resolver: zodResolver(ServicesSchema),
     defaultValues: {
-      service_name: undefined,
-      price: undefined,
-      description: undefined,
+      service_name: "",
+      price: "",
+      description: "",
     },
   });
 
@@ -44,6 +46,7 @@ export const AddService = () => {
         toast.success("Service added successfully!");
         router.refresh();
         form.reset();
+        setOpen(false);
       } else if (resp.error) {
         toast.error(resp.msg);
       }
@@ -55,7 +58,7 @@ export const AddService = () => {
   };
 
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button size="sm">
           <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
@@ -63,12 +66,12 @@ export const AddService = () => {
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-md">
-        <CardHeader className="px-0 pt-0">
+        <DialogHeader>
           <DialogTitle>Add New Service</DialogTitle>
-          <CardDescription>
+          <DialogDescription>
             Create hospital services with accurate names and pricing (e.g., Checkup — ₱1500).
-          </CardDescription>
-        </CardHeader>
+          </DialogDescription>
+        </DialogHeader>
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleOnSubmit)} className="space-y-4">

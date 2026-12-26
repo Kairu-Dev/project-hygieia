@@ -219,27 +219,71 @@ export const PatientFormSchema = z.object({
       follow_up_plan: z.string().optional(),
     });
     
+    const parseNumericString = (val: string) => {
+      const trimmed = val.trim();
+      if (!trimmed) return Number.NaN;
+      return Number(trimmed);
+    };
+
     export const PaymentSchema = z.object({
-      id: z.string(),
+      id: z.string().trim().min(1, "Payment ID is required"),
       bill_date: z.coerce.date({ error: "Enter a valid billing date" }),
-      discount: z.string({ error: "Enter a valid discount" }),
-      total_amount: z.string(),
+      discount: z
+        .string({ error: "Enter a valid discount" })
+        .refine((val) => {
+          const n = parseNumericString(val);
+          return Number.isFinite(n) && n >= 0 && n <= 100;
+        }, "Discount must be a number between 0 and 100"),
+      total_amount: z
+        .string({ error: "Enter a valid total amount" })
+        .refine((val) => {
+          const n = parseNumericString(val);
+          return Number.isFinite(n) && n >= 0;
+        }, "Total amount must be a valid non-negative number"),
     });
     
     export const PatientBillSchema = z.object({
       bill_id: z.string(),
-      service_id: z.string(),
-      service_date: z.string(),
-      appointment_id: z.string(),
-      quantity: z.string({ error: "Quantity is required" }),
-      unit_cost: z.string({ error: "Unit cost is required" }),
-      total_cost: z.string({ error: "Total cost is required" }),
+      service_id: z.string().trim().min(1, "Select a service"),
+      service_date: z.string().trim().min(1, "Service date is required"),
+      appointment_id: z.string().trim().min(1, "Appointment ID is required"),
+      quantity: z
+        .string({ error: "Quantity is required" })
+        .refine((val) => {
+          const n = parseNumericString(val);
+          return Number.isInteger(n) && n > 0;
+        }, "Quantity must be a positive whole number"),
+      unit_cost: z
+        .string({ error: "Unit cost is required" })
+        .refine((val) => {
+          const n = parseNumericString(val);
+          return Number.isFinite(n) && n >= 0;
+        }, "Unit cost must be a valid non-negative number"),
+      total_cost: z
+        .string({ error: "Total cost is required" })
+        .refine((val) => {
+          const n = parseNumericString(val);
+          return Number.isFinite(n) && n >= 0;
+        }, "Total cost must be a valid non-negative number"),
     });
     
     export const ServicesSchema = z.object({
-      service_name: z.string({ error: "Service name is required" }),
-      price: z.string({ error: "Service price is required" }),
-      description: z.string({ error: "Service description is required" }),
+      service_name: z
+        .string({ error: "Service name is required" })
+        .trim()
+        .min(2, "Service name must be at least 2 characters")
+        .max(100, "Service name must be at most 100 characters"),
+      price: z
+        .string({ error: "Service price is required" })
+        .refine((val) => {
+          const n = parseNumericString(val);
+          return Number.isFinite(n) && n > 0;
+        }, "Service price must be a positive number"),
+      description: z
+        .string({ error: "Service description is required" })
+        .trim()
+        .min(2, "Service description must be at least 2 characters")
+        .max(500, "Service description must be at most 500 characters"),
     });
 
 

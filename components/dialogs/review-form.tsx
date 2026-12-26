@@ -42,7 +42,7 @@ const GenshinPrimogem = (props: { filled: boolean }) => {
 };
 
 const reviewSchema = z.object({
-    patient_id: z.string(),
+    patient_id: z.string().optional(),
     staff_id: z.string(),
     rating: z.number({ error: "Please select a rating from 1 to 5" }).min(1, "Please select a rating from 1 to 5").max(5),
     comment: z
@@ -58,12 +58,13 @@ export const ReviewForm = ({ staffId }: {staffId: string }) => {
     const router = useRouter()
     const user = useAuth()
     const [loading, setLoading] = useState(false)
+    const [open, setOpen] = useState(false)
     
 
     const form = useForm<ReviewFormValues>({
         resolver: zodResolver(reviewSchema),
         defaultValues:{
-            patient_id: user?.userId as string,
+            patient_id: user?.userId ?? "",
             staff_id: staffId,
             rating: 1,
             comment: "",
@@ -73,10 +74,20 @@ export const ReviewForm = ({ staffId }: {staffId: string }) => {
     const handleSubmit = async (values: ReviewFormValues) => {
         try {
           setLoading(true);
-          const response = await createReview(values);
+          const response = await createReview({
+            ...values,
+            patient_id: user?.userId ?? values.patient_id,
+          });
     
           if (response.success) {
             toast.success(response.message);
+            form.reset({
+              patient_id: user?.userId ?? "",
+              staff_id: staffId,
+              rating: 1,
+              comment: "",
+            });
+            setOpen(false);
             router.refresh();
           } else {
             toast.error(response.message);
@@ -89,7 +100,7 @@ export const ReviewForm = ({ staffId }: {staffId: string }) => {
       };
 
     return (
-        <Dialog>
+        <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
                 <Button size="sm" variant="outline">
                     <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />

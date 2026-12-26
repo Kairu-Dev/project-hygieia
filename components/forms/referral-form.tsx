@@ -316,6 +316,9 @@ const ReferralForm = ({
         <DialogContent className="max-h-[90vh] max-w-2xl overflow-hidden p-0">
           {loading ? (
             <div className="flex items-center justify-center p-12">
+              <DialogHeader className="sr-only">
+                <DialogTitle>Loading Referral Form</DialogTitle>
+              </DialogHeader>
               <div className="flex flex-col items-center gap-3">
                 <div className="h-9 w-9 animate-spin rounded-full border-2 border-muted border-t-primary" />
                 <span className="text-sm text-muted-foreground">Loading patient and doctor data...</span>
@@ -323,6 +326,9 @@ const ReferralForm = ({
             </div>
           ) : error ? (
             <div className="flex flex-col items-center justify-center p-8 text-center">
+              <DialogHeader className="sr-only">
+                <DialogTitle>Referral Form Error</DialogTitle>
+              </DialogHeader>
               <AlertCircle className="mb-3 h-10 w-10 text-destructive" aria-hidden="true" />
               <h3 className="mb-1 text-base font-semibold text-foreground">Error Loading Data</h3>
               <p className="text-sm text-muted-foreground">{error}</p>

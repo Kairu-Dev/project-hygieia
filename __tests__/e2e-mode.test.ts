@@ -15,9 +15,28 @@ describe("isE2ETestMode", () => {
     expect(isE2ETestMode()).toBe(true);
   });
 
-  it("returns false in production even when E2E_TEST is true", () => {
+  it("returns false in production even when E2E_TEST is true without dev Clerk keys", () => {
     vi.stubEnv("E2E_TEST", "true");
     vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "");
+    vi.stubEnv("CLERK_SECRET_KEY", "");
+    expect(isE2ETestMode()).toBe(false);
+
+    vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "pk_live_abc");
+    vi.stubEnv("CLERK_SECRET_KEY", "sk_live_xyz");
+    expect(isE2ETestMode()).toBe(false);
+  });
+
+  // 07-full-functional-e2e-coverage: next start sets NODE_ENV=production during E2E_USE_BUILD=true
+  it("allows local production build E2E only when dev Clerk keys are configured and VERCEL_ENV is not production", () => {
+    vi.stubEnv("E2E_TEST", "true");
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "pk_test_abc");
+    vi.stubEnv("CLERK_SECRET_KEY", "sk_test_xyz");
+    vi.stubEnv("VERCEL_ENV", "");
+    expect(isE2ETestMode()).toBe(true);
+
+    vi.stubEnv("VERCEL_ENV", "production");
     expect(isE2ETestMode()).toBe(false);
   });
 

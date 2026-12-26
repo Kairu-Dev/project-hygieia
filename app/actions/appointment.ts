@@ -16,6 +16,7 @@ import {
 import {
   AppointmentStatus,
   PriorityLevel,
+  Prisma,
 } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 
@@ -127,24 +128,56 @@ export async function createNewAppointment(data: {
     }
 
     const validated = validatedData.data;
+    const appointmentDate = new Date(validated.appointment_date);
+    if (Number.isNaN(appointmentDate.getTime())) {
+      return { success: false, msg: "Invalid appointment date" };
+    }
 
-    const appointment = await db.appointment.create({
-      data: {
-        patient_id: data.patient_id,
-        doctor_id: validated.doctor_id,
-        time: validated.time,
-        type: validated.type,
-        appointment_date: new Date(validated.appointment_date),
-        note: validated.note,
-        priority_level: data.priority_level || "NORMAL",
-        priority_score: data.priority_score || 0,
-        priority_override: data.priority_override || false,
-        booked_by: data.booked_by,
-        ...(data.priorityAssessment && {
-          priorityAssessment: data.priorityAssessment as never,
-        }),
-      },
-    });
+    const startOfDay = new Date(appointmentDate);
+    startOfDay.setHours(0, 0, 0, 0);
+    const endOfDay = new Date(appointmentDate);
+    endOfDay.setHours(23, 59, 59, 999);
+
+    const appointment = await db.$transaction(async (tx) => {
+      const conflict = await tx.appointment.findFirst({
+        where: {
+          doctor_id: validated.doctor_id,
+          appointment_date: { gte: startOfDay, lte: endOfDay },
+          time: validated.time,
+          status: { in: ["PENDING", "SCHEDULED"] },
+        },
+        select: { id: true },
+      });
+
+      if (conflict) {
+        return null;
+      }
+
+      return tx.appointment.create({
+        data: {
+          patient_id: data.patient_id,
+          doctor_id: validated.doctor_id,
+          time: validated.time,
+          type: validated.type,
+          appointment_date: appointmentDate,
+          note: validated.note,
+          priority_level: data.priority_level || "NORMAL",
+          priority_score: data.priority_score || 0,
+          priority_override: data.priority_override || false,
+          booked_by: data.booked_by,
+          ...(data.priorityAssessment && {
+            priorityAssessment: data.priorityAssessment as never,
+          }),
+        },
+      });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+
+    if (!appointment) {
+      return {
+        success: false,
+        msg: "This time slot is already booked. Please choose another time.",
+      };
+    }
 
     revalidatePath("/record/appointments");
     revalidatePath("/patient");
@@ -157,6 +190,18 @@ export async function createNewAppointment(data: {
   } catch (error) {
     if (isAuthorizationError(error)) {
       return { success: false, msg: error.message };
+    }
+
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "P2034"
+    ) {
+      return {
+        success: false,
+        msg: "This time slot is already booked. Please choose another time.",
+      };
     }
 
     logServerError("actions.appointment.createNewAppointment", error);

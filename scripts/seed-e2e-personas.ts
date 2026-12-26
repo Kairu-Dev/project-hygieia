@@ -31,38 +31,128 @@ const STAFF_ROLE_MAP: Record<Exclude<E2ERole, "doctor" | "patient">, Role> = {
 export async function cleanupE2ERecords(): Promise<void> {
   assertSafeE2EEnvironment();
 
+  const e2eAppointmentWhere = {
+    OR: [
+      { note: { contains: E2E_MARKER } },
+      { reason: { contains: E2E_MARKER } },
+    ],
+  };
+
+  const e2eMedicalWhere = {
+    OR: [
+      { notes: { contains: E2E_MARKER } },
+      { treatment_plan: { contains: E2E_MARKER } },
+      { appointment: e2eAppointmentWhere },
+    ],
+  };
+
+  const deletedPatientBills = await db.patientBills.deleteMany({
+    where: {
+      OR: [
+        { service: { service_name: { startsWith: E2E_MARKER } } },
+        { payment: { appointment: e2eAppointmentWhere } },
+      ],
+    },
+  });
+
+  const deletedPayments = await db.payment.deleteMany({
+    where: {
+      appointment: e2eAppointmentWhere,
+    },
+  });
+
+  const deletedVitals = await db.vitalSigns.deleteMany({
+    where: {
+      medical: e2eMedicalWhere,
+    },
+  });
+
+  const deletedDiagnoses = await db.diagnosis.deleteMany({
+    where: {
+      OR: [
+        { symptoms: { contains: E2E_MARKER } },
+        { diagnosis: { contains: E2E_MARKER } },
+        { notes: { contains: E2E_MARKER } },
+        { medical: e2eMedicalWhere },
+      ],
+    },
+  });
+
+  const deletedLabTests = await db.labTest.deleteMany({
+    where: {
+      OR: [
+        { notes: { contains: E2E_MARKER } },
+        { services: { service_name: { startsWith: E2E_MARKER } } },
+        { medical_record: e2eMedicalWhere },
+      ],
+    },
+  });
+
+  const deletedRatings = await db.rating.deleteMany({
+    where: {
+      comment: { contains: E2E_MARKER },
+    },
+  });
+
   const deletedReferrals = await db.referral.deleteMany({
     where: {
       OR: [
         { reason_for_referral: { contains: E2E_MARKER } },
         { clinical_notes: { contains: E2E_MARKER } },
         { referral_number: { startsWith: "E2E-" } },
+        { appointment: e2eAppointmentWhere },
+        { related_medical_record: e2eMedicalWhere },
       ],
     },
   });
 
   const deletedMedical = await db.medicalRecords.deleteMany({
-    where: {
-      OR: [
-        { notes: { contains: E2E_MARKER } },
-        { treatment_plan: { contains: E2E_MARKER } },
-        { appointment: { note: { contains: E2E_MARKER } } },
-        { appointment: { reason: { contains: E2E_MARKER } } },
-      ],
-    },
+    where: e2eMedicalWhere,
   });
 
   const deletedAppointments = await db.appointment.deleteMany({
+    where: e2eAppointmentWhere,
+  });
+
+  const deletedServices = await db.services.deleteMany({
     where: {
-      OR: [
-        { note: { contains: E2E_MARKER } },
-        { reason: { contains: E2E_MARKER } },
-      ],
+      service_name: { startsWith: E2E_MARKER },
     },
   });
 
+  const tmpEmailWhere = {
+    email: { startsWith: "e2e.tmp.", endsWith: "+clerk_test@example.com" },
+  };
+  await db.doctor.deleteMany({ where: tmpEmailWhere });
+  await db.staff.deleteMany({ where: tmpEmailWhere });
+  await db.patient.deleteMany({ where: tmpEmailWhere });
+
+  let deletedClerkTmpUsers = 0;
+  if (
+    process.env.CLERK_SECRET_KEY?.startsWith("sk_test_") &&
+    process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.startsWith("pk_test_")
+  ) {
+    const clerk = createClerkClient({
+      secretKey: process.env.CLERK_SECRET_KEY,
+      publishableKey: process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
+    });
+    const tmpUsers = await clerk.users.getUserList({
+      query: "e2e.tmp.",
+      limit: 100,
+    });
+    for (const user of tmpUsers.data) {
+      const hasTmpEmail = user.emailAddresses.some((addr) =>
+        /^e2e\.tmp\..*\+clerk_test@example\.com$/i.test(addr.emailAddress)
+      );
+      if (hasTmpEmail) {
+        await clerk.users.deleteUser(user.id);
+        deletedClerkTmpUsers += 1;
+      }
+    }
+  }
+
   console.log(
-    `[E2E cleanup] Removed ${deletedReferrals.count} referrals, ${deletedMedical.count} medical records, ${deletedAppointments.count} appointments.`
+    `[E2E cleanup] Removed ${deletedPatientBills.count} bill items, ${deletedPayments.count} payments, ${deletedVitals.count} vitals, ${deletedDiagnoses.count} diagnoses, ${deletedLabTests.count} lab tests, ${deletedRatings.count} ratings, ${deletedReferrals.count} referrals, ${deletedMedical.count} medical records, ${deletedAppointments.count} appointments, ${deletedServices.count} services, ${deletedClerkTmpUsers} temp Clerk users.`
   );
 }
 
@@ -175,11 +265,11 @@ export async function seedE2EPersonas(): Promise<Record<E2ERole, string>> {
           date_of_birth: new Date("1995-05-15T00:00:00.000Z"),
           gender: Gender.FEMALE,
           phone: persona.phone,
-          marital_status: "Single",
+          marital_status: "single",
           address: "123 E2E Test Avenue, Quezon City",
           emergency_contact_name: "E2E Emergency Contact",
           emergency_contact_number: "+639171000099",
-          relation: "Sibling",
+          relation: "other",
           blood_group: "O+",
           allergies: "None",
           medical_conditions: "None",

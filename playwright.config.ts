@@ -70,6 +70,12 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
     {
+      name: "dynamic-pages",
+      testMatch: /pages\/.*\.spec\.ts/,
+      dependencies: ["setup"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
       name: "cross-role-flows",
       testMatch: /flows\/.*\.spec\.ts/,
       dependencies: ["setup"],

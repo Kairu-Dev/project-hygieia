@@ -79,7 +79,7 @@ const PatientBillingPage = async (props: SearchParamsProps) => {
           <Badge variant={statusVariant}>{item?.status}</Badge>
         </td>
         <td className="py-3">
-          <ViewAction href={`/record/payments/${item?.appointment_id}?category=billing`} />
+          <ViewAction href={`/record/appointments/${item?.appointment_id}?category=billing`} />
         </td>
       </tr>
     );

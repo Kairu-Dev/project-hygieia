@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   AppointmentSchema,
   DoctorSchema,
+  PatientBillSchema,
   PatientFormSchema,
+  PaymentSchema,
   ReferralSchema,
+  ServicesSchema,
   StaffSchema,
 } from "@/lib/validation";
 
@@ -121,5 +124,78 @@ describe("validation schemas (Zod 4)", () => {
         "You must select an internal doctor or provide external doctor information"
       );
     }
+  });
+
+  // 07-full-functional-e2e-coverage: Task 5.2 billing/service numeric & required validation
+  it("rejects empty, non-numeric, negative, or out-of-range values in ServicesSchema, PatientBillSchema, and PaymentSchema", () => {
+    expect(
+      ServicesSchema.safeParse({
+        service_name: "",
+        price: "-100",
+        description: "",
+      }).success
+    ).toBe(false);
+    expect(
+      ServicesSchema.safeParse({
+        service_name: "ECG Panel",
+        price: "0",
+        description: "Standard 12-lead ECG",
+      }).success
+    ).toBe(false);
+    expect(
+      ServicesSchema.safeParse({
+        service_name: "ECG Panel",
+        price: "1250",
+        description: "Standard 12-lead ECG",
+      }).success
+    ).toBe(true);
+
+    expect(
+      PatientBillSchema.safeParse({
+        bill_id: "",
+        service_id: "1",
+        service_date: "2026-12-29",
+        appointment_id: "10",
+        quantity: "-2",
+        unit_cost: "500",
+        total_cost: "-1000",
+      }).success
+    ).toBe(false);
+    expect(
+      PatientBillSchema.safeParse({
+        bill_id: "",
+        service_id: "1",
+        service_date: "2026-12-29",
+        appointment_id: "10",
+        quantity: "2",
+        unit_cost: "500.00",
+        total_cost: "1000.00",
+      }).success
+    ).toBe(true);
+
+    expect(
+      PaymentSchema.safeParse({
+        id: "1",
+        bill_date: "2026-12-29",
+        discount: "-5",
+        total_amount: "500",
+      }).success
+    ).toBe(false);
+    expect(
+      PaymentSchema.safeParse({
+        id: "1",
+        bill_date: "2026-12-29",
+        discount: "120",
+        total_amount: "500",
+      }).success
+    ).toBe(false);
+    expect(
+      PaymentSchema.safeParse({
+        id: "1",
+        bill_date: "2026-12-29",
+        discount: "10",
+        total_amount: "500",
+      }).success
+    ).toBe(true);
   });
 });

@@ -16,21 +16,28 @@ export async function getMedicalRecords({
 
     const SKIP = (PAGE_NUMBER - 1) * LIMIT;
 
-    const where: Prisma.MedicalRecordsWhereInput = {
-      OR: [
-        {
-          patient: {
-            first_name: { contains: search, mode: "insensitive" },
-          },
-        },
-        {
-          patient: {
-            last_name: { contains: search, mode: "insensitive" },
-          },
-        },
-        { patient_id: { contains: search, mode: "insensitive" } },
-      ],
-    };
+    const trimmedSearch = search?.trim();
+    const tokens = trimmedSearch ? trimmedSearch.split(/\s+/).filter(Boolean) : [];
+    const where: Prisma.MedicalRecordsWhereInput =
+      tokens.length > 0
+        ? {
+            AND: tokens.map((token) => ({
+              OR: [
+                {
+                  patient: {
+                    first_name: { contains: token, mode: "insensitive" },
+                  },
+                },
+                {
+                  patient: {
+                    last_name: { contains: token, mode: "insensitive" },
+                  },
+                },
+                { patient_id: { contains: token, mode: "insensitive" } },
+              ],
+            })),
+          }
+        : {};
 
     const [data, totalRecords] = await Promise.all([
       db.medicalRecords.findMany({

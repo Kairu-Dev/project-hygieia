@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   Dialog,
   DialogContent,
@@ -251,6 +251,7 @@ const EnhancedBookAppointment = ({
 }: EnhancedBookAppointmentProps) => {
   const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [doctorLoadFactors, setDoctorLoadFactors] = useState<Record<string, number>>({});
   const [priorityInfo, setPriorityInfo] = useState<{
     level: PriorityLevel;
@@ -401,6 +402,8 @@ const EnhancedBookAppointment = ({
   const onSubmit: SubmitHandler<z.infer<typeof EnhancedAppointmentSchema>> = async (
     values
   ) => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     try {
       setIsSubmitting(true);
 
@@ -443,6 +446,7 @@ const EnhancedBookAppointment = ({
     } catch {
       toast.error("Something went wrong. Try again later.");
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };
