@@ -81,8 +81,7 @@ export const ReviewForm = ({ staffId }: {staffId: string }) => {
           } else {
             toast.error(response.message);
           }
-        } catch (error) {
-          console.log(error);
+        } catch {
           toast.error("Failed to create review");
         } finally {
           setLoading(false);

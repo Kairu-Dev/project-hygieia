@@ -77,7 +77,6 @@ export const NewPatient = ({ data, type }: DataProps) => {
         router.push("/");
 
     } else {
-        console.log(res);
         toast.error("Failed to create patient");
     }
   };

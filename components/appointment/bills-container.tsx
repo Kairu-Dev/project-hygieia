@@ -137,11 +137,13 @@ export const BillsContainer = async ({ id }: { id: string }) => {
           {formatCurrency(item?.total_cost || 0)}
         </td>
         <td className="hidden py-3 xl:table-cell">
-          <ActionDialog
-            type="delete"
-            id={item?.id?.toString() || ""}
-            deleteType="bill"
-          />
+          {isAdmin && (
+            <ActionDialog
+              type="delete"
+              id={item?.id?.toString() || ""}
+              deleteType="bill"
+            />
+          )}
         </td>
       </tr>
     );

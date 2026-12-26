@@ -120,8 +120,20 @@ export function formatNumber(amount: number): string {
   }
   
   export const calculateBMI = (weight: number, height: number) => {
+    if (
+      !Number.isFinite(weight) ||
+      !Number.isFinite(height) ||
+      weight <= 0 ||
+      height <= 0
+    ) {
+      return {
+        bmi: 0,
+        status: "Invalid",
+        colorCode: "#94A3B8",
+      };
+    }
+
     const heightInMeters = height / 100;
-  
     const bmi = weight / (heightInMeters * heightInMeters);
   
     let status: string;
@@ -170,18 +182,16 @@ export function formatNumber(amount: number): string {
     }
   
     if (discount != null) {
-      // Calculate discount percentage if a discount amount is provided
-      const discountPercent = (discount / amount) * 100;
+      const discountPercent = amount > 0 ? (discount / amount) * 100 : 0;
       return {
-        finalAmount: amount - discount,
+        finalAmount: Math.max(0, amount - discount),
         discountPercentage: discountPercent,
         discountAmount: discount,
       };
     } else if (discountPercentage != null) {
-      // Calculate discount amount if a discount percentage is provided
-      const discountAmount = (discountPercentage / 100) * amount;
+      const discountAmount = amount > 0 ? (discountPercentage / 100) * amount : 0;
       return {
-        finalAmount: amount - discountAmount,
+        finalAmount: Math.max(0, amount - discountAmount),
         discountPercentage,
         discountAmount,
       };

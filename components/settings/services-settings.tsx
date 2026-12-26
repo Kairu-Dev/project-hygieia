@@ -61,7 +61,7 @@ export const ServiceSettings = async () => {
       </td>
       <td className="py-3">
         {isAdmin && (
-          <ActionDialog type="delete" id={item.id.toString()} deleteType="auditLog" />
+          <ActionDialog type="delete" id={item.id.toString()} deleteType="service" />
         )}
       </td>
     </tr>
@@ -85,7 +85,7 @@ export const ServiceSettings = async () => {
             <span>total services</span>
           </div>
         </div>
-        <AddService />
+        {isAdmin && <AddService />}
       </CardHeader>
 
       <CardContent className="px-0 pb-0">

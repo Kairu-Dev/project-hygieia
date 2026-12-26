@@ -46,12 +46,15 @@ export const DiagnosisContainer = async({
       {diagnosis?.length === 0 || !diagnosis ? (
         <div className="mt-8 flex flex-col items-center justify-center gap-4 rounded-lg border border-dashed border-border bg-card p-8">
           <NoDataFound note="No diagnosis found" />
-          <AddDiagnosis
-            patientId={patientId}
-            doctorId={doctorId}
-            appointmentId={id}
-            medicalId={data?.id.toString() || ""}
-          />
+          {!isPatient && (
+            <AddDiagnosis
+              patientId={patientId}
+              doctorId={doctorId}
+              appointmentId={id}
+              medicalId={data?.id.toString() || ""}
+              isNurse={isNurse}
+            />
+          )}
         </div>
       ) : (
         <section className="space-y-4">

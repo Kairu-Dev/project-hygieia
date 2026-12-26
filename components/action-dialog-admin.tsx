@@ -23,7 +23,7 @@ interface ActionDialogProps {
   type: "doctor" | "staff" | "delete";
   id: string;
   data?: any;
-  deleteType?: "doctor" | "staff" | "patient" | "payment" | "bill" | "auditLog";
+  deleteType?: "doctor" | "staff" | "patient" | "payment" | "bill" | "service" | "auditLog";
 }
 export const ActionDialog = ({
   id,
@@ -47,8 +47,7 @@ export const ActionDialog = ({
         } else {
           toast.error("Failed to delete record");
         }
-      } catch (error) {
-        console.log(error);
+      } catch {
         toast.error("Something went wrong");
       } finally {
         setLoading(false);

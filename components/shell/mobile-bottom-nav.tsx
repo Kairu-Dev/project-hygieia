@@ -14,18 +14,18 @@ import {
 import { LogoutButton } from "@/components/logout-button";
 import { ModeToggle } from "@/components/mode-toggle";
 import { cn } from "@/lib/utils";
-import { isNavItemActive, type NavItem } from "./nav-config";
+import { isNavItemActive, type NavGroup, type NavItem } from "./nav-config";
 
 interface MobileBottomNavProps {
   primary: NavItem[];
-  overflow: NavItem[];
+  overflowGroups: NavGroup[];
   pathname: string | null;
   role: string;
 }
 
 export function MobileBottomNav({
   primary,
-  overflow,
+  overflowGroups,
   pathname,
   role,
 }: MobileBottomNavProps) {
@@ -80,28 +80,35 @@ export function MobileBottomNav({
               </SheetDescription>
             </SheetHeader>
 
-            <div className="mt-4 space-y-1">
-              {overflow.map((item) => {
-                const Icon = item.icon;
-                const active = isNavItemActive(item.href, pathname, role);
-                return (
-                  <Link
-                    key={`${item.href}-${item.name}`}
-                    href={item.href}
-                    onClick={() => setMoreOpen(false)}
-                    aria-current={active ? "page" : undefined}
-                    className={cn(
-                      "flex min-h-[44px] items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150",
-                      active
-                        ? "bg-primary/10 text-primary"
-                        : "text-foreground hover:bg-accent"
-                    )}
-                  >
-                    <Icon className="size-4 shrink-0" aria-hidden="true" />
-                    <span>{item.name}</span>
-                  </Link>
-                );
-              })}
+            <div className="mt-4 space-y-4">
+              {overflowGroups.map((group) => (
+                <div key={group.module} className="space-y-1">
+                  <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    {group.label}
+                  </p>
+                  {group.items.map((item) => {
+                    const Icon = item.icon;
+                    const active = isNavItemActive(item.href, pathname, role);
+                    return (
+                      <Link
+                        key={`${group.module}-${item.href}-${item.name}`}
+                        href={item.href}
+                        onClick={() => setMoreOpen(false)}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "flex min-h-[44px] items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150",
+                          active
+                            ? "bg-primary/10 text-primary"
+                            : "text-foreground hover:bg-accent"
+                        )}
+                      >
+                        <Icon className="size-4 shrink-0" aria-hidden="true" />
+                        <span>{item.name}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              ))}
             </div>
 
             <div className="mt-5 flex items-center justify-between border-t border-border pt-4">

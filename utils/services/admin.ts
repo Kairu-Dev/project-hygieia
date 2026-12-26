@@ -1,64 +1,102 @@
 import db from "@/lib/db";
+import { logServerError } from "@/lib/logger";
+import { endOfYear, startOfYear } from "date-fns";
 import { daysOfWeek } from "..";
 import { processAppointments } from "./patientFetchInfo";
 
-
 export async function getAdminDashboardStatistics() {
   try {
-    const todayDate = new Date().getDay();
-    const today = daysOfWeek[todayDate];
+    const now = new Date();
+    const today = daysOfWeek[now.getDay()];
+    const yearStart = startOfYear(now);
+    const yearEnd = endOfYear(now);
 
-    const [totalPatient, totalDoctors, appointments, doctors] =
-      await Promise.all([
-        db.patient.count(),
-        db.doctor.count(),
-        db.appointment.findMany({
-          include: {
-            patient: {
-              select: {
-                id: true,
-                last_name: true,
-                first_name: true,
-                img: true,
-                colorCode: true,
-                gender: true,
-                date_of_birth: true,
-              },
-            },
-            doctor: {
-              select: {
-                name: true,
-                img: true,
-                colorCode: true,
-                specialization: true,
-              },
+    const [
+      totalPatient,
+      totalDoctors,
+      statusGroups,
+      currentYearAppointments,
+      last5Records,
+      doctors,
+    ] = await Promise.all([
+      db.patient.count(),
+      db.doctor.count(),
+      db.appointment.groupBy({
+        by: ["status"],
+        _count: { _all: true },
+      }),
+      db.appointment.findMany({
+        where: {
+          appointment_date: {
+            gte: yearStart,
+            lte: yearEnd,
+          },
+        },
+        select: {
+          status: true,
+          appointment_date: true,
+        },
+      }),
+      db.appointment.findMany({
+        include: {
+          patient: {
+            select: {
+              id: true,
+              last_name: true,
+              first_name: true,
+              img: true,
+              colorCode: true,
+              gender: true,
+              date_of_birth: true,
             },
           },
-          orderBy: { appointment_date: "desc" },
-        }),
-        db.doctor.findMany({
-          where: {
-            working_days: {
-              some: { day: { equals: today, mode: "insensitive" } },
+          doctor: {
+            select: {
+              name: true,
+              img: true,
+              colorCode: true,
+              specialization: true,
             },
           },
-          select: {
-            id: true,
-            name: true,
-            specialization: true,
-            img: true,
-            colorCode: true,
-            working_days: true,
+        },
+        orderBy: { appointment_date: "desc" },
+        take: 5,
+      }),
+      db.doctor.findMany({
+        where: {
+          working_days: {
+            some: { day: { equals: today, mode: "insensitive" } },
           },
-          take: 5,
-        }),
-      ]);
+        },
+        select: {
+          id: true,
+          name: true,
+          specialization: true,
+          img: true,
+          colorCode: true,
+          working_days: true,
+        },
+        take: 5,
+      }),
+    ]);
 
-    const { appointmentCounts, monthlyData } = await processAppointments(
-      appointments
-    );
+    const appointmentCounts = {
+      PENDING: 0,
+      SCHEDULED: 0,
+      COMPLETED: 0,
+      CANCELLED: 0,
+    };
+    let totalAppointments = 0;
 
-    const last5Records = appointments.slice(0, 5);
+    for (const group of statusGroups) {
+      const count = group._count._all;
+      if (group.status in appointmentCounts) {
+        appointmentCounts[group.status] = count;
+      }
+      totalAppointments += count;
+    }
+
+    const { monthlyData } = await processAppointments(currentYearAppointments);
 
     return {
       success: true,
@@ -68,12 +106,11 @@ export async function getAdminDashboardStatistics() {
       availableDoctors: doctors,
       monthlyData,
       last5Records,
-      totalAppointments: appointments.length,
+      totalAppointments,
       status: 200,
     };
   } catch (error) {
-    console.log(error);
-
+    logServerError("services.admin.getAdminDashboardStatistics", error);
     return { error: true, message: "Something went wrong" };
   }
 }
@@ -98,7 +135,7 @@ export async function getServices() {
       data,
     };
   } catch (error) {
-    console.log(error);
+    logServerError("services.admin.getServices", error);
     return { success: false, message: "Internal Server Error", status: 500 };
   }
 }

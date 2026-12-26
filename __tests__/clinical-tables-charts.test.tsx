@@ -9,6 +9,13 @@ vi.mock("recharts", () => ({
   BarChart: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="bar-chart">{children}</div>
   ),
+  LineChart: ({ children }: { children: React.ReactNode }) => (
+    <div data-testid="line-chart">{children}</div>
+  ),
+  AreaChart: ({ children }: { children: React.ReactNode }) => (
+    <div data-testid="area-chart">{children}</div>
+  ),
+  ReferenceArea: () => <div data-testid="reference-area" />,
   RadialBarChart: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="radial-bar-chart">{children}</div>
   ),
@@ -23,6 +30,8 @@ vi.mock("recharts", () => ({
   Bar: ({ dataKey, fill }: { dataKey: string; fill: string }) => (
     <div data-testid={`bar-${dataKey}`} data-fill={fill} />
   ),
+  Line: () => null,
+  Area: () => null,
   RadialBar: () => null,
   Pie: () => null,
 }));
@@ -36,6 +45,8 @@ import { AppointmentChart } from "@/components/charts/appointment-chart";
 import { StatSummary } from "@/components/charts/stat-summary";
 import { RatingChart } from "@/components/charts/doc-rating-chart";
 import { RatingList } from "@/components/rating-list";
+import BloodPressureChart from "@/components/appointment/blood-pressure-chart";
+import { SpO2ThresholdChart } from "@/components/clinical/spo2-threshold-chart";
 
 describe("Clinical tables and charts", () => {
   it("renders Table empty state spanning all columns", () => {
@@ -107,5 +118,25 @@ describe("Clinical tables and charts", () => {
     );
     expect(screen.getByText("Ana Reyes")).toBeInTheDocument();
     expect(screen.getByText("5.0")).toBeInTheDocument();
+  });
+
+  it("renders BloodPressureChart in mmHg and SpO2ThresholdChart with threshold bands", () => {
+    render(
+      <>
+        <BloodPressureChart
+          data={[{ label: "Apr 1", systolic: 118, diastolic: 76 }]}
+          average="118.0/76.0 mmHg"
+        />
+        <SpO2ThresholdChart
+          data={[{ label: "Apr 1", spo2: 97 }]}
+          average="97.0%"
+        />
+      </>
+    );
+
+    expect(screen.getAllByText(/mmHg/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/mg\/dL/)).not.toBeInTheDocument();
+    expect(screen.getByText("Healthy")).toBeInTheDocument();
+    expect(screen.getAllByTestId("reference-area").length).toBeGreaterThan(0);
   });
 });
