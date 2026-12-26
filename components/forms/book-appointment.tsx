@@ -1,16 +1,17 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
-import { CalendarIcon, UserPen, Activity, AlertTriangle, HeartPulse, X } from "lucide-react";
+import { CalendarIcon, UserPen, Activity, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AppointmentSchema } from "@/lib/validation";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -34,6 +35,11 @@ import { createNewAppointment } from "@/app/actions/appointment";
 import AppointmentPriorityAnalyzer from "../AppointmentPriorityAnalyzer";
 import { getDoctorLoadFactors } from "@/app/actions/doctor-load";
 import { getDoctorWorkingDays } from "@/app/actions/doctor-schedule";
+import { parseIsoDateToLocalDate } from "@/lib/algorithms/doctor-matching";
+import {
+  findWorkingDayForDate,
+  generateDoctorTimeSlots,
+} from "@/lib/algorithms/timeslot-engine";
 import TimeSlotSelector from "../TimeSlotSelector";
 
 const EnhancedAppointmentSchema = AppointmentSchema.extend({
@@ -80,29 +86,6 @@ const getUserTimezoneInfo = () => {
     timezone,
     offset: `UTC${offsetSign}${offsetHours}`,
   };
-};
-
-const generateDynamicTimes = (
-  startTime: string,
-  endTime: string,
-  intervalMinutes = 30
-) => {
-  const times: { label: string; value: string }[] = [];
-  const [startHour, startMin] = startTime.split(":").map(Number);
-  const [endHour, endMin] = endTime.split(":").map(Number);
-  const startMinutes = startHour * 60 + startMin;
-  const endMinutes = endHour * 60 + endMin;
-
-  for (let minutes = startMinutes; minutes < endMinutes; minutes += intervalMinutes) {
-    const hour = Math.floor(minutes / 60);
-    const min = minutes % 60;
-    const period = hour >= 12 ? "PM" : "AM";
-    const displayHour = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
-    const timeString = `${displayHour}:${min.toString().padStart(2, "0")} ${period}`;
-    times.push({ label: timeString, value: timeString });
-  }
-
-  return times;
 };
 
 const CalendarDatePicker = ({
@@ -260,14 +243,14 @@ const CalendarDatePicker = ({
   );
 };
 
-export const EnhancedBookAppointment = ({
+const EnhancedBookAppointment = ({
   data,
   doctors,
   bookedBy,
   isNurseBooking = false,
 }: EnhancedBookAppointmentProps) => {
+  const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showPriorityAnalyzer, setShowPriorityAnalyzer] = useState(false);
   const [doctorLoadFactors, setDoctorLoadFactors] = useState<Record<string, number>>({});
   const [priorityInfo, setPriorityInfo] = useState<{
     level: PriorityLevel;
@@ -292,6 +275,7 @@ export const EnhancedBookAppointment = ({
     z.output<typeof EnhancedAppointmentSchema>
   >({
     resolver: zodResolver(EnhancedAppointmentSchema),
+    mode: "onChange",
     defaultValues: {
       doctor_id: "",
       appointment_date: "",
@@ -303,114 +287,71 @@ export const EnhancedBookAppointment = ({
     },
   });
 
-  const getPriorityClasses = (level: PriorityLevel) => {
-    switch (level) {
-      case PriorityLevel.EMERGENCY:
-        return {
-          bg: "bg-status-danger-subtle",
-          border: "border-status-danger/30",
-          text: "text-status-danger-foreground",
-          icon: <AlertTriangle className="h-5 w-5 text-status-danger-foreground" />,
-        };
-      case PriorityLevel.URGENT:
-        return {
-          bg: "bg-status-warning-subtle",
-          border: "border-status-warning/30",
-          text: "text-status-warning-foreground",
-          icon: <Activity className="h-5 w-5 text-status-warning-foreground" />,
-        };
-      default:
-        return {
-          bg: "bg-status-success-subtle",
-          border: "border-status-success/30",
-          text: "text-status-success-foreground",
-          icon: <HeartPulse className="h-5 w-5 text-status-success-foreground" />,
-        };
-    }
-  };
-
   useEffect(() => {
-    if (doctors.length > 0) {
-      const fetchLoadFactors = async () => {
-        const doctorIds = doctors.map((d) => d.id);
-        const result = await getDoctorLoadFactors(doctorIds);
-        if (result.success) {
-          setDoctorLoadFactors(result.loadFactors);
-        }
-      };
-      fetchLoadFactors();
-    }
+    if (doctors.length === 0) return;
+    let cancelled = false;
+    const fetchLoadFactors = async () => {
+      const doctorIds = doctors.map((d) => d.id);
+      const result = await getDoctorLoadFactors(doctorIds);
+      if (!cancelled && result.success) {
+        setDoctorLoadFactors(result.loadFactors);
+      }
+    };
+    fetchLoadFactors();
+    return () => {
+      cancelled = true;
+    };
   }, [doctors]);
 
   const note = form.watch("note");
-  useEffect(() => {
-    if (note && note.length > 5 && !showPriorityAnalyzer) {
-      setShowPriorityAnalyzer(true);
-    }
-  }, [note, showPriorityAnalyzer]);
-
   const selectedDoctorId = form.watch("doctor_id");
   const selectedDate = form.watch("appointment_date");
 
   useEffect(() => {
-    const fetchDoctorWorkingDays = async () => {
-      if (selectedDoctorId) {
-        setLoadingWorkingDays(true);
-        setAvailableTimes([]);
-        form.setValue("time", "");
+    if (!selectedDoctorId) {
+      setDoctorWorkingDays([]);
+      setAvailableTimes([]);
+      setLoadingWorkingDays(false);
+      return;
+    }
 
-        try {
-          const result = await getDoctorWorkingDays(selectedDoctorId);
-          if (result.success && result.workingDays) {
-            setDoctorWorkingDays(result.workingDays);
-          } else {
-            setDoctorWorkingDays([]);
-          }
-        } catch {
+    let cancelled = false;
+    setLoadingWorkingDays(true);
+    setAvailableTimes([]);
+    form.setValue("time", "");
+
+    const fetchDoctorWorkingDays = async () => {
+      try {
+        const result = await getDoctorWorkingDays(selectedDoctorId);
+        if (cancelled) return;
+        if (result.success && result.workingDays) {
+          setDoctorWorkingDays(result.workingDays);
+        } else {
           setDoctorWorkingDays([]);
-        } finally {
-          setLoadingWorkingDays(false);
         }
-      } else {
-        setDoctorWorkingDays([]);
-        setAvailableTimes([]);
-        setLoadingWorkingDays(false);
+      } catch {
+        if (!cancelled) setDoctorWorkingDays([]);
+      } finally {
+        if (!cancelled) setLoadingWorkingDays(false);
       }
     };
 
-    const timeoutId = setTimeout(() => {
-      fetchDoctorWorkingDays();
-    }, 100);
-
-    return () => clearTimeout(timeoutId);
+    fetchDoctorWorkingDays();
+    return () => {
+      cancelled = true;
+    };
   }, [selectedDoctorId, form]);
 
   useEffect(() => {
     if (selectedDate && selectedDoctorId && doctorWorkingDays.length > 0) {
-      try {
-        const date = new Date(selectedDate);
-        const dayNames = [
-          "sunday",
-          "monday",
-          "tuesday",
-          "wednesday",
-          "thursday",
-          "friday",
-          "saturday",
-        ];
-        const dayOfWeek = dayNames[date.getDay()].toLowerCase();
-        const workingDay = doctorWorkingDays.find(
-          (wd) => wd.day.toLowerCase() === dayOfWeek
-        );
-
-        if (workingDay) {
-          setAvailableTimes(generateDynamicTimes(workingDay.start_time, workingDay.close_time, 30));
-        } else {
-          setAvailableTimes([]);
-        }
-      } catch {
-        setAvailableTimes([]);
-      }
+      const workingDay = findWorkingDayForDate(doctorWorkingDays, selectedDate);
+      const generated = generateDoctorTimeSlots({
+        workingDay,
+        slotIntervalMinutes: 30,
+      });
+      setAvailableTimes(
+        generated.map((slot) => ({ label: slot.label, value: slot.value }))
+      );
     } else {
       setAvailableTimes([]);
     }
@@ -426,45 +367,36 @@ export const EnhancedBookAppointment = ({
     }
   }, [availableTimes, form]);
 
-  const handlePriorityAssigned = async (
-    level: PriorityLevel,
-    score: number,
-    suggestedDepartment: string,
-    suggestedDoctorId: string,
-    isOverride = false
-  ) => {
-    form.setValue("appointment_date", "");
-    form.setValue("time", "");
-    form.setValue("priority_level", level);
-    form.setValue("priority_score", score);
-    form.setValue("doctor_id", suggestedDoctorId);
-    form.setValue("priority_override", isOverride);
+  const handlePriorityAssigned = useCallback(
+    (
+      level: PriorityLevel,
+      score: number,
+      suggestedDepartment: string,
+      suggestedDoctorId: string,
+      isOverride = false
+    ) => {
+      const previousDoctorId = form.getValues("doctor_id");
+      const doctorChanged = previousDoctorId !== suggestedDoctorId;
 
-    setPriorityInfo({
-      level,
-      score,
-      department: suggestedDepartment,
-    });
-
-    setDoctorWorkingDays([]);
-    setAvailableTimes([]);
-    setLoadingWorkingDays(true);
-
-    try {
-      const result = await getDoctorWorkingDays(suggestedDoctorId);
-      if (result.success && result.workingDays) {
-        setDoctorWorkingDays(result.workingDays);
-      } else {
-        setDoctorWorkingDays([]);
+      if (doctorChanged) {
+        form.setValue("appointment_date", "", { shouldValidate: false });
+        form.setValue("time", "", { shouldValidate: false });
+        form.clearErrors(["appointment_date", "time"]);
       }
-    } catch {
-      setDoctorWorkingDays([]);
-    } finally {
-      setLoadingWorkingDays(false);
-    }
 
-    toast.success(`Priority set to ${level} (Score: ${score})`);
-  };
+      form.setValue("priority_level", level, { shouldValidate: true });
+      form.setValue("priority_score", score, { shouldValidate: true });
+      form.setValue("doctor_id", suggestedDoctorId, { shouldValidate: true });
+      form.setValue("priority_override", isOverride);
+
+      setPriorityInfo({
+        level,
+        score,
+        department: suggestedDepartment,
+      });
+    },
+    [form]
+  );
 
   const onSubmit: SubmitHandler<z.infer<typeof EnhancedAppointmentSchema>> = async (
     values
@@ -493,15 +425,20 @@ export const EnhancedBookAppointment = ({
       const res = await createNewAppointment(newData);
 
       if (res.success) {
-        form.reset({});
+        form.reset();
         setPriorityInfo(null);
-        setShowPriorityAnalyzer(false);
+        setOpen(false);
         router.refresh();
         toast.success(
           isNurseBooking
             ? `Appointment booked successfully for ${patientName}`
-            : "Appointment created successfully"
+            : "Appointment created successfully",
+          { id: "appointment-create-success" }
         );
+      } else {
+        toast.error(res.msg || "Failed to book appointment. Please try again.", {
+          id: "appointment-create-error",
+        });
       }
     } catch {
       toast.error("Something went wrong. Try again later.");
@@ -510,12 +447,17 @@ export const EnhancedBookAppointment = ({
     }
   };
 
-  const priorityStyle = priorityInfo ? getPriorityClasses(priorityInfo.level) : null;
-
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="w-full flex items-center gap-2 justify-start text-sm font-medium">
+        <Button
+          className={cn(
+            "flex items-center gap-2 text-sm font-medium",
+            isNurseBooking
+              ? "w-full justify-start"
+              : "w-full justify-center sm:w-auto shrink-0"
+          )}
+        >
           <UserPen size={16} />
           {isNurseBooking ? `Book for ${patientName}` : "Book Appointment"}
         </Button>
@@ -526,12 +468,15 @@ export const EnhancedBookAppointment = ({
           <DialogTitle className="text-foreground text-xl font-semibold tracking-tight">
             {isNurseBooking ? `Book Appointment for ${patientName}` : "Book Appointment"}
           </DialogTitle>
+          <DialogDescription className="sr-only">
+            Select an appointment type, describe symptoms for triage priority, and choose a physician, date, and time slot.
+          </DialogDescription>
           {isNurseBooking && (
             <p className="text-sm text-muted-foreground mt-1">Booking as nurse</p>
           )}
         </DialogHeader>
 
-        <div className="flex-1 overflow-y-auto pr-1 min-h-0">
+        <div className="flex-1 overflow-y-auto px-1 min-h-0">
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5 py-2">
               <div className="w-full rounded-lg border border-border bg-surface-subtle p-4 flex items-center gap-4">
@@ -568,42 +513,22 @@ export const EnhancedBookAppointment = ({
                 label="Reason for Visit / Symptoms"
               />
 
-              {showPriorityAnalyzer && (
-                <div className="border rounded-lg p-4 bg-surface-subtle border-border">
-                  <h3 className="text-sm font-medium text-foreground mb-3 flex items-center gap-2">
-                    <Activity className="h-4 w-4 text-primary" />
-                    Priority Analysis
-                  </h3>
-                  <AppointmentPriorityAnalyzer
-                    patientId={data.id}
-                    appointmentNote={note || ""}
-                    doctors={physicians || []}
-                    onPriorityAssigned={handlePriorityAssigned}
-                    doctorLoadFactors={doctorLoadFactors}
-                  />
-                </div>
-              )}
+              <div className="border rounded-lg p-4 bg-surface-subtle border-border">
+                <h3 className="text-sm font-medium text-foreground mb-3 flex items-center gap-2">
+                  <Activity className="h-4 w-4 text-primary" />
+                  Priority Analysis
+                </h3>
+                <AppointmentPriorityAnalyzer
+                  patientId={data.id}
+                  appointmentNote={note || ""}
+                  doctors={physicians || []}
+                  onPriorityAssigned={handlePriorityAssigned}
+                  doctorLoadFactors={doctorLoadFactors}
+                />
+              </div>
 
-              {priorityInfo && priorityStyle && (
+              {priorityInfo && (
                 <div className="space-y-4">
-                  <div
-                    className={cn(
-                      "p-3 rounded-lg border flex items-center gap-3",
-                      priorityStyle.bg,
-                      priorityStyle.border
-                    )}
-                  >
-                    {priorityStyle.icon}
-                    <div>
-                      <p className={cn("font-medium text-sm", priorityStyle.text)}>
-                        Priority: {priorityInfo.level}
-                      </p>
-                      <p className="text-xs text-muted-foreground font-clinical">
-                        Score: {priorityInfo.score} | Department: {priorityInfo.department}
-                      </p>
-                    </div>
-                  </div>
-
                   {selectedDoctorId && (
                     <div>
                       {loadingWorkingDays ? (
@@ -634,7 +559,7 @@ export const EnhancedBookAppointment = ({
                         </FormLabel>
                         <FormControl>
                           <CalendarDatePicker
-                            value={field.value ? new Date(field.value) : undefined}
+                            value={parseIsoDateToLocalDate(field.value)}
                             onChange={(date) => {
                               field.onChange(formatDateWithUserTimezone(date));
                             }}

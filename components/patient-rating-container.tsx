@@ -1,9 +1,9 @@
 import db from '@/lib/db';
 import { auth } from '@clerk/nextjs/server'
 import React from 'react'
-import RatingList from './rating-list';
+import { RatingList } from './rating-list';
 
-export const PatientRatingContainer = async ({id}: {id?: string }) => {
+const PatientRatingContainer = async ({id}: {id?: string }) => {
     const {userId} = await auth()
 
     const data = await db.rating.findMany({

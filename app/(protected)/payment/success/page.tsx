@@ -16,6 +16,8 @@ function PaymentVerification() {
   const sourceId = searchParams.get('source_id');
 
   useEffect(() => {
+    const controller = new AbortController();
+
     async function verifyPayment() {
       if (!paymentId) {
         setIsVerifying(false);
@@ -25,8 +27,11 @@ function PaymentVerification() {
 
       try {
         if (sourceId) {
-          const response = await fetch(`/api/payment/verifysource?source_id=${sourceId}`);
+          const response = await fetch(`/api/payment/verifysource?source_id=${sourceId}`, {
+            signal: controller.signal,
+          });
           const result = await response.json();
+          if (controller.signal.aborted) return;
 
           if (result.body?.data?.attributes?.status === 'paid') {
             setPaymentStatus('success');
@@ -38,13 +43,17 @@ function PaymentVerification() {
           setPaymentStatus('success');
         }
       } catch {
+        if (controller.signal.aborted) return;
         setPaymentStatus('error');
       } finally {
-        setIsVerifying(false);
+        if (!controller.signal.aborted) {
+          setIsVerifying(false);
+        }
       }
     }
 
     verifyPayment();
+    return () => controller.abort();
   }, [paymentId, sourceId]);
 
   return (

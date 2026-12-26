@@ -59,5 +59,3 @@ export const RatingList = ({ data }: { data: any[] }) => {
     </div>
   );
 };
-
-export default RatingList;

@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useEffect, useCallback } from "react"; // Added useCallback
+import { useState, useCallback } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
@@ -43,17 +43,6 @@ export const GenerateFinalBills = ({ id, total_bill }: DataProps) => {
     },
   });
 
-  // Reset form values when dialog opens or when total_bill/id changes
-  useEffect(() => {
-    form.reset({
-      id: id?.toString() || "",
-      bill_date: new Date(),
-      discount: form.getValues("discount"), // Keep existing discount value
-      total_amount: total_bill?.toString() || "0",
-    });
-  }, [total_bill, id, open]);
-
-  // Separated form submission logic
   const handleOnSubmit = useCallback(async (values: z.infer<typeof PaymentSchema>) => {
     try {
       setIsLoading(true);

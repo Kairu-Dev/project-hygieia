@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
 import { ModeToggle } from "@/components/mode-toggle";
 import { Button } from "@/components/ui/button";
+import { getRoleHomePath } from "@/lib/routes";
 import { getRole } from "@/utils/roles";
 
 export default async function Home() {
@@ -11,7 +12,7 @@ export default async function Home() {
   const role = await getRole();
 
   if (userId && role) {
-    redirect(`/${role}`);
+    redirect(getRoleHomePath(role));
   }
 
   return (

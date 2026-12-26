@@ -15,7 +15,7 @@ interface CardProps {
   link: string;
 }
 
-export const StatCard = ({
+const StatCard = ({
   title,
   icon: Icon,
   note,

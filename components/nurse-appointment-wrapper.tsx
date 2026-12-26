@@ -8,7 +8,7 @@ interface NurseAppointmentWrapperProps {
   patient: Patient;
 }
 
-export const NurseAppointmentWrapper = async ({ patient }: NurseAppointmentWrapperProps) => {
+const NurseAppointmentWrapper = async ({ patient }: NurseAppointmentWrapperProps) => {
   const { data: doctors } = await getDoctors();
   const { userId } = await auth();
 

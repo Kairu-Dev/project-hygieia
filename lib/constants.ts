@@ -19,20 +19,3 @@ export const GENDER = [
     { value: "wife", label: "Wife" },
     { value: "other", label: "Other" },
   ];
-  
-  export const USER_ROLES = {
-    ADMIN: "ADMIN" as string,
-    DOCTOR: "DOCTOR",
-    NURSE: "NURSE",
-    LAB_TECHNICIAN: "LAB_TECHNICIAN",
-    PATIENT: "PATIENT",
-    CASHIER: "CASHIER",
-    PHYSICAL_THERAPIST: "PHYSICAL_THERAPIST",
-  };
-
-  export const StatusIcon = {
-    COMPLETED: "/assets/icons/check.svg",
-    PENDING: "/assets/icons/pending.svg",
-    CANCELLED: "/assets/icons/cancelled.svg",
-    SCHEDULED: "/assets/icons/schedule.png",
-  };

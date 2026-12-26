@@ -9,6 +9,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { finalizeClerkAuth, getClerkErrorMessage } from "../../auth-helpers";
+import {
+  AuthRedirectingNotice,
+  AuthSessionRecoveryBanner,
+  useAuthSessionGuard,
+} from "../../auth-session-guard";
 
 type SignInStep =
   | "start"
@@ -23,6 +28,13 @@ const SIGN_IN_FALLBACK_ERROR =
 const SignInPage = () => {
   const { signIn, errors, fetchStatus } = useSignIn();
   const router = useRouter();
+  const {
+    isRedirecting,
+    showRecovery,
+    signingOut,
+    handleContinue,
+    handleSignOut,
+  } = useAuthSessionGuard();
 
   const [step, setStep] = useState<SignInStep>("start");
   const [identifier, setIdentifier] = useState("");
@@ -181,7 +193,17 @@ const SignInPage = () => {
             </p>
           </div>
 
-          {step === "start" && (
+          {showRecovery && (
+            <AuthSessionRecoveryBanner
+              signingOut={signingOut}
+              onContinue={handleContinue}
+              onSignOut={handleSignOut}
+            />
+          )}
+
+          {isRedirecting && <AuthRedirectingNotice />}
+
+          {!showRecovery && !isRedirecting && step === "start" && (
             <form
               onSubmit={handleIdentifierSubmit}
               className="space-y-5"
@@ -287,7 +309,7 @@ const SignInPage = () => {
             </form>
           )}
 
-          {step === "password" && (
+          {!showRecovery && !isRedirecting && step === "password" && (
             <form
               onSubmit={handlePasswordSubmit}
               className="space-y-5"
@@ -335,7 +357,7 @@ const SignInPage = () => {
             </form>
           )}
 
-          {step === "forgot-password" && (
+          {!showRecovery && !isRedirecting && step === "forgot-password" && (
             <div className="space-y-5">
               <div className="space-y-1">
                 <h3 className="text-lg font-semibold text-foreground">
@@ -377,7 +399,7 @@ const SignInPage = () => {
             </div>
           )}
 
-          {step === "reset-code" && (
+          {!showRecovery && !isRedirecting && step === "reset-code" && (
             <form
               onSubmit={handleResetCodeSubmit}
               className="space-y-5"
@@ -425,7 +447,7 @@ const SignInPage = () => {
             </form>
           )}
 
-          {step === "reset-password" && (
+          {!showRecovery && !isRedirecting && step === "reset-password" && (
             <form
               onSubmit={handleNewPasswordSubmit}
               className="space-y-5"

@@ -12,7 +12,7 @@ interface DataProps {
     data: AvailableNurseProps[];
 }
 
-export const AvailableNurses = async ({ data }: DataProps) => {
+const AvailableNurses = async ({ data }: DataProps) => {
   const isAdmin = await checkRole("ADMIN");
 
   return (

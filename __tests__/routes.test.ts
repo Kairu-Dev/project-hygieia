@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { routeAccess } from "@/lib/routes";
+import { getRoleHomePath, routeAccess } from "@/lib/routes";
 
 function matchRouteRoles(pathname: string): string[] | undefined {
   for (const [pattern, roles] of Object.entries(routeAccess)) {
@@ -84,5 +84,26 @@ describe("routeAccess", () => {
       "cashier",
     ]);
     expect(matchRouteRoles("/record/billing")).toEqual(["admin", "cashier"]);
+  });
+});
+
+describe("getRoleHomePath", () => {
+  it("maps every recognized role to a valid permitted home path", () => {
+    expect(getRoleHomePath("admin")).toBe("/admin");
+    expect(getRoleHomePath("doctor")).toBe("/doctor");
+    expect(getRoleHomePath("nurse")).toBe("/nurse");
+    expect(getRoleHomePath("patient")).toBe("/patient");
+    expect(getRoleHomePath("lab_technician")).toBe("/record/medical-records");
+    expect(getRoleHomePath("cashier")).toBe("/record/billing");
+  });
+
+  it("handles case-insensitivity and safe fallbacks", () => {
+    expect(getRoleHomePath("LAB_TECHNICIAN")).toBe("/record/medical-records");
+    expect(getRoleHomePath("Cashier")).toBe("/record/billing");
+    expect(getRoleHomePath("sign-in")).toBe("/sign-in");
+    expect(getRoleHomePath(null)).toBe("/sign-in");
+    expect(getRoleHomePath(undefined)).toBe("/sign-in");
+    expect(getRoleHomePath("")).toBe("/sign-in");
+    expect(getRoleHomePath("unknown_role")).toBe("/patient");
   });
 });

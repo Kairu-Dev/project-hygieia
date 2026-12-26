@@ -7,19 +7,19 @@ import {
 } from "@/lib/clinical-review";
 import { format, startOfDay } from "date-fns";
 
-export interface BPPoint {
+interface BPPoint {
   label: string;
   systolic: number;
   diastolic: number;
 }
 
-export interface HeartRatePoint {
+interface HeartRatePoint {
   label: string;
   value1: number;
   value2: number;
 }
 
-export interface SpO2Point {
+interface SpO2Point {
   label: string;
   spo2: number;
 }

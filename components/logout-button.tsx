@@ -53,5 +53,3 @@ export const LogoutButton = ({
     </TooltipProvider>
   );
 };
-
-export default LogoutButton;

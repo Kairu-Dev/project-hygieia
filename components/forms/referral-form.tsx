@@ -79,7 +79,7 @@ const DEFAULT_DEPARTMENTS = [
 ];
 
 
-export const ReferralForm = ({
+const ReferralForm = ({
   patientId,
   doctorId
 }: {
@@ -99,73 +99,76 @@ export const ReferralForm = ({
 
   
 
-  // Fetch data when component mounts
   useEffect(() => {
+    let cancelled = false;
+
     const fetchData = async () => {
       try {
         setLoading(true);
         setError(null);
-  
-        // Validate inputs before making API calls
-        if (!patientId || typeof patientId !== 'string' || patientId.trim() === '') {
+
+        if (!patientId || typeof patientId !== "string" || patientId.trim() === "") {
           throw new Error("Invalid patient ID provided");
         }
-        
-        if (!doctorId || typeof doctorId !== 'string' || doctorId.trim() === '') {
+
+        if (!doctorId || typeof doctorId !== "string" || doctorId.trim() === "") {
           throw new Error("Invalid doctor ID provided");
         }
-      
-        // Use the server actions to fetch data - REMOVED departmentsResponse
+
         const [patientResponse, doctorResponse, doctorsResponse] = await Promise.all([
           getPatientByIdAction(patientId.trim()),
           getDoctorByIdAction(doctorId.trim()),
-          getAllDoctorsAction()
+          getAllDoctorsAction(),
         ]);
-      
+
+        if (cancelled) return;
+
+        const errors: string[] = [];
+
         if (patientResponse.success) {
           setPatient(patientResponse.data);
         } else {
-          console.error("Failed to load patient data:", patientResponse.message);
-          toast.error(`Failed to load patient data: ${patientResponse.message}`);
-          setError(`Patient error: ${patientResponse.message}`);
+          errors.push(`Patient error: ${patientResponse.message}`);
         }
-        
+
         if (doctorResponse.success) {
           setCurrentDoctor(doctorResponse.data);
         } else {
-          console.error("Failed to load doctor data:", doctorResponse.message);
-          toast.error(`Failed to load doctor data: ${doctorResponse.message}`);
-          setError((prev) => `${prev ? prev + '; ' : ''}Doctor error: ${doctorResponse.message}`);
+          errors.push(`Doctor error: ${doctorResponse.message}`);
         }
-        
+
         if (doctorsResponse.success && doctorsResponse.data) {
           setDoctors(doctorsResponse.data);
         } else {
-          console.error("Failed to load doctors list:", doctorsResponse.message);
-          toast.error(`Failed to load doctors list: ${doctorsResponse.message}`);
           setDoctors([]);
         }
-        
-        // Set departments directly from SPECIALIZATION array
-        const uniqueDepartments = [...new Set(SPECIALIZATION.map(spec => spec.department))];
-        const departmentOptions = uniqueDepartments.map(department => ({
+
+        if (errors.length > 0) {
+          setError(errors.join("; "));
+        }
+
+        const uniqueDepartments = [...new Set(SPECIALIZATION.map((spec) => spec.department))];
+        const departmentOptions = uniqueDepartments.map((department) => ({
           label: department,
-          value: department.toLowerCase().replace(/\s+/g, '_')
+          value: department.toLowerCase().replace(/\s+/g, "_"),
         }));
         setDepartments(departmentOptions);
-        
-      } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : "Unknown error occurred";
-        console.error("Error loading data:", errorMessage);
-        toast.error(`Failed to load required data: ${errorMessage}`);
+      } catch (err) {
+        if (cancelled) return;
+        const errorMessage = err instanceof Error ? err.message : "Unknown error occurred";
         setError(errorMessage);
         setDoctors([]);
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     };
-  
+
     fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, [patientId, doctorId]);
   
     const patientName = patient ? `${patient.first_name} ${patient.last_name}` : 'Loading...';

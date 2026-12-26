@@ -51,11 +51,3 @@ export const ViewAction = ({
     </Button>
   );
 };
-
-export const ViewActionButton = () => {
-  return (
-    <Button type="button" size="sm" variant="outline" className="h-8 px-2.5 text-xs">
-      View
-    </Button>
-  );
-};

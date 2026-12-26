@@ -30,7 +30,7 @@ export interface PatientNextAppointment {
   doctorSpecialization: string;
 }
 
-export interface PatientVitalSnapshot {
+interface PatientVitalSnapshot {
   systolic: number;
   diastolic: number;
   heartRate: string;

@@ -11,7 +11,7 @@ import {
 } from "../ui/card";
 import { AddService } from "../dialogs/add-services";
 import { checkRole } from "@/utils/roles";
-import ActionDialog from "../action-dialog-admin";
+import { ActionDialog } from "../action-dialog-admin";
 
 const columns = [
   {

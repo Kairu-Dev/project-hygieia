@@ -3,6 +3,18 @@ import { CancelledAppointmentEmail, ScheduledAppointmentEmail, AppointmentEmailP
 import { renderAsync } from '@react-email/components';
 import React from 'react';
 import { ReferralEmail, ReferralEmailProps } from '@/components/email-template';
+import { isE2ETestMode } from '@/lib/e2e-mode';
+
+function mockE2EEmailResult(recipient: string) {
+  return {
+    success: true as const,
+    data: {
+      messageId: 'e2e-mock-message-id',
+      accepted: [recipient],
+      response: '250 E2E mock accepted',
+    },
+  };
+}
 
 // Create a transporter using Gmail
 const transporter = nodemailer.createTransport({
@@ -19,6 +31,10 @@ export async function sendAppointmentEmail(
   appointmentData: AppointmentEmailProps
 ) {
   try {
+    if (isE2ETestMode()) {
+      return mockE2EEmailResult(to);
+    }
+
     // Create the email component with React.createElement to avoid TypeScript errors
     let emailComponent;
     let subject;
@@ -74,6 +90,10 @@ export async function sendReferralEmail(
   referralData: ReferralEmailProps
 ) {
   try {
+    if (isE2ETestMode()) {
+      return mockE2EEmailResult(patientEmail);
+    }
+
     // Create the referral email component
     const emailComponent = React.createElement(ReferralEmail, referralData);
 
@@ -110,6 +130,10 @@ export async function sendDoctorWelcomeEmail(
   doctorData: DoctorWelcomeEmailProps
 ) {
   try {
+    if (isE2ETestMode()) {
+      return mockE2EEmailResult(to);
+    }
+
     // Create the email component with React.createElement
     const emailComponent = React.createElement(DoctorWelcomeEmail, doctorData);
 
@@ -147,6 +171,10 @@ export async function sendStaffWelcomeEmail(
   staffData: StaffWelcomeEmailProps
 ) {
   try {
+    if (isE2ETestMode()) {
+      return mockE2EEmailResult(to);
+    }
+
     // Create the email component with React.createElement
     const emailComponent = React.createElement(StaffWelcomeEmail, staffData);
 

@@ -29,3 +29,24 @@ export const routeAccess: RouteAccessProps = {
   "/record/payments(.*)": ["admin", "cashier"],
   "/payment(.*)": ["patient", "admin", "cashier"],
 };
+
+const ROLE_HOME_PATHS: Record<string, string> = {
+  admin: "/admin",
+  doctor: "/doctor",
+  nurse: "/nurse",
+  patient: "/patient",
+  lab_technician: "/record/medical-records",
+  cashier: "/record/billing",
+  "sign-in": "/sign-in",
+};
+
+export function getRoleHomePath(role?: string | null): string {
+  if (!role) {
+    return "/sign-in";
+  }
+  const normalized = role.trim().toLowerCase();
+  if (!normalized) {
+    return "/sign-in";
+  }
+  return ROLE_HOME_PATHS[normalized] ?? "/patient";
+}

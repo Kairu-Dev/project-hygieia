@@ -110,5 +110,3 @@ export const MedicalHistory = ({ data, isShowProfile }: DataProps) => {
     </div>
   );
 };
-
-export default MedicalHistory;

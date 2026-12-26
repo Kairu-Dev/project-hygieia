@@ -287,28 +287,6 @@ export async function createReferral(
   }
 }
 
-export async function getPatientReferrals(
-  patientId: string
-): Promise<ReferralActionResult<ReferralListRecord[]>> {
-  try {
-    await requirePatientOwnershipOrRoles(patientId, ["admin", "doctor", "nurse"]);
-
-    const referrals = await db.referral.findMany({
-      where: { patient_id: patientId },
-      include: REFERRAL_LIST_INCLUDE,
-      orderBy: { created_at: "desc" },
-    });
-
-    return { success: true as const, data: referrals, status: 200 };
-  } catch (error) {
-    return handleActionError(
-      "referrals.getPatientReferrals",
-      error,
-      "Failed to fetch patient referrals"
-    );
-  }
-}
-
 export async function getDoctorReferrals(
   doctorId: string
 ): Promise<ReferralActionResult<ReferralListRecord[]>> {

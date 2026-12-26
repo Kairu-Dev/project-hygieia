@@ -11,7 +11,16 @@ const eslintConfig = [
     },
   },
   {
-    ignores: [".next/**", "out/**", "build/**", "next-env.d.ts", "node_modules/**"],
+    ignores: [
+      ".next/**",
+      "out/**",
+      "build/**",
+      "next-env.d.ts",
+      "node_modules/**",
+      "playwright/**",
+      "playwright-report/**",
+      "test-results/**",
+    ],
   },
 ];
 

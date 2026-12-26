@@ -1,23 +1,23 @@
 "use client";
-/* eslint-disable */
-import React, { useState, useEffect } from 'react';
-import { Clock, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
-import { toast } from 'sonner';
 
-// Types
+import { AlertCircle, CheckCircle2, Clock, Loader2 } from "lucide-react";
+import type React from "react";
+import { useEffect, useMemo, useState } from "react";
+import { parseTimeToMinutes } from "@/lib/algorithms/timeslot-engine";
+
 interface TimeSlot {
   label: string;
   value: string;
   isAvailable: boolean;
-  appointmentCount?: number;
+  appointmentCount: number;
 }
 
 interface BookedAppointment {
   id: number;
   time: string;
-  status: 'PENDING' | 'SCHEDULED' | 'CANCELLED' | 'COMPLETED';
+  status: "PENDING" | "SCHEDULED" | "CANCELLED" | "COMPLETED";
   patient_name?: string;
-  priority_level: 'NORMAL' | 'URGENT' | 'EMERGENCY';
+  priority_level: "NORMAL" | "URGENT" | "EMERGENCY";
 }
 
 interface TimeSlotSelectorProps {
@@ -27,37 +27,10 @@ interface TimeSlotSelectorProps {
   selectedTime: string;
   onTimeSelect: (time: string) => void;
   disabled?: boolean;
-  patientId?: string; // To exclude current patient's appointments if rescheduling
+  patientId?: string;
 }
 
-// Server action to fetch booked appointments
-const getBookedAppointments = async (
-  doctorId: string, 
-  date: string
-): Promise<{ success: boolean; appointments: BookedAppointment[] }> => {
-  try {
-    const response = await fetch('/api/appointments/booked', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        doctorId,
-        date,
-      }),
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to fetch appointments');
-    }
-
-    const data = await response.json();
-    return { success: true, appointments: data.appointments || [] };
-  } catch (error) {
-    console.error('Error fetching booked appointments:', error);
-    return { success: false, appointments: [] };
-  }
-};
+const ACTIVE_STATUSES = new Set(["PENDING", "SCHEDULED"]);
 
 const TimeSlotSelector: React.FC<TimeSlotSelectorProps> = ({
   selectedDoctorId,
@@ -66,78 +39,111 @@ const TimeSlotSelector: React.FC<TimeSlotSelectorProps> = ({
   selectedTime,
   onTimeSelect,
   disabled = false,
-  patientId
 }) => {
-  const [timeSlots, setTimeSlots] = useState<TimeSlot[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [bookedAppointments, setBookedAppointments] = useState<BookedAppointment[]>([]);
+  const requestKey =
+    selectedDoctorId && selectedDate && availableTimes.length > 0
+      ? `${selectedDoctorId}|${selectedDate}`
+      : null;
 
-  // Fetch booked appointments when doctor or date changes
+  const [fetchState, setFetchState] = useState<{
+    key: string | null;
+    appointments: BookedAppointment[];
+    warning: string | null;
+  }>({
+    key: null,
+    appointments: [],
+    warning: null,
+  });
+
   useEffect(() => {
-    const fetchBookedSlots = async () => {
-      if (!selectedDoctorId || !selectedDate || availableTimes.length === 0) {
-        setTimeSlots([]);
-        return;
-      }
+    if (!requestKey) return;
 
-      setLoading(true);
+    const controller = new AbortController();
+
+    const fetchBookedSlots = async () => {
       try {
-        const result = await getBookedAppointments(selectedDoctorId, selectedDate);
-        
-        if (result.success) {
-          setBookedAppointments(result.appointments);
-          
-          // Process available times with booking status
-          const processedSlots: TimeSlot[] = availableTimes.map(time => {
-            const bookedSlot = result.appointments.find(
-              apt => apt.time === time.value && 
-              ['PENDING', 'SCHEDULED'].includes(apt.status) // Only consider active appointments
-            );
-            
-            return {
-              label: time.label,
-              value: time.value,
-              isAvailable: !bookedSlot,
-              appointmentCount: result.appointments.filter(
-                apt => apt.time === time.value && 
-                ['PENDING', 'SCHEDULED'].includes(apt.status)
-              ).length
-            };
-          });
-          
-          setTimeSlots(processedSlots);
-        } else {
-          // If fetch fails, assume all slots are available
-          const fallbackSlots: TimeSlot[] = availableTimes.map(time => ({
-            label: time.label,
-            value: time.value,
-            isAvailable: true,
-            appointmentCount: 0
-          }));
-          
-          setTimeSlots(fallbackSlots);
-          toast.error('Could not verify slot availability. Please check with staff.');
+        const response = await fetch("/api/appointments/booked", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            doctorId: selectedDoctorId,
+            date: selectedDate,
+          }),
+          signal: controller.signal,
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch booked slots");
         }
-      } catch (error) {
-        console.error('Error processing time slots:', error);
-        toast.error('Error loading time slot availability');
-      } finally {
-        setLoading(false);
+
+        const data = await response.json();
+        if (controller.signal.aborted) return;
+
+        setFetchState({
+          key: requestKey,
+          appointments: Array.isArray(data.appointments)
+            ? data.appointments
+            : [],
+          warning: null,
+        });
+      } catch {
+        if (controller.signal.aborted) return;
+        setFetchState({
+          key: requestKey,
+          appointments: [],
+          warning:
+            "Could not verify booked slots right now. Staff will confirm availability.",
+        });
       }
     };
 
     fetchBookedSlots();
-  }, [selectedDoctorId, selectedDate, availableTimes]);
+    return () => controller.abort();
+  }, [requestKey, selectedDoctorId, selectedDate]);
 
-  // Handle time slot selection
-  const handleSlotClick = (slot: TimeSlot) => {
-    if (disabled || !slot.isAvailable) {
-      if (!slot.isAvailable) {
-        toast.error('This time slot is already booked');
-      }
-      return;
+  const loading = Boolean(requestKey && fetchState.key !== requestKey);
+  const bookedAppointments = useMemo(
+    () => (requestKey && fetchState.key === requestKey ? fetchState.appointments : []),
+    [requestKey, fetchState]
+  );
+  const availabilityWarning =
+    requestKey && fetchState.key === requestKey ? fetchState.warning : null;
+
+  const timeSlots = useMemo<TimeSlot[]>(() => {
+    if (!selectedDoctorId || !selectedDate || availableTimes.length === 0) {
+      return [];
     }
-    
+
+    const activeBookedCounts = new Map<number, number>();
+    const activeRawCounts = new Map<string, number>();
+
+    for (const apt of bookedAppointments) {
+      if (!ACTIVE_STATUSES.has(apt.status)) continue;
+      const mins = parseTimeToMinutes(apt.time);
+      if (mins !== null) {
+        activeBookedCounts.set(mins, (activeBookedCounts.get(mins) ?? 0) + 1);
+      }
+      const key = apt.time.trim().toLowerCase();
+      activeRawCounts.set(key, (activeRawCounts.get(key) ?? 0) + 1);
+    }
+
+    return availableTimes.map((time) => {
+      const mins = parseTimeToMinutes(time.value);
+      const count =
+        (mins !== null ? activeBookedCounts.get(mins) : undefined) ??
+        activeRawCounts.get(time.value.trim().toLowerCase()) ??
+        0;
+      return {
+        label: time.label,
+        value: time.value,
+        isAvailable: count === 0,
+        appointmentCount: count,
+      };
+    });
+  }, [selectedDoctorId, selectedDate, availableTimes, bookedAppointments]);
+
+  const handleSlotClick = (slot: TimeSlot) => {
+    if (disabled || !slot.isAvailable) return;
     onTimeSelect(slot.value);
   };
 
@@ -163,7 +169,12 @@ const TimeSlotSelector: React.FC<TimeSlotSelectorProps> = ({
     return {
       className:
         "cursor-pointer rounded-md border border-input bg-background px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:border-primary/50 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-      icon: <Clock className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />,
+      icon: (
+        <Clock
+          className="h-4 w-4 shrink-0 text-muted-foreground"
+          aria-hidden="true"
+        />
+      ),
     };
   };
 
@@ -176,7 +187,10 @@ const TimeSlotSelector: React.FC<TimeSlotSelectorProps> = ({
         </div>
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
           {availableTimes.map((_, index) => (
-            <div key={index} className="h-10 animate-pulse rounded-md border border-border bg-muted" />
+            <div
+              key={index}
+              className="h-10 animate-pulse rounded-md border border-border bg-muted"
+            />
           ))}
         </div>
       </div>
@@ -186,7 +200,10 @@ const TimeSlotSelector: React.FC<TimeSlotSelectorProps> = ({
   if (timeSlots.length === 0) {
     return (
       <div className="rounded-md border border-dashed border-border bg-surface-subtle p-6 text-center">
-        <Clock className="mx-auto mb-2 h-6 w-6 text-muted-foreground" aria-hidden="true" />
+        <Clock
+          className="mx-auto mb-2 h-6 w-6 text-muted-foreground"
+          aria-hidden="true"
+        />
         <p className="text-sm text-muted-foreground">
           {!selectedDoctorId
             ? "Please select a doctor first"
@@ -198,21 +215,42 @@ const TimeSlotSelector: React.FC<TimeSlotSelectorProps> = ({
     );
   }
 
+  const activeBooked = bookedAppointments.filter((apt) =>
+    ACTIVE_STATUSES.has(apt.status)
+  );
+
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-foreground">Select Time Slot</h3>
+        <h3 className="text-sm font-semibold text-foreground">
+          Select Time Slot
+        </h3>
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
           <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-primary" aria-hidden="true" />
+            <span
+              className="h-2.5 w-2.5 rounded-full bg-primary"
+              aria-hidden="true"
+            />
             Available
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-status-danger" aria-hidden="true" />
+            <span
+              className="h-2.5 w-2.5 rounded-full bg-status-danger"
+              aria-hidden="true"
+            />
             Booked
           </span>
         </div>
       </div>
+
+      {availabilityWarning && (
+        <p
+          role="status"
+          className="rounded-md border border-status-warning/30 bg-status-warning-subtle px-3 py-2 text-xs text-status-warning-foreground"
+        >
+          {availabilityWarning}
+        </p>
+      )}
 
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
         {timeSlots.map((slot) => {
@@ -224,7 +262,11 @@ const TimeSlotSelector: React.FC<TimeSlotSelectorProps> = ({
               onClick={() => handleSlotClick(slot)}
               disabled={disabled || !slot.isAvailable}
               className={styling.className}
-              title={!slot.isAvailable ? "This time slot is already booked" : `Select ${slot.label}`}
+              title={
+                !slot.isAvailable
+                  ? "This time slot is already booked"
+                  : `Select ${slot.label}`
+              }
             >
               <span className="flex items-center justify-center gap-1.5 font-clinical">
                 {styling.icon}
@@ -235,34 +277,31 @@ const TimeSlotSelector: React.FC<TimeSlotSelectorProps> = ({
         })}
       </div>
 
-      {bookedAppointments.length > 0 && (
+      {activeBooked.length > 0 && (
         <div className="rounded-md border border-border bg-surface-subtle p-3 text-xs text-muted-foreground">
           <p className="flex items-center gap-1.5 font-medium text-foreground">
-            <AlertCircle className="h-3.5 w-3.5 text-status-warning" aria-hidden="true" />
-            {bookedAppointments.length} appointment(s) already scheduled for this day
+            <AlertCircle
+              className="h-3.5 w-3.5 text-status-warning"
+              aria-hidden="true"
+            />
+            {activeBooked.length} appointment(s) already scheduled for this day
           </p>
           <p className="mt-1 font-clinical">
-            Booked:{" "}
-            {bookedAppointments
-              .filter((apt) => ["PENDING", "SCHEDULED"].includes(apt.status))
-              .map((apt) => apt.time)
-              .join(", ")}
+            Booked: {activeBooked.map((apt) => apt.time).join(", ")}
           </p>
         </div>
       )}
 
-      {selectedDoctorId && selectedDate && timeSlots.length > 0 && (
-        <div className="rounded-md border border-border bg-surface-subtle p-2.5 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1.5">
-            <Clock className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-            Available slots:{" "}
-            <strong className="font-clinical text-foreground">
-              {timeSlots.filter((slot) => slot.isAvailable).length}
-            </strong>{" "}
-            of <span className="font-clinical">{timeSlots.length}</span>
-          </span>
-        </div>
-      )}
+      <div className="rounded-md border border-border bg-surface-subtle p-2.5 text-xs text-muted-foreground">
+        <span className="flex items-center gap-1.5">
+          <Clock className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+          Available slots:{" "}
+          <strong className="font-clinical text-foreground">
+            {timeSlots.filter((slot) => slot.isAvailable).length}
+          </strong>{" "}
+          of <span className="font-clinical">{timeSlots.length}</span>
+        </span>
+      </div>
     </div>
   );
 };

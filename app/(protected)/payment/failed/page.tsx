@@ -14,6 +14,8 @@ function PaymentFailedContent() {
   const errorCode = searchParams.get('error_code');
 
   useEffect(() => {
+    const controller = new AbortController();
+
     async function verifyFailure() {
       try {
         if (errorCode) {
@@ -34,8 +36,11 @@ function PaymentFailedContent() {
               setErrorMessage('Your payment could not be processed. Please try again.');
           }
         } else if (sourceId) {
-          const response = await fetch(`/api/payment/verifysource?source_id=${sourceId}`);
+          const response = await fetch(`/api/payment/verifysource?source_id=${sourceId}`, {
+            signal: controller.signal,
+          });
           const result = await response.json();
+          if (controller.signal.aborted) return;
 
           if (result.error) {
             setErrorMessage(result.error.detail || 'Payment verification failed.');
@@ -48,13 +53,17 @@ function PaymentFailedContent() {
           setErrorMessage('Payment failed. Please try again or choose a different payment method.');
         }
       } catch {
+        if (controller.signal.aborted) return;
         setErrorMessage('An error occurred while checking payment status.');
       } finally {
-        setIsVerifying(false);
+        if (!controller.signal.aborted) {
+          setIsVerifying(false);
+        }
       }
     }
 
     verifyFailure();
+    return () => controller.abort();
   }, [errorCode, sourceId]);
 
   return (

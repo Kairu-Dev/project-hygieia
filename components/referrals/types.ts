@@ -7,7 +7,7 @@ import {
   XCircle,
 } from "lucide-react";
 
-export interface ReferralPatientSummary {
+interface ReferralPatientSummary {
   id: string;
   first_name: string;
   last_name: string;
@@ -16,7 +16,7 @@ export interface ReferralPatientSummary {
   colorCode?: string | null;
 }
 
-export interface ReferralDoctorSummary {
+interface ReferralDoctorSummary {
   id: string;
   name: string;
   specialization?: string | null;

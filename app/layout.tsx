@@ -42,7 +42,10 @@ export default function RootLayout({
         suppressHydrationWarning
         className={cn(ibmPlexSans.variable, ibmPlexMono.variable)}
       >
-        <body className="min-h-screen bg-background font-sans text-foreground antialiased">
+        <body
+          suppressHydrationWarning
+          className="min-h-screen bg-background font-sans text-foreground antialiased"
+        >
           <ThemeProvider
             attribute="class"
             defaultTheme="light"
@@ -50,7 +53,12 @@ export default function RootLayout({
             disableTransitionOnChange
           >
             <AutoLogoutWrapper>{children}</AutoLogoutWrapper>
-            <Toaster richColors position="top-center" />
+            <Toaster
+              richColors
+              position="bottom-right"
+              visibleToasts={2}
+              duration={3000}
+            />
           </ThemeProvider>
         </body>
       </html>

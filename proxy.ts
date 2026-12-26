@@ -1,10 +1,10 @@
-import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { clerkMiddleware } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
-import { routeAccess } from "./lib/routes";
+import { getRoleHomePath, routeAccess } from "./lib/routes";
 
-const matchers = Object.keys(routeAccess).map((route) => ({
-  matcher: createRouteMatcher([route]),
-  allowedRoles: routeAccess[route],
+const matchers = Object.entries(routeAccess).map(([route, allowedRoles]) => ({
+  pattern: new RegExp(`^${route}$`),
+  allowedRoles,
 }));
 
 export default clerkMiddleware(async (auth, req) => {
@@ -18,10 +18,12 @@ export default clerkMiddleware(async (auth, req) => {
       ? "patient"
       : "sign-in";
 
-  const matchingRoute = matchers.find(({ matcher }) => matcher(req));
+  const matchingRoute = matchers.find(({ pattern }) =>
+    pattern.test(url.pathname)
+  );
 
   if (matchingRoute && !matchingRoute.allowedRoles.includes(role)) {
-    return NextResponse.redirect(new URL(`/${role}`, url.origin));
+    return NextResponse.redirect(new URL(getRoleHomePath(role), url.origin));
   }
 
   return NextResponse.next();

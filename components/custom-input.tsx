@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { Control, FieldPath, FieldValues } from 'react-hook-form';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from './ui/form';
 import { Input } from './ui/input';
@@ -10,6 +10,7 @@ import { Label } from './ui/label';
 import PhoneInput from 'react-phone-number-input'
 import { E164Number } from 'libphonenumber-js'
 import 'react-phone-number-input/style.css';
+import { detectDefaultPhoneCountry } from '@/lib/phone-country';
 
 
 
@@ -30,6 +31,8 @@ interface CustomProps<TFieldValues extends FieldValues = FieldValues, TTransform
 }
 
 const RenderInput = <TFieldValues extends FieldValues = FieldValues, TTransformedValues = TFieldValues>({ field, props }: {field: any; props: CustomProps<TFieldValues, TTransformedValues>}) => {
+  const defaultPhoneCountry = useMemo(() => detectDefaultPhoneCountry(), []);
+
   switch (props.type) {
     case "input":
         return (
@@ -48,7 +51,7 @@ const RenderInput = <TFieldValues extends FieldValues = FieldValues, TTransforme
       return (
         <FormControl>
           <PhoneInput
-            defaultCountry="US"
+            defaultCountry={defaultPhoneCountry}
             placeholder={props.placeholder}
             international
             withCountryCallingCode
@@ -62,7 +65,7 @@ const RenderInput = <TFieldValues extends FieldValues = FieldValues, TTransforme
 
     case "select":
       return (
-        <Select onValueChange={field.onChange} value={field?.value} disabled={props.disabled}>
+        <Select onValueChange={field.onChange} value={field?.value || undefined} disabled={props.disabled}>
           <FormControl>
             <SelectTrigger>
               <SelectValue placeholder={props.placeholder} />
@@ -195,25 +198,18 @@ interface SwitchProps {
 }
 
 export const SwitchInput = ({ data, setWorkSchedule }: SwitchProps) => {
-  // Initialize with all days
-  const [days, setDays] = useState<{ [key: string]: Day }>({});
-
-  // Initialize days on component mount
-  useEffect(() => {
+  const [days, setDays] = useState<{ [key: string]: Day }>(() => {
     const initialDays: { [key: string]: Day } = {};
-    data.forEach(item => {
-      initialDays[item.value] = { 
-        day: item.value, 
+    data.forEach((item) => {
+      initialDays[item.value] = {
+        day: item.value,
         isActive: false,
         start_time: "09:00",
-        close_time: "17:00"
+        close_time: "17:00",
       };
     });
-    setDays(initialDays);
-    
-    // Only include active days in the workSchedule (which should be none initially)
-    setWorkSchedule([]);
-  }, [data, setWorkSchedule]);
+    return initialDays;
+  });
 
   const toggleDay = (day: string, isActive: boolean) => {
     setDays(prev => ({
