@@ -949,22 +949,22 @@ const fetchKeywordGroups = async (): Promise<KeywordGroup[]> => {
 // Priority severity indicators
 const PRIORITY_INDICATORS = {
   [PriorityLevel.EMERGENCY]: {
-    color: "bg-red-500", 
-    textColor: "text-red-500",
-    bgColor: "bg-red-900/20",
-    borderColor: "border-red-500/40"
+    color: "bg-status-danger",
+    textColor: "text-status-danger-foreground",
+    bgColor: "bg-status-danger-subtle",
+    borderColor: "border-status-danger/30",
   },
   [PriorityLevel.URGENT]: {
-    color: "bg-amber-500", 
-    textColor: "text-amber-500",
-    bgColor: "bg-amber-900/20",
-    borderColor: "border-amber-500/40"
+    color: "bg-status-warning",
+    textColor: "text-status-warning-foreground",
+    bgColor: "bg-status-warning-subtle",
+    borderColor: "border-status-warning/30",
   },
   [PriorityLevel.NORMAL]: {
-    color: "bg-emerald-500", 
-    textColor: "text-emerald-500",
-    bgColor: "bg-emerald-900/20",
-    borderColor: "border-emerald-500/40"
+    color: "bg-status-success",
+    textColor: "text-status-success-foreground",
+    bgColor: "bg-status-success-subtle",
+    borderColor: "border-status-success/30",
   },
 };
 
@@ -1499,11 +1499,11 @@ if (doctors.length > 0) {
 
 
   const analyzeAppointmentPriority = useCallback((text: string) => {
-    console.log('🔍 analyzeAppointmentPriority called with:', text); // Debug log
+    console.log('ðŸ” analyzeAppointmentPriority called with:', text); // Debug log
     
     // Reset priority result when text is empty or too short
     if (!text || text.trim().length === 0) {
-      console.log('❌ Text too short, resetting priority result');
+      console.log('âŒ Text too short, resetting priority result');
       setPriorityResult(null);
       setLastAnalysisResult('');
       setMultiGroupResult(null);
@@ -1514,29 +1514,29 @@ if (doctors.length > 0) {
     }
     
     if (text.length < 2) {
-      console.log('❌ Text length < 2 characters');
+      console.log('âŒ Text length < 2 characters');
       return;
     }
     
     if (loadingKeywords) {
-      console.log('⏳ Keywords still loading, skipping analysis');
+      console.log('â³ Keywords still loading, skipping analysis');
       return;
     }
     
     if (keywordGroups.length === 0) {
-      console.log('❌ No keyword groups available');
+      console.log('âŒ No keyword groups available');
       return;
     }
     
-    console.log('✅ Starting analysis...');
+    console.log('âœ… Starting analysis...');
     setAnalyzingPriority(true);
     
     // Immediate analysis for better responsiveness
     const performAnalysis = () => {
       try {
-        console.log('🧠 Performing findOptimalPathWithDijkstra analysis...');
+        console.log('ðŸ§  Performing findOptimalPathWithDijkstra analysis...');
         const result = findOptimalPathWithDijkstra(text);
-        console.log('📊 Analysis result:', result);
+        console.log('ðŸ“Š Analysis result:', result);
         
         setPriorityResult(result);
   
@@ -1602,7 +1602,7 @@ if (doctors.length > 0) {
           }
         }
       } catch (error) {
-        console.error("❌ Error analyzing appointment priority:", error);
+        console.error("âŒ Error analyzing appointment priority:", error);
         toast.error("Error analyzing symptoms. Please try again.");
       } finally {
         setAnalyzingPriority(false);
@@ -1612,10 +1612,10 @@ if (doctors.length > 0) {
     // For single words or short inputs, analyze immediately
     // For longer inputs, use debouncing
     if (text.trim().split(/\s+/).length <= 2 || text.length <= 10) {
-      console.log('🚀 Immediate analysis for short input');
+      console.log('ðŸš€ Immediate analysis for short input');
       performAnalysis();
     } else {
-      console.log('⏱️ Debounced analysis for longer input');
+      console.log('â±ï¸ Debounced analysis for longer input');
       // Cancel previous timeout
       if (debounceTimeout) {
         clearTimeout(debounceTimeout);
@@ -1638,7 +1638,7 @@ if (doctors.length > 0) {
   ]);
 
   const forceAnalyze = useCallback(() => {
-    console.log('🔄 Force analyzing current note:', note);
+    console.log('ðŸ”„ Force analyzing current note:', note);
     if (note && note.trim().length > 0) {
       analyzeAppointmentPriority(note);
     }
@@ -1647,9 +1647,9 @@ if (doctors.length > 0) {
   
 
   useEffect(() => {
-    console.log('📝 Note changed to:', note);
-    console.log('🔢 Keyword groups length:', keywordGroups.length);
-    console.log('⏳ Loading keywords:', loadingKeywords);
+    console.log('ðŸ“ Note changed to:', note);
+    console.log('ðŸ”¢ Keyword groups length:', keywordGroups.length);
+    console.log('â³ Loading keywords:', loadingKeywords);
     
     // Add a small delay to ensure state is fully updated
     const analysisTimeout = setTimeout(() => {
@@ -1665,7 +1665,7 @@ if (doctors.length > 0) {
 // Update note when appointmentNote prop changes
 useEffect(() => {
   if (appointmentNote !== undefined && appointmentNote !== note) {
-    console.log('🔄 Updating note from prop:', appointmentNote);
+    console.log('ðŸ”„ Updating note from prop:', appointmentNote);
     setNote(appointmentNote);
   }
 }, [appointmentNote]); // Kept minimal dependencies
@@ -1753,68 +1753,64 @@ const handlePriorityOverride = (priority: PriorityLevel) => {
 
 
 return (
-  <div className={`space-y-6 p-6 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 rounded-xl border border-slate-700/50 ${className}`}>
-    {/* Header Section */}
-    <div className="flex items-center justify-between pb-4 border-b border-slate-700/50">
+  <div className={`space-y-6 rounded-lg border border-border bg-card p-5 text-card-foreground sm:p-6 ${className ?? ""}`}>
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
       <div className="flex items-center gap-3">
-        <div className="p-2 bg-teal-500/20 rounded-lg border border-teal-500/30">
-          <HeartPulse className="h-6 w-6 text-teal-400" />
+        <div className="rounded-md border border-border bg-primary/10 p-2 text-primary">
+          <HeartPulse className="h-5 w-5" aria-hidden="true" />
         </div>
         <div>
-          <h2 className="text-xl font-bold text-slate-200">Medical Priority Assessment</h2>
-          <p className="text-sm text-slate-400">Automated symptom analysis and department routing</p>
+          <h2 className="text-lg font-semibold text-foreground">Medical Priority Assessment</h2>
+          <p className="text-sm text-muted-foreground">Automated symptom analysis and department routing</p>
         </div>
       </div>
-      
+
       {loadingKeywords && (
-        <Alert className="w-auto bg-slate-800/50 border-slate-600/50">
-          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-teal-400"></div>
-          <AlertDescription className="ml-2 text-slate-300">
+        <Alert className="w-auto border-border bg-surface-subtle">
+          <div className="h-4 w-4 animate-spin rounded-full border-2 border-muted border-t-primary" />
+          <AlertDescription className="ml-2 text-muted-foreground">
             Loading medical database...
           </AlertDescription>
         </Alert>
       )}
     </div>
 
-    {/* Analysis Progress */}
     {analyzingPriority && (
-      <Alert className="border-teal-500/30 bg-teal-900/20">
-        <Activity className="h-5 w-5 text-teal-400 animate-pulse" />
-        <AlertTitle className="text-teal-300">Analysis in Progress</AlertTitle>
-        <AlertDescription className="text-teal-400">
-          Our system is evaluating symptoms and determining appropriate care priority...
+      <Alert variant="info">
+        <Activity className="h-5 w-5 animate-pulse" aria-hidden="true" />
+        <AlertTitle>Analysis in Progress</AlertTitle>
+        <AlertDescription>
+          Evaluating symptoms and determining appropriate care priority...
         </AlertDescription>
       </Alert>
     )}
 
-    {/* Priority Assessment Results */}
     {priorityResult && !analyzingPriority && (
       <div className="space-y-4">
-        {/* Priority Level Badge */}
-        <div className={`p-6 rounded-xl border ${PRIORITY_INDICATORS[priorityResult.level].bgColor} ${PRIORITY_INDICATORS[priorityResult.level].borderColor} backdrop-blur-sm`}>
-          <div className="flex items-center justify-between mb-4">
+        <div className={`rounded-lg border p-5 ${PRIORITY_INDICATORS[priorityResult.level].bgColor} ${PRIORITY_INDICATORS[priorityResult.level].borderColor}`}>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-4">
-              <div className={`p-3 rounded-full ${PRIORITY_INDICATORS[priorityResult.level].bgColor.replace('/20', '/30')} border ${PRIORITY_INDICATORS[priorityResult.level].borderColor}`}>
+              <div className={`rounded-full border p-3 bg-card ${PRIORITY_INDICATORS[priorityResult.level].borderColor}`}>
                 {priorityResult.level === PriorityLevel.EMERGENCY && (
-                  <AlertTriangle className={`h-8 w-8 ${PRIORITY_INDICATORS[priorityResult.level].textColor}`} />
+                  <AlertTriangle className={`h-7 w-7 ${PRIORITY_INDICATORS[priorityResult.level].textColor}`} aria-hidden="true" />
                 )}
                 {priorityResult.level === PriorityLevel.URGENT && (
-                  <Activity className={`h-8 w-8 ${PRIORITY_INDICATORS[priorityResult.level].textColor}`} />
+                  <Activity className={`h-7 w-7 ${PRIORITY_INDICATORS[priorityResult.level].textColor}`} aria-hidden="true" />
                 )}
                 {priorityResult.level === PriorityLevel.NORMAL && (
-                  <HeartPulse className={`h-8 w-8 ${PRIORITY_INDICATORS[priorityResult.level].textColor}`} />
+                  <HeartPulse className={`h-7 w-7 ${PRIORITY_INDICATORS[priorityResult.level].textColor}`} aria-hidden="true" />
                 )}
               </div>
               <div>
-                <div className="flex items-center gap-3">
-                  <h3 className={`text-2xl font-bold ${PRIORITY_INDICATORS[priorityResult.level].textColor}`}>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h3 className={`text-xl font-semibold ${PRIORITY_INDICATORS[priorityResult.level].textColor}`}>
                     {priorityResult.level.toUpperCase()} PRIORITY
                   </h3>
-                  <Badge variant="outline" className={`text-lg px-3 py-1 ${PRIORITY_INDICATORS[priorityResult.level].textColor} ${PRIORITY_INDICATORS[priorityResult.level].borderColor} bg-slate-800/50`}>
+                  <Badge variant="outline" className={`font-clinical bg-card px-2.5 py-0.5 text-sm ${PRIORITY_INDICATORS[priorityResult.level].textColor} ${PRIORITY_INDICATORS[priorityResult.level].borderColor}`}>
                     {priorityResult.score}/100
                   </Badge>
                 </div>
-                <p className="text-sm text-slate-400 mt-1">
+                <p className="mt-1 text-sm text-muted-foreground">
                   {priorityResult.level === PriorityLevel.EMERGENCY && "Immediate medical attention required"}
                   {priorityResult.level === PriorityLevel.URGENT && "Prompt medical care recommended"}
                   {priorityResult.level === PriorityLevel.NORMAL && "Standard appointment scheduling appropriate"}
@@ -1823,96 +1819,91 @@ return (
             </div>
           </div>
 
-          {/* Department Assignment */}
-          <Separator className="my-4 bg-slate-600/50" />
+          <Separator className="my-4" />
           <div className="space-y-3">
-            <Label className="text-base font-semibold text-slate-200">Recommended Department</Label>
+            <Label className="text-sm font-semibold text-foreground">Recommended Department</Label>
             {isManualSelection ? (
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <Select value={manualDepartment || priorityResult.suggestedDepartment} onValueChange={handleManualDepartmentChange}>
-                  <SelectTrigger className="max-w-xs bg-slate-800/50 border-slate-600/50 text-slate-200">
+                  <SelectTrigger className="max-w-xs bg-background">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="bg-slate-800 border-slate-600">
+                  <SelectContent>
                     {availableDepartments.map((dept) => (
-                      <SelectItem key={dept} value={dept} className="text-slate-200 focus:bg-slate-700">{dept}</SelectItem>
+                      <SelectItem key={dept} value={dept}>{dept}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-                <Button 
-                  variant="ghost" 
+                <Button
+                  variant="ghost"
                   size="sm"
-                  onClick={() => {setIsManualSelection(false); setManualDepartment('');}}
-                  className="text-slate-400 hover:text-slate-200 hover:bg-slate-700/50"
+                  onClick={() => { setIsManualSelection(false); setManualDepartment(''); }}
                 >
                   Reset to Auto
                 </Button>
               </div>
             ) : (
-              <div className="flex items-center justify-between p-3 bg-slate-800/50 rounded-lg border border-slate-600/50">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card p-3">
                 <div className="flex items-center gap-3">
-                  <div className="p-2 bg-teal-500/20 rounded border border-teal-500/30">
-                    <Building className="h-4 w-4 text-teal-400" />
+                  <div className="rounded border border-border bg-surface-subtle p-2 text-primary">
+                    <Building className="h-4 w-4" aria-hidden="true" />
                   </div>
-                  <span className="font-semibold text-slate-200">{priorityResult.suggestedDepartment}</span>
+                  <span className="font-medium text-foreground">{priorityResult.suggestedDepartment}</span>
                 </div>
                 {(isNurse || isAdmin) && (
-                <Button 
-                  variant="outline" 
-                  size="sm"
-                  onClick={() => {
-                    setManualDepartment(priorityResult.suggestedDepartment);
-                    setIsManualSelection(true);
-                  }}
-                  className="border-slate-600/50 text-slate-300 hover:bg-slate-700/50"
-                >
-                  Change Department
-                </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setManualDepartment(priorityResult.suggestedDepartment);
+                      setIsManualSelection(true);
+                    }}
+                  >
+                    Change Department
+                  </Button>
                 )}
               </div>
             )}
           </div>
         </div>
 
-        {/* Secondary Department Recommendations */}
         {multiGroupResult && multiGroupResult.hasCrossGroupMatches && multiGroupResult.secondaryGroups.length > 0 && (
-          <Alert className="border-amber-500/30 bg-amber-900/20">
-            <AlertTriangle className="h-4 w-4 text-amber-400" />
-            <AlertTitle className="text-amber-300">Additional Consultations Recommended</AlertTitle>
-            <AlertDescription className="text-amber-400 mt-2">
-              <div className="space-y-3">
-                {multiGroupResult.secondaryGroups.map((group, index) => (
-                  <div key={group.groupId} className="flex items-center justify-between p-3 bg-slate-800/50 rounded-lg border border-slate-600/50">
-                    <div className="flex-1">
-                      <div className="font-medium text-slate-200">{group.department}</div>
-                      <div className="text-sm text-slate-400 mt-1">
+          <Alert variant="warning">
+            <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+            <AlertTitle>Additional Consultations Recommended</AlertTitle>
+            <AlertDescription className="mt-2">
+              <div className="space-y-2.5">
+                {multiGroupResult.secondaryGroups.map((group) => (
+                  <div key={group.groupId} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-card p-3">
+                    <div className="flex-1 min-w-0">
+                      <div className="font-medium text-foreground">{group.department}</div>
+                      <div className="mt-1 text-xs text-muted-foreground">
                         Symptoms: {group.matchedKeywords.slice(0, 3).join(', ')}
                         {group.matchedKeywords.length > 3 && ` +${group.matchedKeywords.length - 3} more`}
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Badge variant="secondary" className={`${PRIORITY_INDICATORS[group.priority].textColor} bg-slate-700/50`}>
+                      <Badge variant="outline" className={PRIORITY_INDICATORS[group.priority].textColor}>
                         {group.priority}
                       </Badge>
-                      <span className="text-sm text-slate-400">{Math.round(group.score)}/100</span>
+                      <span className="font-clinical text-xs text-muted-foreground">{Math.round(group.score)}/100</span>
                     </div>
                   </div>
                 ))}
-                <p className="text-sm text-amber-400 bg-amber-900/30 p-2 rounded border border-amber-500/30">
-                  💡 Consider scheduling follow-up appointments with these specialists for comprehensive care.
+                <p className="text-xs">
+                  Consider scheduling follow-up appointments with these specialists for comprehensive care.
                 </p>
               </div>
             </AlertDescription>
           </Alert>
         )}
 
-        {/* Detected Symptoms */}
         {priorityResult.matchedKeywords.length > 0 && (
-          <div className="space-y-3">
-            <Label className="text-base font-semibold text-slate-200">Detected Medical Symptoms</Label>
+          <div className="space-y-2">
+            <Label className="text-sm font-semibold text-foreground">Detected Medical Symptoms</Label>
             <div className="flex flex-wrap gap-2">
               {priorityResult.matchedKeywords.map((keyword, index) => (
-                <Badge key={index} variant="secondary" className="px-3 py-1 text-sm bg-teal-900/30 text-teal-300 border border-teal-500/30">
+                <Badge key={index} variant="info" className="px-2.5 py-0.5 text-xs">
                   {keyword}
                 </Badge>
               ))}
@@ -1920,68 +1911,58 @@ return (
           </div>
         )}
 
-        {/* Priority Override Controls */}
-        {/* Only medical staff can override priority */}
-{(isNurse || isAdmin || isDoctor) && (
-        <div className="space-y-3">
-          <Label className="text-base font-semibold text-slate-200">Manual Priority Override</Label>
-          <div className="flex gap-3">
-            <Button
-              variant={priorityResult.level === PriorityLevel.EMERGENCY ? "default" : "outline"}
-              size="sm"
-              onClick={() => handlePriorityOverride(PriorityLevel.EMERGENCY)}
-              className={priorityResult.level === PriorityLevel.EMERGENCY 
-                ? 'bg-red-600 hover:bg-red-700 text-white border-red-500' 
-                : 'border-red-500/50 text-red-400 hover:bg-red-900/20 bg-slate-800/50'}
-            >
-              🚨 Emergency
-            </Button>
-            <Button
-              variant={priorityResult.level === PriorityLevel.URGENT ? "default" : "outline"}
-              size="sm"
-              onClick={() => handlePriorityOverride(PriorityLevel.URGENT)}
-              className={priorityResult.level === PriorityLevel.URGENT 
-                ? 'bg-amber-600 hover:bg-amber-700 text-white border-amber-500' 
-                : 'border-amber-500/50 text-amber-400 hover:bg-amber-900/20 bg-slate-800/50'}
-            >
-              ⚡ Urgent
-            </Button>
-            <Button
-              variant={priorityResult.level === PriorityLevel.NORMAL ? "default" : "outline"}
-              size="sm"
-              onClick={() => handlePriorityOverride(PriorityLevel.NORMAL)}
-              className={priorityResult.level === PriorityLevel.NORMAL 
-                ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-500' 
-                : 'border-emerald-500/50 text-emerald-400 hover:bg-emerald-900/20 bg-slate-800/50'}
-            >
-              ✅ Standard
-            </Button>
+        {(isNurse || isAdmin || isDoctor) && (
+          <div className="space-y-2.5">
+            <Label className="text-sm font-semibold text-foreground">Manual Priority Override</Label>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant={priorityResult.level === PriorityLevel.EMERGENCY ? "destructive" : "outline"}
+                size="sm"
+                onClick={() => handlePriorityOverride(PriorityLevel.EMERGENCY)}
+              >
+                Emergency
+              </Button>
+              <Button
+                variant={priorityResult.level === PriorityLevel.URGENT ? "default" : "outline"}
+                size="sm"
+                onClick={() => handlePriorityOverride(PriorityLevel.URGENT)}
+                className={priorityResult.level === PriorityLevel.URGENT
+                  ? 'border border-status-warning bg-status-warning-subtle text-status-warning-foreground hover:bg-status-warning-subtle/80'
+                  : 'border-status-warning/40 text-status-warning-foreground hover:bg-status-warning-subtle'}
+              >
+                Urgent
+              </Button>
+              <Button
+                variant={priorityResult.level === PriorityLevel.NORMAL ? "default" : "outline"}
+                size="sm"
+                onClick={() => handlePriorityOverride(PriorityLevel.NORMAL)}
+                className={priorityResult.level === PriorityLevel.NORMAL
+                  ? 'border border-status-success bg-status-success-subtle text-status-success-foreground hover:bg-status-success-subtle/80'
+                  : 'border-status-success/40 text-status-success-foreground hover:bg-status-success-subtle'}
+              >
+                Standard
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">Healthcare staff can manually adjust priority if clinical judgment differs from automated assessment.</p>
           </div>
-          <p className="text-xs text-slate-400">Healthcare staff can manually adjust priority if clinical judgment differs from automated assessment.</p>
-        </div>
         )}
 
-        {/* Analysis Details */}
-        
-        {priorityResult.pathTrace && priorityResult.pathTrace.length > 0 && (
+        {priorityResult.pathTrace && priorityResult.pathTrace.length > 0 && (isNurse || isAdmin || isDoctor) && (
           <Collapsible>
-          
             <CollapsibleTrigger asChild>
-            {(isNurse || isAdmin || isDoctor) && (
-              <Button variant="ghost" className="w-full justify-between p-3 h-auto text-slate-200 hover:bg-slate-700/50">
+              <Button variant="ghost" className="h-auto w-full justify-between p-3 text-foreground hover:bg-muted">
                 <span className="font-medium">View Detailed Analysis</span>
-                <ChevronDown className="h-4 w-4" />
+                <ChevronDown className="h-4 w-4" aria-hidden="true" />
               </Button>
-            )}
             </CollapsibleTrigger>
-            <CollapsibleContent className="space-y-2 mt-2">
-              <div className="bg-slate-800/50 p-4 rounded-lg border border-slate-600/50 backdrop-blur-sm">
-                <h4 className="font-medium text-slate-200 mb-2">System Analysis Steps:</h4>
-                <ol className="space-y-1">
+            <CollapsibleContent className="mt-2 space-y-2">
+              <div className="rounded-md border border-border bg-surface-subtle p-4">
+                <h4 className="mb-2 text-sm font-medium text-foreground">System Analysis Steps:</h4>
+                <ol className="space-y-1.5">
                   {priorityResult.pathTrace.map((trace, index) => (
-                    <li key={index} className="text-sm text-slate-400 flex gap-2">
-                      <span className="font-mono text-xs bg-slate-700/50 px-1 rounded text-slate-300 border border-slate-600/30">{index + 1}</span>
-                      {trace}
+                    <li key={index} className="flex gap-2 text-xs text-muted-foreground">
+                      <span className="font-clinical rounded border border-border bg-card px-1.5 text-foreground">{index + 1}</span>
+                      <span>{trace}</span>
                     </li>
                   ))}
                 </ol>
@@ -1992,395 +1973,60 @@ return (
       </div>
     )}
 
-{/* Doctor Assignment */}
-
-{priorityResult && (suggestedDoctors.length > 0 || doctors.length > 0) && (
-  <div className="space-y-4 p-4 bg-slate-800/50 rounded-lg border border-slate-600/50 backdrop-blur-sm">
-    <div className="flex items-center gap-2">
-      <User className="h-5 w-5 text-teal-400" />
-      <Label className="text-base font-semibold text-slate-200">Doctor Assignment</Label>
-    </div>
-    
-    <Select value={selectedDoctorId} onValueChange={handleDoctorChange}>
-      <SelectTrigger className="bg-slate-700/50 border-slate-600/50 text-slate-200">
-        <SelectValue placeholder="Select an available doctor..." />
-      </SelectTrigger>
-      <SelectContent className="bg-slate-800 border-slate-600">
-        {(suggestedDoctors.length > 0 ? suggestedDoctors : doctors).map((doctor) => {
-          // Calculate percentage from pending appointments (assuming max capacity of 10 for percentage calculation)
-          const pendingCount = doctorLoadFactors[doctor.id] || 0;
-          const loadPercentage = Math.min(100, Math.round((pendingCount / 10) * 100));
-          
-          return (
-            <SelectItem key={doctor.id} value={doctor.id} className="text-slate-200 focus:bg-slate-700">
-              <div className="flex items-center gap-2">
-                <span className="font-medium">Dr. {doctor.name}</span>
-                <Badge variant="outline" className="text-xs border-slate-500/50 text-slate-300">
-                  {doctor.specialization || doctor.department || 'General Practice'}
-                </Badge>
-                {doctorLoadFactors[doctor.id] !== undefined && (
-                  <span className={`text-xs px-2 py-1 rounded ${
-                    loadPercentage > 80 ? 'bg-red-900/30 text-red-400 border border-red-500/30' : 
-                    loadPercentage > 60 ? 'bg-amber-900/30 text-amber-400 border border-amber-500/30' : 
-                    'bg-emerald-900/30 text-emerald-400 border border-emerald-500/30'
-                  }`}>
-                    {loadPercentage}% load ({pendingCount} pending)
-                  </span>
-                )}
-              </div>
-            </SelectItem>
-          );
-        })}
-      </SelectContent>
-    </Select>
-    
-    <Alert className="border-teal-500/30 bg-teal-900/20">
-      <Info className="h-4 w-4 text-teal-400" />
-      <AlertDescription className="text-teal-400">
-        Doctors are automatically sorted by availability and specialty match to ensure optimal care assignment.
-        Kindly ask a nurse if you want to change your department, doctor or priority.
-      </AlertDescription>
-    </Alert>
-  </div>
-)}
-
-    {/* No Analysis State */}
-    {!priorityResult && !analyzingPriority && note.length >= 2 && !loadingKeywords && (
-      <Alert className="border-orange-500/30 bg-orange-900/20">
-        <AlertTriangle className="h-4 w-4 text-orange-400" />
-        <AlertTitle className="text-orange-300">No Medical Symptoms Detected</AlertTitle>
-        <AlertDescription className="text-orange-400">
-          <p>The system couldn't identify specific medical symptoms in the provided text.</p>
-          <p className="mt-2 font-medium">Suggestions:</p>
-          <ul className="list-disc list-inside mt-1 space-y-1">
-            <li>Use specific medical terminology (e.g., "chest pain" instead of "hurt")</li>
-            <li>Check spelling of medical terms</li>
-            <li>Include symptom duration and severity</li>
-            <li>Describe physical sensations clearly</li>
-          </ul>
-        </AlertDescription>
-      </Alert>
-    )}
-
-    {/* Empty State */}
-    {!note.trim() && !loadingKeywords && (
-      <div className="text-center py-12">
-        <div className="p-4 bg-teal-500/20 rounded-full w-20 h-20 mx-auto mb-4 flex items-center justify-center border border-teal-500/30">
-          <FileText className="h-10 w-10 text-teal-400" />
+    {priorityResult && (suggestedDoctors.length > 0 || doctors.length > 0) && (
+      <div className="space-y-3 rounded-lg border border-border bg-surface-subtle p-4">
+        <div className="flex items-center gap-2">
+          <User className="h-4 w-4 text-primary" aria-hidden="true" />
+          <Label className="text-sm font-semibold text-foreground">Doctor Assignment</Label>
         </div>
-        <h3 className="text-lg font-semibold text-slate-200 mb-2">Ready for Medical Assessment</h3>
-        <p className="text-slate-400 max-w-md mx-auto">
-          Enter patient symptoms or appointment notes in the text field above. 
-          Our Algoritm will automatically analyze the content and suggest appropriate care priority and department routing.
-          Medix Self-Triage Processing
-        </p>
-      </div>
-    )}
-  </div>
-);
-}
 
-export default AppointmentPriorityAnalyzer;
+        <Select value={selectedDoctorId} onValueChange={handleDoctorChange}>
+          <SelectTrigger className="bg-background">
+            <SelectValue placeholder="Select an available doctor..." />
+          </SelectTrigger>
+          <SelectContent>
+            {(suggestedDoctors.length > 0 ? suggestedDoctors : doctors).map((doctor) => {
+              const pendingCount = doctorLoadFactors[doctor.id] || 0;
+              const loadPercentage = Math.min(100, Math.round((pendingCount / 10) * 100));
 
+              return (
+                <SelectItem key={doctor.id} value={doctor.id}>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium">Dr. {doctor.name}</span>
+                    <Badge variant="outline" className="text-xs">
+                      {doctor.specialization || doctor.department || 'General Practice'}
+                    </Badge>
+                    {doctorLoadFactors[doctor.id] !== undefined && (
+                      <Badge variant={loadPercentage > 80 ? 'danger' : loadPercentage > 60 ? 'warning' : 'success'} className="font-clinical text-[11px]">
+                        {loadPercentage}% ({pendingCount} pending)
+                      </Badge>
+                    )}
+                  </div>
+                </SelectItem>
+              );
+            })}
+          </SelectContent>
+        </Select>
 
-{/*
-
-  
-
-
-  ORIGINAL CODE SNIPPET RETURN
-
-  return (
-  <div className={`space-y-6 p-6 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 rounded-xl border border-slate-700/50 ${className}`}>
-    {/* Header Section 
-    <div className="flex items-center justify-between pb-4 border-b border-slate-700/50">
-      <div className="flex items-center gap-3">
-        <div className="p-2 bg-teal-500/20 rounded-lg border border-teal-500/30">
-          <HeartPulse className="h-6 w-6 text-teal-400" />
-        </div>
-        <div>
-          <h2 className="text-xl font-bold text-slate-200">Medical Priority Assessment</h2>
-          <p className="text-sm text-slate-400">Automated symptom analysis and department routing</p>
-        </div>
-      </div>
-      
-      {loadingKeywords && (
-        <Alert className="w-auto bg-slate-800/50 border-slate-600/50">
-          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-teal-400"></div>
-          <AlertDescription className="ml-2 text-slate-300">
-            Loading medical database...
+        <Alert variant="info">
+          <Info className="h-4 w-4" aria-hidden="true" />
+          <AlertDescription>
+            Doctors are automatically sorted by availability and specialty match to ensure optimal care assignment.
+            Kindly ask a nurse if you want to change your department, doctor or priority.
           </AlertDescription>
         </Alert>
-      )}
-    </div>
-
-    {/* Analysis Progress 
-    {analyzingPriority && (
-      <Alert className="border-teal-500/30 bg-teal-900/20">
-        <Activity className="h-5 w-5 text-teal-400 animate-pulse" />
-        <AlertTitle className="text-teal-300">Analysis in Progress</AlertTitle>
-        <AlertDescription className="text-teal-400">
-          Our system is evaluating symptoms and determining appropriate care priority...
-        </AlertDescription>
-      </Alert>
-    )}
-
-    {/* Priority Assessment Results 
-    {priorityResult && !analyzingPriority && (
-      <div className="space-y-4">
-        {/* Priority Level Badge 
-        <div className={`p-6 rounded-xl border ${PRIORITY_INDICATORS[priorityResult.level].bgColor} ${PRIORITY_INDICATORS[priorityResult.level].borderColor} backdrop-blur-sm`}>
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-4">
-              <div className={`p-3 rounded-full ${PRIORITY_INDICATORS[priorityResult.level].bgColor.replace('/20', '/30')} border ${PRIORITY_INDICATORS[priorityResult.level].borderColor}`}>
-                {priorityResult.level === PriorityLevel.EMERGENCY && (
-                  <AlertTriangle className={`h-8 w-8 ${PRIORITY_INDICATORS[priorityResult.level].textColor}`} />
-                )}
-                {priorityResult.level === PriorityLevel.URGENT && (
-                  <Activity className={`h-8 w-8 ${PRIORITY_INDICATORS[priorityResult.level].textColor}`} />
-                )}
-                {priorityResult.level === PriorityLevel.NORMAL && (
-                  <HeartPulse className={`h-8 w-8 ${PRIORITY_INDICATORS[priorityResult.level].textColor}`} />
-                )}
-              </div>
-              <div>
-                <div className="flex items-center gap-3">
-                  <h3 className={`text-2xl font-bold ${PRIORITY_INDICATORS[priorityResult.level].textColor}`}>
-                    {priorityResult.level.toUpperCase()} PRIORITY
-                  </h3>
-                  <Badge variant="outline" className={`text-lg px-3 py-1 ${PRIORITY_INDICATORS[priorityResult.level].textColor} ${PRIORITY_INDICATORS[priorityResult.level].borderColor} bg-slate-800/50`}>
-                    {priorityResult.score}/100
-                  </Badge>
-                </div>
-                <p className="text-sm text-slate-400 mt-1">
-                  {priorityResult.level === PriorityLevel.EMERGENCY && "Immediate medical attention required"}
-                  {priorityResult.level === PriorityLevel.URGENT && "Prompt medical care recommended"}
-                  {priorityResult.level === PriorityLevel.NORMAL && "Standard appointment scheduling appropriate"}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Department Assignment 
-          <Separator className="my-4 bg-slate-600/50" />
-          <div className="space-y-3">
-            <Label className="text-base font-semibold text-slate-200">Recommended Department</Label>
-            {isManualSelection ? (
-              <div className="flex items-center gap-3">
-                <Select value={manualDepartment || priorityResult.suggestedDepartment} onValueChange={handleManualDepartmentChange}>
-                  <SelectTrigger className="max-w-xs bg-slate-800/50 border-slate-600/50 text-slate-200">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="bg-slate-800 border-slate-600">
-                    {availableDepartments.map((dept) => (
-                      <SelectItem key={dept} value={dept} className="text-slate-200 focus:bg-slate-700">{dept}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Button 
-                  variant="ghost" 
-                  size="sm"
-                  onClick={() => {setIsManualSelection(false); setManualDepartment('');}}
-                  className="text-slate-400 hover:text-slate-200 hover:bg-slate-700/50"
-                >
-                  Reset to Auto
-                </Button>
-              </div>
-            ) : (
-              <div className="flex items-center justify-between p-3 bg-slate-800/50 rounded-lg border border-slate-600/50">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-teal-500/20 rounded border border-teal-500/30">
-                    <Building className="h-4 w-4 text-teal-400" />
-                  </div>
-                  <span className="font-semibold text-slate-200">{priorityResult.suggestedDepartment}</span>
-                </div>
-                <Button 
-                  variant="outline" 
-                  size="sm"
-                  onClick={() => {
-                    setManualDepartment(priorityResult.suggestedDepartment);
-                    setIsManualSelection(true);
-                  }}
-                  className="border-slate-600/50 text-slate-300 hover:bg-slate-700/50"
-                >
-                  Change Department
-                </Button>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Secondary Department Recommendations 
-        {multiGroupResult && multiGroupResult.hasCrossGroupMatches && multiGroupResult.secondaryGroups.length > 0 && (
-          <Alert className="border-amber-500/30 bg-amber-900/20">
-            <AlertTriangle className="h-4 w-4 text-amber-400" />
-            <AlertTitle className="text-amber-300">Additional Consultations Recommended</AlertTitle>
-            <AlertDescription className="text-amber-400 mt-2">
-              <div className="space-y-3">
-                {multiGroupResult.secondaryGroups.map((group, index) => (
-                  <div key={group.groupId} className="flex items-center justify-between p-3 bg-slate-800/50 rounded-lg border border-slate-600/50">
-                    <div className="flex-1">
-                      <div className="font-medium text-slate-200">{group.department}</div>
-                      <div className="text-sm text-slate-400 mt-1">
-                        Symptoms: {group.matchedKeywords.slice(0, 3).join(', ')}
-                        {group.matchedKeywords.length > 3 && ` +${group.matchedKeywords.length - 3} more`}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Badge variant="secondary" className={`${PRIORITY_INDICATORS[group.priority].textColor} bg-slate-700/50`}>
-                        {group.priority}
-                      </Badge>
-                      <span className="text-sm text-slate-400">{Math.round(group.score)}/100</span>
-                    </div>
-                  </div>
-                ))}
-                <p className="text-sm text-amber-400 bg-amber-900/30 p-2 rounded border border-amber-500/30">
-                  💡 Consider scheduling follow-up appointments with these specialists for comprehensive care.
-                </p>
-              </div>
-            </AlertDescription>
-          </Alert>
-        )}
-
-        {/* Detected Symptoms 
-        {priorityResult.matchedKeywords.length > 0 && (
-          <div className="space-y-3">
-            <Label className="text-base font-semibold text-slate-200">Detected Medical Symptoms</Label>
-            <div className="flex flex-wrap gap-2">
-              {priorityResult.matchedKeywords.map((keyword, index) => (
-                <Badge key={index} variant="secondary" className="px-3 py-1 text-sm bg-teal-900/30 text-teal-300 border border-teal-500/30">
-                  {keyword}
-                </Badge>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Priority Override Controls 
-        <div className="space-y-3">
-          <Label className="text-base font-semibold text-slate-200">Manual Priority Override</Label>
-          <div className="flex gap-3">
-            <Button
-              variant={priorityResult.level === PriorityLevel.EMERGENCY ? "default" : "outline"}
-              size="sm"
-              onClick={() => handlePriorityOverride(PriorityLevel.EMERGENCY)}
-              className={priorityResult.level === PriorityLevel.EMERGENCY 
-                ? 'bg-red-600 hover:bg-red-700 text-white border-red-500' 
-                : 'border-red-500/50 text-red-400 hover:bg-red-900/20 bg-slate-800/50'}
-            >
-              🚨 Emergency
-            </Button>
-            <Button
-              variant={priorityResult.level === PriorityLevel.URGENT ? "default" : "outline"}
-              size="sm"
-              onClick={() => handlePriorityOverride(PriorityLevel.URGENT)}
-              className={priorityResult.level === PriorityLevel.URGENT 
-                ? 'bg-amber-600 hover:bg-amber-700 text-white border-amber-500' 
-                : 'border-amber-500/50 text-amber-400 hover:bg-amber-900/20 bg-slate-800/50'}
-            >
-              ⚡ Urgent
-            </Button>
-            <Button
-              variant={priorityResult.level === PriorityLevel.NORMAL ? "default" : "outline"}
-              size="sm"
-              onClick={() => handlePriorityOverride(PriorityLevel.NORMAL)}
-              className={priorityResult.level === PriorityLevel.NORMAL 
-                ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-500' 
-                : 'border-emerald-500/50 text-emerald-400 hover:bg-emerald-900/20 bg-slate-800/50'}
-            >
-              ✅ Standard
-            </Button>
-          </div>
-          <p className="text-xs text-slate-400">Healthcare staff can manually adjust priority if clinical judgment differs from automated assessment.</p>
-        </div>
-
-        {/* Analysis Details 
-        {priorityResult.pathTrace && priorityResult.pathTrace.length > 0 && (
-          <Collapsible>
-            <CollapsibleTrigger asChild>
-              <Button variant="ghost" className="w-full justify-between p-3 h-auto text-slate-200 hover:bg-slate-700/50">
-                <span className="font-medium">View Detailed Analysis</span>
-                <ChevronDown className="h-4 w-4" />
-              </Button>
-            </CollapsibleTrigger>
-            <CollapsibleContent className="space-y-2 mt-2">
-              <div className="bg-slate-800/50 p-4 rounded-lg border border-slate-600/50 backdrop-blur-sm">
-                <h4 className="font-medium text-slate-200 mb-2">System Analysis Steps:</h4>
-                <ol className="space-y-1">
-                  {priorityResult.pathTrace.map((trace, index) => (
-                    <li key={index} className="text-sm text-slate-400 flex gap-2">
-                      <span className="font-mono text-xs bg-slate-700/50 px-1 rounded text-slate-300 border border-slate-600/30">{index + 1}</span>
-                      {trace}
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            </CollapsibleContent>
-          </Collapsible>
-        )}
       </div>
     )}
 
-{/* Doctor Assignment 
-{priorityResult && (suggestedDoctors.length > 0 || doctors.length > 0) && (
-  <div className="space-y-4 p-4 bg-slate-800/50 rounded-lg border border-slate-600/50 backdrop-blur-sm">
-    <div className="flex items-center gap-2">
-      <User className="h-5 w-5 text-teal-400" />
-      <Label className="text-base font-semibold text-slate-200">Doctor Assignment</Label>
-    </div>
-    
-    <Select value={selectedDoctorId} onValueChange={handleDoctorChange}>
-      <SelectTrigger className="bg-slate-700/50 border-slate-600/50 text-slate-200">
-        <SelectValue placeholder="Select an available doctor..." />
-      </SelectTrigger>
-      <SelectContent className="bg-slate-800 border-slate-600">
-        {(suggestedDoctors.length > 0 ? suggestedDoctors : doctors).map((doctor) => {
-          // Calculate percentage from pending appointments (assuming max capacity of 10 for percentage calculation)
-          const pendingCount = doctorLoadFactors[doctor.id] || 0;
-          const loadPercentage = Math.min(100, Math.round((pendingCount / 10) * 100));
-          
-          return (
-            <SelectItem key={doctor.id} value={doctor.id} className="text-slate-200 focus:bg-slate-700">
-              <div className="flex items-center gap-2">
-                <span className="font-medium">Dr. {doctor.name}</span>
-                <Badge variant="outline" className="text-xs border-slate-500/50 text-slate-300">
-                  {doctor.specialization || doctor.department || 'General Practice'}
-                </Badge>
-                {doctorLoadFactors[doctor.id] !== undefined && (
-                  <span className={`text-xs px-2 py-1 rounded ${
-                    loadPercentage > 80 ? 'bg-red-900/30 text-red-400 border border-red-500/30' : 
-                    loadPercentage > 60 ? 'bg-amber-900/30 text-amber-400 border border-amber-500/30' : 
-                    'bg-emerald-900/30 text-emerald-400 border border-emerald-500/30'
-                  }`}>
-                    {loadPercentage}% load ({pendingCount} pending)
-                  </span>
-                )}
-              </div>
-            </SelectItem>
-          );
-        })}
-      </SelectContent>
-    </Select>
-    
-    <Alert className="border-teal-500/30 bg-teal-900/20">
-      <Info className="h-4 w-4 text-teal-400" />
-      <AlertDescription className="text-teal-400">
-        Doctors are automatically sorted by availability and specialty match to ensure optimal care assignment.
-      </AlertDescription>
-    </Alert>
-  </div>
-)}
-
-    {/* No Analysis State 
     {!priorityResult && !analyzingPriority && note.length >= 2 && !loadingKeywords && (
-      <Alert className="border-orange-500/30 bg-orange-900/20">
-        <AlertTriangle className="h-4 w-4 text-orange-400" />
-        <AlertTitle className="text-orange-300">No Medical Symptoms Detected</AlertTitle>
-        <AlertDescription className="text-orange-400">
-          <p>The system couldn't identify specific medical symptoms in the provided text.</p>
+      <Alert variant="warning">
+        <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+        <AlertTitle>No Medical Symptoms Detected</AlertTitle>
+        <AlertDescription>
+          <p>The system could not identify specific medical symptoms in the provided text.</p>
           <p className="mt-2 font-medium">Suggestions:</p>
-          <ul className="list-disc list-inside mt-1 space-y-1">
-            <li>Use specific medical terminology (e.g., "chest pain" instead of "hurt")</li>
+          <ul className="mt-1 list-inside list-disc space-y-1">
+            <li>Use specific medical terminology (e.g., &quot;chest pain&quot; instead of &quot;hurt&quot;)</li>
             <li>Check spelling of medical terms</li>
             <li>Include symptom duration and severity</li>
             <li>Describe physical sensations clearly</li>
@@ -2389,17 +2035,14 @@ export default AppointmentPriorityAnalyzer;
       </Alert>
     )}
 
-    {/* Empty State 
     {!note.trim() && !loadingKeywords && (
-      <div className="text-center py-12">
-        <div className="p-4 bg-teal-500/20 rounded-full w-20 h-20 mx-auto mb-4 flex items-center justify-center border border-teal-500/30">
-          <FileText className="h-10 w-10 text-teal-400" />
+      <div className="py-10 text-center">
+        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-border bg-surface-subtle text-primary">
+          <FileText className="h-7 w-7" aria-hidden="true" />
         </div>
-        <h3 className="text-lg font-semibold text-slate-200 mb-2">Ready for Medical Assessment</h3>
-        <p className="text-slate-400 max-w-md mx-auto">
-          Enter patient symptoms or appointment notes in the text field above. 
-          Our Algoritm will automatically analyze the content and suggest appropriate care priority and department routing.
-          Medix Self-Triage Processing
+        <h3 className="mb-1.5 text-base font-semibold text-foreground">Ready for Medical Assessment</h3>
+        <p className="mx-auto max-w-md text-sm text-muted-foreground">
+          Enter patient symptoms or appointment notes above. Hygieia will analyze the content and suggest an appropriate care priority and department routing.
         </p>
       </div>
     )}
@@ -2408,8 +2051,3 @@ export default AppointmentPriorityAnalyzer;
 }
 
 export default AppointmentPriorityAnalyzer;
-  
-  
-  
-  */}
-

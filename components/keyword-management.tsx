@@ -98,9 +98,9 @@ const DEPARTMENTS = [
 ];
 
 const PRIORITY_COLORS = {
-  [PriorityLevel.EMERGENCY]: "bg-red-500 text-white",
-  [PriorityLevel.URGENT]: "bg-amber-500 text-white",
-  [PriorityLevel.NORMAL]: "bg-emerald-500 text-white",
+  [PriorityLevel.EMERGENCY]: "bg-status-danger-subtle text-status-danger-foreground border-status-danger/30",
+  [PriorityLevel.URGENT]: "bg-status-warning-subtle text-status-warning-foreground border-status-warning/30",
+  [PriorityLevel.NORMAL]: "bg-status-success-subtle text-status-success-foreground border-status-success/30",
 };
 
 const PRIORITY_ICONS = {
@@ -417,26 +417,25 @@ const openEditKeyword = (keyword: Keyword) => {
   }
 
   return (
-    <div className="space-y-6 p-6 bg-gray-900 min-h-screen text-gray-100">
-      {/* Header Section */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-gray-800 pb-6">
-        <div className="space-y-2">
-          <h1 className="text-2xl font-bold tracking-tight text-white">Keyword Management</h1>
-          <p className="text-gray-400 text-sm">
-            Manage symptom keywords and their priority classifications with advanced analysis settings
+    <div className="space-y-6">
+      <div className="flex flex-col justify-between gap-4 border-b border-border pb-4 sm:flex-row sm:items-center">
+        <div className="space-y-1">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">Keyword Management</h1>
+          <p className="text-sm text-muted-foreground">
+            Manage symptom keywords and their priority classifications with advanced analysis settings.
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <Dialog open={isAdvancedSettingsOpen} onOpenChange={setIsAdvancedSettingsOpen}>
             <DialogTrigger asChild>
-              <Button variant="outline" className="flex items-center gap-2 bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-700 hover:text-white">
-                <Settings className="h-4 w-4" />
+              <Button variant="outline" size="sm" className="gap-2">
+                <Settings className="h-4 w-4" aria-hidden="true" />
                 Settings
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-lg bg-gray-900 border-gray-700">
+            <DialogContent className="max-w-lg">
               <DialogHeader>
-                <DialogTitle className="text-white">Advanced Analysis Settings</DialogTitle>
+                <DialogTitle>Advanced Analysis Settings</DialogTitle>
               </DialogHeader>
               <AdvancedSettingsComponent
                 settings={settings}
@@ -445,91 +444,99 @@ const openEditKeyword = (keyword: Keyword) => {
               />
             </DialogContent>
           </Dialog>
-          
+
           <Dialog open={isGroupDialogOpen} onOpenChange={setIsGroupDialogOpen}>
             <DialogTrigger asChild>
-              <Button onClick={() => { resetGroupForm(); setEditingGroup(null); }} className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white">
-                <Plus className="h-4 w-4" />
+              <Button
+                size="sm"
+                onClick={() => { resetGroupForm(); setEditingGroup(null); }}
+                className="gap-2"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
                 Add Group
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-lg bg-gray-900 border-gray-700">
+            <DialogContent className="max-w-lg">
               <DialogHeader>
-                <DialogTitle className="text-white">
+                <DialogTitle>
                   {editingGroup ? 'Edit Keyword Group' : 'Create Keyword Group'}
                 </DialogTitle>
               </DialogHeader>
               <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
-                    <Label htmlFor="name" className="text-gray-300">Group Name *</Label>
+                    <Label htmlFor="name">Group Name *</Label>
                     <Input
                       id="name"
                       value={groupForm.name}
-                      onChange={(e) => setGroupForm({...groupForm, name: e.target.value})}
+                      onChange={(e) => setGroupForm({ ...groupForm, name: e.target.value })}
                       placeholder="Emergency Symptoms"
-                      className="bg-gray-800 border-gray-700 text-white placeholder-gray-500"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="department" className="text-gray-300">Department *</Label>
-                    <Select value={groupForm.department} onValueChange={(value) => setGroupForm({...groupForm, department: value})}>
-                      <SelectTrigger className="bg-gray-800 border-gray-700 text-white">
+                    <Label htmlFor="department">Department *</Label>
+                    <Select
+                      value={groupForm.department}
+                      onValueChange={(value) => setGroupForm({ ...groupForm, department: value })}
+                    >
+                      <SelectTrigger>
                         <SelectValue placeholder="Select department" />
                       </SelectTrigger>
-                      <SelectContent className="bg-gray-800 border-gray-700">
+                      <SelectContent>
                         {DEPARTMENTS.map((dept) => (
-                          <SelectItem key={dept} value={dept} className="text-gray-300 focus:bg-gray-700">{dept}</SelectItem>
+                          <SelectItem key={dept} value={dept}>{dept}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </div>
                 </div>
-                
-                <div className="grid grid-cols-2 gap-4">
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
-                    <Label className="text-gray-300">Priority Level</Label>
-                    <Select value={groupForm.priority} onValueChange={(value: PriorityLevel) => setGroupForm({...groupForm, priority: value})}>
-                      <SelectTrigger className="bg-gray-800 border-gray-700 text-white">
+                    <Label>Priority Level</Label>
+                    <Select
+                      value={groupForm.priority}
+                      onValueChange={(value: PriorityLevel) => setGroupForm({ ...groupForm, priority: value })}
+                    >
+                      <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent className="bg-gray-800 border-gray-700">
-                        <SelectItem value={PriorityLevel.EMERGENCY} className="text-gray-300 focus:bg-gray-700">🚨 Emergency</SelectItem>
-                        <SelectItem value={PriorityLevel.URGENT} className="text-gray-300 focus:bg-gray-700">⚡ Urgent</SelectItem>
-                        <SelectItem value={PriorityLevel.NORMAL} className="text-gray-300 focus:bg-gray-700">💚 Normal</SelectItem>
+                      <SelectContent>
+                        <SelectItem value={PriorityLevel.EMERGENCY}>Emergency</SelectItem>
+                        <SelectItem value={PriorityLevel.URGENT}>Urgent</SelectItem>
+                        <SelectItem value={PriorityLevel.NORMAL}>Normal</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-gray-300">Base Score: {groupForm.baseScore}</Label>
+                    <Label>Base Score: <span className="font-clinical">{groupForm.baseScore}</span></Label>
                     <Slider
                       value={[groupForm.baseScore]}
-                      onValueChange={(value) => setGroupForm({...groupForm, baseScore: value[0]})}
+                      onValueChange={(value) => setGroupForm({ ...groupForm, baseScore: value[0] })}
                       min={10}
                       max={100}
                       step={5}
-                      className="mt-3 shad-slider"
+                      className="mt-3"
                     />
                   </div>
                 </div>
-                
+
                 <div className="space-y-2">
-                  <Label htmlFor="description" className="text-gray-300">Description</Label>
+                  <Label htmlFor="description">Description</Label>
                   <Textarea
                     id="description"
                     value={groupForm.description}
-                    onChange={(e) => setGroupForm({...groupForm, description: e.target.value})}
+                    onChange={(e) => setGroupForm({ ...groupForm, description: e.target.value })}
                     placeholder="Optional description for this keyword group..."
                     rows={3}
-                    className="bg-gray-800 border-gray-700 text-white placeholder-gray-500"
                   />
                 </div>
               </div>
               <DialogFooter>
-                <Button variant="outline" onClick={() => setIsGroupDialogOpen(false)} className="bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-700">
+                <Button variant="outline" onClick={() => setIsGroupDialogOpen(false)}>
                   Cancel
                 </Button>
-                <Button onClick={editingGroup ? handleUpdateGroup : handleCreateGroup} className="bg-emerald-600 hover:bg-emerald-700 text-white">
+                <Button onClick={editingGroup ? handleUpdateGroup : handleCreateGroup}>
                   {editingGroup ? 'Update Group' : 'Create Group'}
                 </Button>
               </DialogFooter>
@@ -537,150 +544,147 @@ const openEditKeyword = (keyword: Keyword) => {
           </Dialog>
         </div>
       </div>
-  
-      {/* Search and Stats Bar */}
-      <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
+
+      <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
         <div className="relative w-full sm:w-96">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-500" />
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input
             placeholder="Search groups, departments, or keywords..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-10 bg-gray-800 border-gray-700 text-white placeholder-gray-500"
+            className="pl-9"
           />
         </div>
-        <div className="flex items-center gap-4 text-sm text-gray-400">
-          <span className="font-mono">{filteredGroups.length} of {groups.length} groups</span>
-          <span className="font-mono">{groups.reduce((acc, group) => acc + group.keywords.length, 0)} total keywords</span>
+        <div className="flex items-center gap-4 font-clinical text-xs text-muted-foreground">
+          <span>{filteredGroups.length} of {groups.length} groups</span>
+          <span>{groups.reduce((acc, group) => acc + group.keywords.length, 0)} keywords</span>
         </div>
       </div>
-  
-      {/* Settings Overview Card */}
-      <Card className="border-gray-800 bg-gray-900/50 border-dashed">
-        <CardContent className="pt-6">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="font-semibold flex items-center gap-2 text-white">
-              <Activity className="h-4 w-4 text-emerald-500" />
+
+      <Card className="border-dashed bg-surface-subtle shadow-none">
+        <CardContent className="pt-5">
+          <div className="mb-3 flex items-center justify-between">
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <Activity className="h-4 w-4 text-primary" aria-hidden="true" />
               Current Analysis Settings
             </h3>
-            <Button 
-              variant="ghost" 
-              size="sm" 
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => setIsAdvancedSettingsOpen(true)}
-              className="text-xs text-gray-400 hover:text-white hover:bg-gray-800"
+              className="text-xs"
             >
               Modify
             </Button>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-            <div className="text-center p-3 bg-gray-800/50 rounded-lg border border-gray-800">
-              <div className="text-2xl font-bold text-emerald-500 font-mono">{settings.sensitivityLevel}%</div>
-              <div className="text-xs text-gray-400 uppercase tracking-wide">Sensitivity</div>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+            <div className="rounded-md border border-border bg-card p-3 text-center">
+              <div className="font-clinical text-xl font-semibold text-primary">{settings.sensitivityLevel}%</div>
+              <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Sensitivity</div>
             </div>
-            <div className="text-center p-3 bg-gray-800/50 rounded-lg border border-gray-800">
-              <div className="text-2xl font-bold text-emerald-500 font-mono">{settings.showPartialMatches ? '✓' : '✗'}</div>
-              <div className="text-xs text-gray-400 uppercase tracking-wide">Partial Match</div>
+            <div className="rounded-md border border-border bg-card p-3 text-center">
+              <div className="font-clinical text-xl font-semibold text-foreground">{settings.showPartialMatches ? 'On' : 'Off'}</div>
+              <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Partial Match</div>
             </div>
-            <div className="text-center p-3 bg-gray-800/50 rounded-lg border border-gray-800">
-              <div className="text-2xl font-bold text-emerald-500 font-mono">{settings.enableSymptomCombinations ? '✓' : '✗'}</div>
-              <div className="text-xs text-gray-400 uppercase tracking-wide">Combinations</div>
+            <div className="rounded-md border border-border bg-card p-3 text-center">
+              <div className="font-clinical text-xl font-semibold text-foreground">{settings.enableSymptomCombinations ? 'On' : 'Off'}</div>
+              <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Combinations</div>
             </div>
-            <div className="text-center p-3 bg-gray-800/50 rounded-lg border border-gray-800">
-              <div className="text-2xl font-bold text-amber-500 font-mono">{settings.urgentThreshold}</div>
-              <div className="text-xs text-gray-400 uppercase tracking-wide">Urgent</div>
+            <div className="rounded-md border border-border bg-card p-3 text-center">
+              <div className="font-clinical text-xl font-semibold text-status-warning-foreground">{settings.urgentThreshold}</div>
+              <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Urgent</div>
             </div>
-            <div className="text-center p-3 bg-gray-800/50 rounded-lg border border-gray-800">
-              <div className="text-2xl font-bold text-red-500 font-mono">{settings.emergencyThreshold}</div>
-              <div className="text-xs text-gray-400 uppercase tracking-wide">Emergency</div>
+            <div className="rounded-md border border-border bg-card p-3 text-center">
+              <div className="font-clinical text-xl font-semibold text-status-danger-foreground">{settings.emergencyThreshold}</div>
+              <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Emergency</div>
             </div>
           </div>
         </CardContent>
       </Card>
-  
-      {/* Groups Grid */}
-      {loading ? (
-        <div className="flex items-center justify-center h-64">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-500"></div>
-        </div>
-      ) : groups.length === 0 ? (
-        <Card className="border-dashed border-gray-700 bg-gray-900/30">
-          <CardContent className="text-center py-12">
-            <div className="mx-auto w-24 h-24 bg-gray-800 rounded-full flex items-center justify-center mb-4 border border-gray-700">
-              <Tag className="h-8 w-8 text-gray-500" />
+
+      {groups.length === 0 ? (
+        <Card className="border-dashed bg-surface-subtle shadow-none">
+          <CardContent className="py-12 text-center">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-border bg-card text-muted-foreground">
+              <Tag className="h-6 w-6" aria-hidden="true" />
             </div>
-            <h3 className="text-xl font-semibold mb-2 text-white">No keyword groups found</h3>
-            <p className="text-gray-400 mb-6 max-w-sm mx-auto">
-              Create your first keyword group to start managing symptoms and priorities
+            <h3 className="text-base font-semibold text-foreground">No keyword groups found</h3>
+            <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
+              Create your first keyword group to start managing symptoms and priorities.
             </p>
-            <Button onClick={() => setIsGroupDialogOpen(true)} className="bg-emerald-600 hover:bg-emerald-700 text-white">
-              <Plus className="h-4 w-4 mr-2" />
+            <Button size="sm" onClick={() => setIsGroupDialogOpen(true)} className="mt-4 gap-2">
+              <Plus className="h-4 w-4" aria-hidden="true" />
               Create First Group
             </Button>
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-4">
+        <div className="grid gap-3">
           {filteredGroups.map((group) => {
             const PriorityIcon = PRIORITY_ICONS[group.priority];
             return (
-              <Card key={group.id} className="overflow-hidden hover:bg-gray-800/50 transition-all border-gray-800 bg-gray-900/50">
-                <CardHeader className="pb-4">
-                  <div className="flex justify-between items-start">
+              <Card key={group.id} className="shadow-none transition-colors hover:bg-surface-subtle/60">
+                <CardHeader className="pb-3">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <div className={`p-2 rounded-lg ${PRIORITY_COLORS[group.priority]} border border-gray-700`}>
-                        <PriorityIcon className="h-5 w-5" />
+                      <div className={`rounded-md border p-2 ${PRIORITY_COLORS[group.priority]}`}>
+                        <PriorityIcon className="h-4 w-4" aria-hidden="true" />
                       </div>
                       <div className="space-y-1">
-                        <CardTitle className="text-lg text-white">{group.name}</CardTitle>
-                        <div className="flex items-center gap-2">
-                          <Badge variant="outline" className="text-xs bg-gray-800 border-gray-700 text-gray-300">
-                            {group.department}
-                          </Badge>
-                          <Badge className={`${PRIORITY_COLORS[group.priority]} text-xs border border-gray-700`}>
+                        <CardTitle className="text-base">{group.name}</CardTitle>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge variant="outline" className="text-xs">{group.department}</Badge>
+                          <Badge variant="outline" className={`text-xs capitalize ${PRIORITY_COLORS[group.priority]}`}>
                             {group.priority.toLowerCase()}
                           </Badge>
-                          <div className="text-sm text-gray-400 font-mono">
+                          <span className="font-clinical text-xs text-muted-foreground">
                             Score: {group.baseScore}
-                          </div>
+                          </span>
                         </div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5">
                       <Button
                         variant="outline"
                         size="sm"
                         onClick={() => setSelectedGroup(group)}
-                        className="flex items-center gap-2 bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-700 hover:text-white"
+                        className="gap-1.5 text-xs"
                       >
-                        <Tag className="h-4 w-4" />
+                        <Tag className="h-3.5 w-3.5" aria-hidden="true" />
                         Keywords ({group.keywords.length})
                       </Button>
                       <Button
                         variant="ghost"
-                        size="sm"
+                        size="icon"
+                        className="h-8 w-8"
                         onClick={() => openEditGroup(group)}
-                        className="text-gray-400 hover:text-white hover:bg-gray-800"
+                        aria-label={`Edit ${group.name}`}
                       >
-                        <Edit className="h-4 w-4" />
+                        <Edit className="h-4 w-4" aria-hidden="true" />
                       </Button>
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
-                          <Button variant="ghost" size="sm" className="text-red-400 hover:text-red-300 hover:bg-gray-800">
-                            <Trash2 className="h-4 w-4" />
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-destructive hover:text-destructive"
+                            aria-label={`Delete ${group.name}`}
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
                           </Button>
                         </AlertDialogTrigger>
-                        <AlertDialogContent className="bg-gray-900 border-gray-700">
+                        <AlertDialogContent>
                           <AlertDialogHeader>
-                            <AlertDialogTitle className="text-white">Delete Keyword Group</AlertDialogTitle>
-                            <AlertDialogDescription className="text-gray-400">
-                              Are you sure you want to delete "{group.name}"? This will permanently remove all {group.keywords.length} keywords in this group.
+                            <AlertDialogTitle>Delete Keyword Group</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Are you sure you want to delete &quot;{group.name}&quot;? This will permanently remove all {group.keywords.length} keywords in this group.
                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
-                            <AlertDialogCancel className="bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-700">Cancel</AlertDialogCancel>
-                            <AlertDialogAction 
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction
                               onClick={() => handleDeleteGroup(group.id)}
-                              className="bg-red-600 hover:bg-red-700 text-white"
+                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                             >
                               Delete Group
                             </AlertDialogAction>
@@ -690,43 +694,22 @@ const openEditKeyword = (keyword: Keyword) => {
                     </div>
                   </div>
                   {group.description && (
-                    <p className="text-sm text-gray-400 mt-3 pl-11">
-                      {group.description}
-                    </p>
+                    <p className="mt-2 text-sm text-muted-foreground">{group.description}</p>
                   )}
                 </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-gray-400 font-mono">Keywords ({group.keywords.length})</span>
-                      {group.keywords.length > 8 && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setSelectedGroup(group)}
-                          className="text-xs text-gray-400 hover:text-white hover:bg-gray-800"
-                        >
-                          View All
-                        </Button>
-                      )}
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {group.keywords.slice(0, 8).map((keyword) => (
-                        <Badge 
-                          key={keyword.id} 
-                          className={`${keyword.color || KEYWORD_COLORS[0].value} border border-gray-700 text-xs font-mono`}
-                          variant="outline"
-                        >
-                          {keyword.text}
-                          {keyword.weight !== 1.0 && <span className="ml-1 opacity-70">({keyword.weight}x)</span>}
-                        </Badge>
-                      ))}
-                      {group.keywords.length > 8 && (
-                        <Badge variant="secondary" className="text-xs bg-gray-800 border-gray-700 text-gray-400 font-mono">
-                          +{group.keywords.length - 8} more
-                        </Badge>
-                      )}
-                    </div>
+                <CardContent className="pt-0">
+                  <div className="flex flex-wrap gap-1.5">
+                    {group.keywords.slice(0, 8).map((keyword) => (
+                      <Badge key={keyword.id} variant="secondary" className="font-clinical text-xs">
+                        {keyword.text}
+                        {keyword.weight !== 1.0 && <span className="ml-1 opacity-70">({keyword.weight}x)</span>}
+                      </Badge>
+                    ))}
+                    {group.keywords.length > 8 && (
+                      <Badge variant="outline" className="font-clinical text-xs">
+                        +{group.keywords.length - 8} more
+                      </Badge>
+                    )}
                   </div>
                 </CardContent>
               </Card>
@@ -734,256 +717,225 @@ const openEditKeyword = (keyword: Keyword) => {
           })}
         </div>
       )}
-  
-      {/* Enhanced Keyword Management Dialog */}
+
       {selectedGroup && (
         <Dialog open={!!selectedGroup} onOpenChange={() => setSelectedGroup(null)}>
-          <DialogContent className="max-w-5xl max-h-[90vh] overflow-hidden flex flex-col bg-gray-900 border-gray-700">
-            <DialogHeader className="pb-4 border-b border-gray-800">
-              <DialogTitle className="flex items-center gap-3 text-white">
-                <div className={`p-2 rounded-lg ${PRIORITY_COLORS[selectedGroup.priority]} border border-gray-700`}>
-                  {React.createElement(PRIORITY_ICONS[selectedGroup.priority], { className: "h-5 w-5" })}
+          <DialogContent className="flex max-h-[90vh] max-w-4xl flex-col overflow-hidden">
+            <DialogHeader className="border-b border-border pb-3">
+              <DialogTitle className="flex items-center gap-2.5">
+                <div className={`rounded-md border p-1.5 ${PRIORITY_COLORS[selectedGroup.priority]}`}>
+                  {React.createElement(PRIORITY_ICONS[selectedGroup.priority], { className: "h-4 w-4" })}
                 </div>
-                Manage Keywords - {selectedGroup.name}
+                Manage Keywords — {selectedGroup.name}
               </DialogTitle>
             </DialogHeader>
-            
-            <div className="flex-1 overflow-hidden flex flex-col space-y-4">
-              {/* Action Bar */}
-              <div className="flex flex-wrap gap-2 pt-2">
+
+            <div className="flex flex-1 flex-col gap-4 overflow-hidden">
+              <div className="flex flex-wrap gap-2 pt-1">
                 <Dialog open={isKeywordDialogOpen} onOpenChange={setIsKeywordDialogOpen}>
                   <DialogTrigger asChild>
-                    <Button onClick={() => { resetKeywordForm(); setEditingKeyword(null); }} className="bg-emerald-600 hover:bg-emerald-700 text-white">
-                      <Plus className="h-4 w-4 mr-2" />
+                    <Button size="sm" onClick={() => { resetKeywordForm(); setEditingKeyword(null); }}>
+                      <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
                       Add Keyword
                     </Button>
                   </DialogTrigger>
-                  <DialogContent className="max-w-md bg-gray-900 border-gray-700">
+                  <DialogContent className="max-w-md">
                     <DialogHeader>
-                      <DialogTitle className="text-white">
-                        {editingKeyword ? 'Edit Keyword' : 'Add New Keyword'}
-                      </DialogTitle>
+                      <DialogTitle>{editingKeyword ? 'Edit Keyword' : 'Add New Keyword'}</DialogTitle>
                     </DialogHeader>
                     <div className="space-y-4">
                       <div className="space-y-2">
-                        <Label htmlFor="keyword" className="text-gray-300">Keyword/Phrase *</Label>
+                        <Label htmlFor="keyword">Keyword/Phrase *</Label>
                         <Input
                           id="keyword"
                           value={keywordForm.text}
-                          onChange={(e) => setKeywordForm({...keywordForm, text: e.target.value})}
+                          onChange={(e) => setKeywordForm({ ...keywordForm, text: e.target.value })}
                           placeholder="e.g., chest pain, difficulty breathing"
-                          className="bg-gray-800 border-gray-700 text-white placeholder-gray-500"
                         />
                       </div>
-                      
+
                       <div className="space-y-2">
-                        <Label className="text-gray-300">Color Theme</Label>
+                        <Label>Color Tag</Label>
                         <div className="grid grid-cols-4 gap-2">
                           {KEYWORD_COLORS.map((color) => (
                             <button
                               key={color.value}
                               type="button"
-                              onClick={() => setKeywordForm({...keywordForm, color: color.value})}
-                              className={`p-3 rounded-lg border-2 transition-all ${
-                                keywordForm.color === color.value 
-                                  ? 'border-emerald-500 ring-2 ring-emerald-500/20' 
-                                  : 'border-gray-700 hover:border-gray-600'
+                              onClick={() => setKeywordForm({ ...keywordForm, color: color.value })}
+                              className={`rounded-md border-2 p-2 transition-all ${
+                                keywordForm.color === color.value
+                                  ? 'border-primary ring-2 ring-primary/20'
+                                  : 'border-border hover:border-primary/40'
                               }`}
                             >
-                              <div 
-                                className={`w-full h-6 rounded ${color.value} flex items-center justify-center text-xs font-medium border border-gray-700`}
-                              >
+                              <div className={`flex h-6 w-full items-center justify-center rounded text-xs font-medium ${color.value}`}>
                                 Aa
                               </div>
                             </button>
                           ))}
                         </div>
                       </div>
-                      
+
                       <div className="space-y-2">
-                        <Label className="text-gray-300">Weight: {keywordForm.weight}x</Label>
+                        <Label>Weight: <span className="font-clinical">{keywordForm.weight}x</span></Label>
                         <Slider
                           value={[keywordForm.weight]}
-                          onValueChange={(value) => setKeywordForm({...keywordForm, weight: value[0]})}
+                          onValueChange={(value) => setKeywordForm({ ...keywordForm, weight: value[0] })}
                           min={0.1}
                           max={2.0}
                           step={0.1}
-                          className="mt-2 shad-slider"
+                          className="mt-2"
                         />
-                        <p className="text-xs text-gray-400">
-                          Higher weight increases importance in analysis
-                        </p>
                       </div>
-                      
-                      <div className="flex items-center justify-between p-3 bg-gray-800/50 rounded-lg border border-gray-800">
+
+                      <div className="flex items-center justify-between rounded-md border border-border bg-surface-subtle p-3">
                         <div>
-                          <Label htmlFor="partial" className="text-gray-300">Partial Matching</Label>
-                          <p className="text-xs text-gray-400">Allow substring matches</p>
+                          <Label htmlFor="partial">Partial Matching</Label>
+                          <p className="text-xs text-muted-foreground">Allow substring matches</p>
                         </div>
                         <Switch
                           id="partial"
                           checked={keywordForm.isPartialMatch}
-                          onCheckedChange={(checked) => setKeywordForm({...keywordForm, isPartialMatch: checked})}
-                          className="switch"
+                          onCheckedChange={(checked) => setKeywordForm({ ...keywordForm, isPartialMatch: checked })}
                         />
                       </div>
                     </div>
                     <DialogFooter>
-                      <Button variant="outline" onClick={() => setIsKeywordDialogOpen(false)} className="bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-700">
+                      <Button variant="outline" onClick={() => setIsKeywordDialogOpen(false)}>
                         Cancel
                       </Button>
-                      <Button onClick={editingKeyword ? handleUpdateKeyword : handleAddKeyword} className="bg-emerald-600 hover:bg-emerald-700 text-white">
+                      <Button onClick={editingKeyword ? handleUpdateKeyword : handleAddKeyword}>
                         {editingKeyword ? 'Update Keyword' : 'Add Keyword'}
                       </Button>
                     </DialogFooter>
                   </DialogContent>
                 </Dialog>
-                
+
                 <Dialog>
                   <DialogTrigger asChild>
-                    <Button variant="outline" className="bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-700 hover:text-white">
-                      <Upload className="h-4 w-4 mr-2" />
+                    <Button variant="outline" size="sm">
+                      <Upload className="mr-1.5 h-4 w-4" aria-hidden="true" />
                       Bulk Import
                     </Button>
                   </DialogTrigger>
-                  <DialogContent className="max-w-md bg-gray-900 border-gray-700">
+                  <DialogContent className="max-w-md">
                     <DialogHeader>
-                      <DialogTitle className="text-white">Bulk Import Keywords</DialogTitle>
+                      <DialogTitle>Bulk Import Keywords</DialogTitle>
                     </DialogHeader>
-                    <div className="bg-gray-800/30 border border-gray-700 rounded-lg p-3 mb-4">
-  <h4 className="text-sm font-medium text-white mb-2">Import Rules:</h4>
-  <ul className="text-xs text-gray-400 space-y-1">
-    <li>• Words with underscores become phrases: <code className="bg-gray-800 px-1 rounded">chest_pain</code> → "chest pain"</li>
-    <li>• Words without underscores remain single: <code className="bg-gray-800 px-1 rounded">fever</code> → "fever"</li>
-    <li>• Separate multiple keywords with spaces or new lines</li>
-    <li>• Duplicates will be automatically removed</li>
-  </ul>
-</div>
-                    <div className="space-y-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="bulk" className="text-gray-300">Keywords (one per line)</Label>
-                        <Textarea
-  id="bulk"
-  value={bulkKeywords}
-  onChange={(e) => setBulkKeywords(e.target.value)}
-  placeholder="chest_pain heart_attack difficulty breathing shortness_of_breath&#10;fever headache nausea&#10;back_pain leg_pain"
-  rows={8}
-  className="font-mono text-sm bg-gray-800 border-gray-700 text-white placeholder-gray-500"
-/>
-<p className="text-xs text-gray-400">
-  Enter keywords separated by spaces or new lines. Use underscores for multi-word keywords (e.g., "chest_pain" becomes "chest pain").
-</p>
-                      </div>
+                    <div className="rounded-md border border-border bg-surface-subtle p-3 text-xs text-muted-foreground">
+                      <p className="mb-1.5 font-medium text-foreground">Import Rules:</p>
+                      <ul className="space-y-1">
+                        <li>• Use underscores for phrases: <code className="rounded bg-muted px-1">chest_pain</code> → &quot;chest pain&quot;</li>
+                        <li>• Separate keywords with spaces or new lines</li>
+                        <li>• Duplicates are automatically removed</li>
+                      </ul>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="bulk">Keywords</Label>
+                      <Textarea
+                        id="bulk"
+                        value={bulkKeywords}
+                        onChange={(e) => setBulkKeywords(e.target.value)}
+                        placeholder="chest_pain heart_attack&#10;fever headache nausea"
+                        rows={7}
+                        className="font-clinical text-sm"
+                      />
                     </div>
                     <DialogFooter>
-                      <Button variant="outline" onClick={() => setBulkKeywords('')} className="bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-700">
-                        Cancel
+                      <Button variant="outline" onClick={() => setBulkKeywords('')}>
+                        Clear
                       </Button>
-                      <Button onClick={handleBulkAddKeywords} className="bg-emerald-600 hover:bg-emerald-700 text-white">
-                        Import Keywords
-                      </Button>
+                      <Button onClick={handleBulkAddKeywords}>Import Keywords</Button>
                     </DialogFooter>
                   </DialogContent>
                 </Dialog>
               </div>
-  
-              {/* Keywords List */}
-              <div className="flex-1 overflow-y-auto remove-scrollbar">
-                <div className="border border-gray-800 rounded-lg h-full flex flex-col bg-gray-900/50">
-                  <div className="p-3 bg-gray-800/50 border-b border-gray-800">
-                    <div className="flex items-center justify-between">
-                      <h4 className="font-medium text-white">Keywords ({selectedGroup.keywords.length})</h4>
-                      {selectedGroup.keywords.length > 0 && (
-                        <div className="text-sm text-gray-400 font-mono">
-                          Total weight: {selectedGroup.keywords.reduce((sum, k) => sum + k.weight, 0).toFixed(1)}
-                        </div>
-                      )}
+
+              <div className="flex flex-1 flex-col overflow-hidden rounded-md border border-border">
+                <div className="flex items-center justify-between border-b border-border bg-surface-subtle px-3.5 py-2.5 text-sm">
+                  <span className="font-medium text-foreground">
+                    Keywords ({selectedGroup.keywords.length})
+                  </span>
+                  {selectedGroup.keywords.length > 0 && (
+                    <span className="font-clinical text-xs text-muted-foreground">
+                      Total weight: {selectedGroup.keywords.reduce((sum, k) => sum + k.weight, 0).toFixed(1)}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex-1 overflow-y-auto p-2">
+                  {selectedGroup.keywords.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-10 text-center">
+                      <Tag className="mb-2 h-6 w-6 text-muted-foreground" aria-hidden="true" />
+                      <p className="text-sm font-medium text-foreground">No keywords yet</p>
+                      <Button size="sm" onClick={() => setIsKeywordDialogOpen(true)} className="mt-3">
+                        Add Keyword
+                      </Button>
                     </div>
-                  </div>
-                  <div className="flex-1 overflow-y-auto">
-                    {selectedGroup.keywords.length === 0 ? (
-                      <div className="flex flex-col items-center justify-center h-full text-center p-8">
-                        <div className="w-16 h-16 bg-gray-800 rounded-full flex items-center justify-center mb-4 border border-gray-700">
-                          <Tag className="h-6 w-6 text-gray-500" />
-                        </div>
-                        <h4 className="font-medium mb-2 text-white">No keywords yet</h4>
-                        <p className="text-sm text-gray-400 mb-4">
-                          Add your first keyword to get started
-                        </p>
-                        <Button 
-                          size="sm" 
-                          onClick={() => setIsKeywordDialogOpen(true)}
-                          className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                  ) : (
+                    <div className="space-y-1">
+                      {selectedGroup.keywords.map((keyword) => (
+                        <div
+                          key={keyword.id}
+                          className="group flex items-center justify-between rounded-md px-3 py-2 transition-colors hover:bg-muted/60"
                         >
-                          Add Keyword
-                        </Button>
-                      </div>
-                    ) : (
-                      <div className="p-2 space-y-1">
-                        {selectedGroup.keywords.map((keyword) => (
-                          <div 
-                            key={keyword.id} 
-                            className="flex items-center justify-between p-3 hover:bg-gray-800/50 rounded-lg transition-colors group border border-transparent hover:border-gray-700"
-                          >
-                            <div className="flex items-center gap-3">
-                              <Badge 
-                                className={`${keyword.color || KEYWORD_COLORS[0].value} border border-gray-700 font-mono`}
-                                variant="outline"
-                              >
-                                {keyword.text}
-                              </Badge>
-                              <div className="flex items-center gap-2 text-xs text-gray-400">
-                                {keyword.weight !== 1.0 && (
-                                  <span className="bg-gray-800 border border-gray-700 px-2 py-1 rounded font-mono">
-                                    {keyword.weight}x weight
-                                  </span>
-                                )}
-                                {keyword.isPartialMatch && (
-                                  <span className="bg-gray-800 border border-gray-700 px-2 py-1 rounded font-mono">
-                                    partial match
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => openEditKeyword(keyword)}
-                                className="text-gray-400 hover:text-white hover:bg-gray-800"
-                              >
-                                <Edit className="h-3 w-3" />
-                              </Button>
-                              <AlertDialog>
-                                <AlertDialogTrigger asChild>
-                                  <Button variant="ghost" size="sm" className="text-red-400 hover:text-red-300 hover:bg-gray-800">
-                                    <Trash2 className="h-3 w-3" />
-                                  </Button>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent className="bg-gray-900 border-gray-700">
-                                  <AlertDialogHeader>
-                                    <AlertDialogTitle className="text-white">Delete Keyword</AlertDialogTitle>
-                                    <AlertDialogDescription className="text-gray-400">
-                                      Are you sure you want to delete the keyword "{keyword.text}"? This action cannot be undone.
-                                    </AlertDialogDescription>
-                                  </AlertDialogHeader>
-                                  <AlertDialogFooter>
-                                    <AlertDialogCancel className="bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-700">Cancel</AlertDialogCancel>
-                                    <AlertDialogAction 
-                                      onClick={() => handleDeleteKeyword(keyword.id)}
-                                      className="bg-red-600 hover:bg-red-700 text-white"
-                                    >
-                                      Delete
-                                    </AlertDialogAction>
-                                  </AlertDialogFooter>
-                                </AlertDialogContent>
-                              </AlertDialog>
-                            </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge variant="secondary" className="font-clinical text-xs">
+                              {keyword.text}
+                            </Badge>
+                            {keyword.weight !== 1.0 && (
+                              <span className="font-clinical text-xs text-muted-foreground">
+                                {keyword.weight}x
+                              </span>
+                            )}
+                            {keyword.isPartialMatch && (
+                              <span className="text-xs text-muted-foreground">partial</span>
+                            )}
                           </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                          <div className="flex items-center gap-1">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7"
+                              onClick={() => openEditKeyword(keyword)}
+                              aria-label={`Edit ${keyword.text}`}
+                            >
+                              <Edit className="h-3.5 w-3.5" aria-hidden="true" />
+                            </Button>
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-7 w-7 text-destructive hover:text-destructive"
+                                  aria-label={`Delete ${keyword.text}`}
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>Delete Keyword</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    Are you sure you want to delete &quot;{keyword.text}&quot;? This cannot be undone.
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                  <AlertDialogAction
+                                    onClick={() => handleDeleteKeyword(keyword.id)}
+                                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                  >
+                                    Delete
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -992,4 +944,4 @@ const openEditKeyword = (keyword: Keyword) => {
       )}
     </div>
   );
-  }
+};

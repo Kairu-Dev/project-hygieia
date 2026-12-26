@@ -15,7 +15,7 @@ export const ProfileImage = ({
   textClassName?: string;
   bgColor?: string;
 }) => {
-  if (url)
+  if (url) {
     return (
       <Image
         src={url}
@@ -23,23 +23,26 @@ export const ProfileImage = ({
         height={40}
         width={40}
         className={cn(
-          "flex md:hidden lg:block w-10 h-10 rounded-full object-cover",
+          "flex h-10 w-10 shrink-0 rounded-full border border-border object-cover md:hidden lg:block",
           className
         )}
       />
     );
+  }
 
   if (name) {
     return (
       <div
         className={cn(
-          "flex md:hidden lg:flex w-10 h-10 rounded-full text-white text-base items-center justify-center font-light",
+          "flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-sm font-semibold text-primary md:hidden lg:flex",
           className
         )}
-        style={{ backgroundColor: bgColor || "#2563eb" }}
+        style={bgColor ? { backgroundColor: bgColor, color: "#ffffff" } : undefined}
       >
-        <p className={textClassName}>{getInitials(name)}</p>
+        <span className={textClassName}>{getInitials(name)}</span>
       </div>
     );
   }
+
+  return null;
 };

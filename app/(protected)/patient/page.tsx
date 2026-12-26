@@ -1,147 +1,116 @@
 
-import AvailableDoctors from '@/components/available-doctor'
-import { AppointmentChart } from '@/components/charts/appointment-chart'
-import { StatSummary } from '@/components/charts/stat-summary'
-import PatientRatingContainer from '@/components/patient-rating-container'
-import StatCard from '@/components/stat-card'
-import RecentAppointments from '@/components/tables/recent-appointments'
-import { Button } from '@/components/ui/button'
-import { AvailableDoctorProps } from '@/types/data-types'
-import { getPatientDashboardStatistics } from '@/utils/services/patientFetchInfo'
-import { currentUser } from '@clerk/nextjs/server'
-import { Briefcase, BriefcaseBusiness, BriefcaseMedical } from 'lucide-react'
-import Link from 'next/link'
-import { redirect } from 'next/navigation'
-import React from 'react'
+import AvailableDoctors from '@/components/available-doctor';
+import { AppointmentChart } from '@/components/charts/appointment-chart';
+import { StatSummary } from '@/components/charts/stat-summary';
+import PatientRatingContainer from '@/components/patient-rating-container';
+import StatCard from '@/components/stat-card';
+import RecentAppointments from '@/components/tables/recent-appointments';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { AvailableDoctorProps } from '@/types/data-types';
+import { getPatientDashboardStatistics } from '@/utils/services/patientFetchInfo';
+import { currentUser } from '@clerk/nextjs/server';
+import { Briefcase, BriefcaseBusiness, BriefcaseMedical, XCircle } from 'lucide-react';
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import React from 'react';
 
-const PatientDashBoard = async() => {
-  
-  const user = await currentUser()
+const PatientDashBoard = async () => {
+  const user = await currentUser();
 
-  
-/* eslint-disable */
-const { data, appointmentCounts, last5Records, totalAppointments, availableDoctor, monthlyData } = 
-  await getPatientDashboardStatistics(user?.id!);
+  /* eslint-disable */
+  const { data, appointmentCounts, last5Records, totalAppointments, availableDoctor, monthlyData } =
+    await getPatientDashboardStatistics(user?.id!);
 
-  if(user && !data) {
-    redirect("/patient/registration/");
+  if (user && !data) {
+    redirect('/patient/registration/');
   }
 
   if (!data) return null;
 
-  
-
-  
-
-  
-
-
   const cardData = [
     {
-      title: "appointments",
-      value: totalAppointments,
+      title: 'Appointments',
+      value: totalAppointments ?? 0,
       icon: Briefcase,
-      className: "bg-blue-600/15",
-      iconClassName: "bg-blue-600 text-blue-400",
-      note: "Total appointments",
+      iconClassName: 'bg-primary/10 text-primary border-primary/20',
+      note: 'Total appointments',
+      link: '/record/appointments',
     },
     {
-      title: "cancelled",
-      value: appointmentCounts?.CANCELLED,
-      icon: Briefcase,
-      className: "bg-rose-600/15",
-      iconClassName: "bg-rose-600/25 text-rose-600",
-      note: "Cancelled Appointments",
-    },
-    /* eslint-disable @typescript-eslint/no-non-null-asserted-optional-chain */
-    {
-      title: "pending",
-      value: appointmentCounts?.PENDING! + appointmentCounts?.SCHEDULED!,
+      title: 'Pending',
+      value: (appointmentCounts?.PENDING ?? 0) + (appointmentCounts?.SCHEDULED ?? 0),
       icon: BriefcaseBusiness,
-      className: "bg-yellow-600/15",
-      iconClassName: "bg-yellow-600/25 text-yellow-600",
-      note: "Pending Appointments",
+      iconClassName: 'bg-status-warning-subtle text-status-warning-foreground border-status-warning/20',
+      note: 'Pending & scheduled',
+      link: '/record/appointments',
     },
-    /* eslint-enable @typescript-eslint/no-non-null-asserted-optional-chain */
     {
-      title: "completed",
-      value: appointmentCounts?.COMPLETED,
+      title: 'Completed',
+      value: appointmentCounts?.COMPLETED ?? 0,
       icon: BriefcaseMedical,
-      className: "bg-emerald-600/15",
-      iconClassName: "bg-emerald-600/25 text-emerald-600",
-      note: "Successfull appointments",
+      iconClassName: 'bg-status-success-subtle text-status-success-foreground border-status-success/20',
+      note: 'Completed visits',
+      link: '/record/appointments',
+    },
+    {
+      title: 'Cancelled',
+      value: appointmentCounts?.CANCELLED ?? 0,
+      icon: XCircle,
+      iconClassName: 'bg-status-danger-subtle text-status-danger-foreground border-status-danger/20',
+      note: 'Cancelled appointments',
+      link: '/record/appointments',
     },
   ];
 
-  //console.log(monthlyData);
-
-   
   return (
-    <div className="py-2 px-2 flex flex-col rounded-xl xl:flex-row gap-6">
-      {/*Left Section*/}
-
-      <div className="w-full xl:w-[69%]"> {/* Originally w-full check global.css*/}
-
-        <div className="bg-black-800 p-4 rounded-xl mb-8">
-
-          <div className="flex items-center justify-between mb-4">
-
-            <h1 
-            className=" font-bold text-lg xl:text-2xl text-green-500">
-
-              Welcome { data?.first_name || user?.firstName }
-
-            </h1>
-
-            <div className="space-x-2">
-              <Button className="shad-primary-btn"size={"sm"}>
+    <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+      <div className="flex flex-col gap-6 xl:col-span-8">
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+                Welcome, {data?.first_name || user?.firstName}
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                Track your appointments, available physicians, and care history
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="font-clinical px-2.5 py-1 text-xs">
                 {new Date().getFullYear()}
-              </Button>
-
-              <Button variant="outline" className="hover:underline" size="sm">
+              </Badge>
+              <Button variant="outline" size="sm" asChild>
                 <Link href="/patient/self">View Profile</Link>
               </Button>
             </div>
-
           </div>
 
-
-          <div className="w-full flex flex-wrap gap-5">
-                { cardData?.map((el, id) => (
-                  <StatCard key={id} {...el} link="#" />
-                ))}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {cardData.map((el) => (
+              <StatCard key={el.title} {...el} />
+            ))}
           </div>
+        </section>
 
+        <div className="h-[380px] sm:h-[420px]">
+          <AppointmentChart data={monthlyData} />
         </div>
 
-        <div className="h-[500px]">
-                <AppointmentChart data={monthlyData} />
-        </div>
-
-        <div className="bg-black-800 rounded-xl p-4 mt-8">
-           <RecentAppointments data={last5Records} />
-        </div>
-
+        <RecentAppointments data={last5Records} />
       </div>
 
-      {/*Right Section*/}
+      <aside className="flex flex-col gap-6 xl:col-span-4">
+        <div className="h-[380px]">
+          <StatSummary data={appointmentCounts} total={totalAppointments} />
+        </div>
 
-      <div className="w-full xl:w-[30%]"> 
+        <AvailableDoctors data={availableDoctor as AvailableDoctorProps} />
 
-            <div className="w-full h-[450px] mb-8">
-
-             <StatSummary data={appointmentCounts} total={totalAppointments} /> 
-
-            </div>
-
-             <AvailableDoctors data={availableDoctor as AvailableDoctorProps} /> 
-
-             <PatientRatingContainer />
-      </div>
-      
+        <PatientRatingContainer />
+      </aside>
     </div>
+  );
+};
 
-  )
-}
-
-export default PatientDashBoard
+export default PatientDashBoard;

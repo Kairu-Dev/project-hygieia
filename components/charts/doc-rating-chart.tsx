@@ -10,20 +10,21 @@ export const RatingChart = ({
   totalRatings: number;
   averageRating: number;
 }) => {
-  const negative = 5 - averageRating;
+  const safeAverage = Number.isFinite(averageRating) ? averageRating : 0;
+  const remaining = Math.max(0, 5 - safeAverage);
 
   const data = [
-    { name: "Positive", value: averageRating, fill: "#00c2b8" },
-    { name: "Negative", value: negative, fill: "#1f2937" },
+    { name: "Positive", value: safeAverage, fill: "var(--primary)" },
+    { name: "Remaining", value: remaining, fill: "var(--muted)" },
   ];
 
   return (
-    <div className="bg-black-800 rounded-lg border border-gray-800 h-80 relative">
-      <div className="flex items-center justify-between p-4 border-b border-gray-800">
-        <h1 className="text-xl font-semibold text-white">Ratings</h1>
+    <div className="relative h-72 rounded-lg border border-border bg-card">
+      <div className="flex items-center justify-between border-b border-border px-4 py-3">
+        <h2 className="text-base font-semibold text-foreground sm:text-lg">Ratings</h2>
       </div>
 
-      <div className="relative h-64">
+      <div className="relative h-56">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie
@@ -32,85 +33,27 @@ export const RatingChart = ({
               endAngle={0}
               data={data}
               cx="50%"
-              cy="60%"
-              innerRadius={70}
-              outerRadius={100}
+              cy="62%"
+              innerRadius={64}
+              outerRadius={92}
               strokeWidth={0}
             />
           </PieChart>
         </ResponsiveContainer>
-        
-        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/4 text-center">
-          <h1 className="text-3xl font-bold text-teal-400">{averageRating?.toFixed(1)}</h1>
-          <p className="text-xs text-gray-500">of max ratings</p>
+
+        <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/4 text-center">
+          <p className="font-clinical text-3xl font-semibold text-foreground">
+            {safeAverage.toFixed(1)}
+          </p>
+          <p className="text-xs text-muted-foreground">of 5.0 max</p>
         </div>
-        
-        {/* Moved to bottom-right corner */}
-        <div className="absolute bottom-4 right-6 text-right">
-          <h2 className="font-medium text-amber-500">
+
+        <div className="absolute bottom-3 right-4 text-right">
+          <p className="font-clinical text-xs font-medium text-muted-foreground">
             Rated by {totalRatings} patients
-          </h2>
+          </p>
         </div>
       </div>
     </div>
   );
 };
-
-
-
-{/*
-
-"use client";
-
-import React from "react";
-import { PieChart, Pie, Sector, Cell, ResponsiveContainer } from "recharts";
-
-export const RatingChart = ({
-  totalRatings,
-  averageRating,
-}: {
-  totalRatings: number;
-  averageRating: number;
-}) => {
-  const negative = 5 - averageRating;
-
-  const data = [
-    { name: "Positive", value: averageRating, fill: "#2ecc71" },
-    { name: "Negative", value: negative, fill: "#e74c3c" },
-  ];
-
-  return (
-    <div className="bg-black-800 p-4 rounded-md h-80 relative">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Ratings</h1>
-      </div>
-
-      <ResponsiveContainer width={"100%"} height={"100%"}>
-        <PieChart>
-          <Pie
-            dataKey={"value"}
-            startAngle={180}
-            endAngle={0}
-            data={data}
-            cx={"50%"}
-            cy={"50%"}
-            innerRadius={70}
-            fill="#8884d8"
-          />
-        </PieChart>
-      </ResponsiveContainer>
-
-      <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-center">
-        <h1 className="text-2xl font-bold">{averageRating?.toFixed(1)}</h1>
-        <p className="text-xs text-gray-500">of max ratings</p>
-      </div>
-
-      <h2 className="font-medium absolute bottom-16 left-0 right-0 m-auto text-center">
-        Rated by {totalRatings} patients
-      </h2>
-    </div>
-  );
-};
-
-
-*/}

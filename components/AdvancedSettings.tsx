@@ -67,14 +67,14 @@ export const AdvancedSettingsComponent: React.FC<AdvancedSettingsComponentProps>
             max={100}
             step={5}
             onValueChange={(value) => onSettingChange('sensitivityLevel', value[0])}
-            className="py-2 shad-slider"
+            className="py-2"
           />
           <p className="text-xs text-muted-foreground">
             Higher values increase detection accuracy but may catch more false positives
           </p>
         </div>
         
-        <div className="flex items-center justify-between p-3 bg-muted/20 rounded-lg">
+        <div className="flex items-center justify-between p-3 bg-surface-subtle border border-border rounded-lg">
           <div className="space-y-1">
             <div className="text-sm font-medium">Partial Match Recognition</div>
             <div className="text-xs text-muted-foreground">
@@ -84,11 +84,10 @@ export const AdvancedSettingsComponent: React.FC<AdvancedSettingsComponentProps>
           <Switch
             checked={settings.showPartialMatches}
             onCheckedChange={(value) => onSettingChange('showPartialMatches', value)}
-            className="shad-switch"
           />
         </div>
         
-        <div className="flex items-center justify-between p-3 bg-muted/20 rounded-lg">
+        <div className="flex items-center justify-between p-3 bg-surface-subtle border border-border rounded-lg">
           <div className="space-y-1">
             <div className="text-sm font-medium">Symptom Combinations</div>
             <div className="text-xs text-muted-foreground">
@@ -98,7 +97,6 @@ export const AdvancedSettingsComponent: React.FC<AdvancedSettingsComponentProps>
           <Switch
             checked={settings.enableSymptomCombinations}
             onCheckedChange={(value) => onSettingChange('enableSymptomCombinations', value)}
-            className="shad-switch"
           />
         </div>
       </div>
@@ -117,9 +115,9 @@ export const AdvancedSettingsComponent: React.FC<AdvancedSettingsComponentProps>
             <div className="flex justify-between items-center">
               <div className="flex items-center gap-2">
                 <span className="text-sm font-medium">Urgent Priority</span>
-                <div className="w-3 h-3 bg-amber-500 rounded-full"></div>
+                <div className="w-2.5 h-2.5 bg-status-warning rounded-full"></div>
               </div>
-              <span className="text-xs bg-amber-50 text-amber-800 px-2 py-1 rounded font-mono">
+              <span className="font-clinical text-xs bg-status-warning-subtle text-status-warning-foreground border border-status-warning/25 px-2 py-0.5 rounded">
                 {settings.urgentThreshold}/100
               </span>
             </div>
@@ -129,7 +127,7 @@ export const AdvancedSettingsComponent: React.FC<AdvancedSettingsComponentProps>
               max={80}
               step={5}
               onValueChange={(value) => onSettingChange('urgentThreshold', value[0])}
-              className="py-2 shad-slider"
+              className="py-2"
             />
             <p className="text-xs text-muted-foreground">
               Scores above this threshold will be marked as urgent
@@ -140,9 +138,9 @@ export const AdvancedSettingsComponent: React.FC<AdvancedSettingsComponentProps>
             <div className="flex justify-between items-center">
               <div className="flex items-center gap-2">
                 <span className="text-sm font-medium">Emergency Priority</span>
-                <div className="w-3 h-3 bg-red-500 rounded-full"></div>
+                <div className="w-2.5 h-2.5 bg-status-danger rounded-full"></div>
               </div>
-              <span className="text-xs bg-red-50 text-red-800 px-2 py-1 rounded font-mono">
+              <span className="font-clinical text-xs bg-status-danger-subtle text-status-danger-foreground border border-status-danger/25 px-2 py-0.5 rounded">
                 {settings.emergencyThreshold}/100
               </span>
             </div>
@@ -152,7 +150,7 @@ export const AdvancedSettingsComponent: React.FC<AdvancedSettingsComponentProps>
               max={95}
               step={5}
               onValueChange={(value) => onSettingChange('emergencyThreshold', value[0])}
-              className="py-2 shad-slider"
+              className="py-2"
             />
             <p className="text-xs text-muted-foreground">
               Scores above this threshold will be marked as emergency
@@ -162,12 +160,12 @@ export const AdvancedSettingsComponent: React.FC<AdvancedSettingsComponentProps>
         
         {/* Threshold Validation Warning */}
         {settings.urgentThreshold >= settings.emergencyThreshold && (
-          <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg">
+          <div className="p-3 bg-status-warning-subtle border border-status-warning/30 rounded-lg text-status-warning-foreground">
             <div className="flex items-start gap-2">
-              <div className="w-4 h-4 bg-amber-500 rounded-full flex-shrink-0 mt-0.5"></div>
+              <div className="w-2.5 h-2.5 bg-status-warning rounded-full flex-shrink-0 mt-1"></div>
               <div className="text-xs">
-                <div className="font-medium text-amber-800">Threshold Overlap</div>
-                <div className="text-amber-700 mt-1">
+                <div className="font-medium">Threshold Overlap</div>
+                <div className="mt-1 opacity-90">
                   Emergency threshold should be higher than urgent threshold for proper classification
                 </div>
               </div>

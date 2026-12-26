@@ -141,113 +141,82 @@ const TimeSlotSelector: React.FC<TimeSlotSelectorProps> = ({
     onTimeSelect(slot.value);
   };
 
-  // Get slot styling based on availability and selection
   const getSlotStyling = (slot: TimeSlot) => {
     const isSelected = selectedTime === slot.value;
-    
+
     if (!slot.isAvailable) {
       return {
-        className: `
-          px-4 py-3 rounded-lg border-2 font-medium text-sm
-          bg-red-900/30 border-red-500/50 text-red-300
-          cursor-not-allowed opacity-60
-          relative overflow-hidden
-        `,
-        icon: <AlertCircle className="w-4 h-4 text-red-400" />
+        className:
+          "relative cursor-not-allowed rounded-md border border-status-danger/30 bg-status-danger-subtle px-3 py-2.5 text-sm font-medium text-status-danger-foreground opacity-70",
+        icon: <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />,
       };
     }
-    
+
     if (isSelected) {
       return {
-        className: `
-          px-4 py-3 rounded-lg border-2 font-medium text-sm
-          bg-emerald-600 border-emerald-500 text-white 
-          shadow-lg shadow-emerald-500/25 scale-105
-          transition-all duration-200 cursor-pointer
-          hover:bg-emerald-700
-        `,
-        icon: <CheckCircle2 className="w-4 h-4 text-white" />
+        className:
+          "cursor-pointer rounded-md border border-primary bg-primary px-3 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90",
+        icon: <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />,
       };
     }
-    
+
     return {
-      className: `
-        px-4 py-3 rounded-lg border-2 font-medium text-sm
-        bg-slate-800/60 border-slate-600/50 text-slate-200
-        hover:bg-slate-700/80 hover:border-emerald-500/40 hover:text-emerald-100
-        hover:scale-105 transition-all duration-200 cursor-pointer
-        focus:outline-none focus:ring-2 focus:ring-emerald-400/50
-      `,
-      icon: <Clock className="w-4 h-4 text-slate-400" />
+      className:
+        "cursor-pointer rounded-md border border-input bg-background px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:border-primary/50 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+      icon: <Clock className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />,
     };
   };
 
-  // Loading state
   if (loading) {
     return (
-      <div className="space-y-4">
-        <div className="flex items-center gap-2 text-slate-400">
-          <Loader2 className="w-4 h-4 animate-spin" />
+      <div className="space-y-3">
+        <div className="flex items-center gap-2 text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
           <span className="text-sm">Checking slot availability...</span>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
           {availableTimes.map((_, index) => (
-            <div
-              key={index}
-              className="px-4 py-3 rounded-lg border-2 border-slate-600/30 bg-slate-800/30 animate-pulse"
-            >
-              <div className="h-4 bg-slate-600/50 rounded"></div>
-            </div>
+            <div key={index} className="h-10 animate-pulse rounded-md border border-border bg-muted" />
           ))}
         </div>
       </div>
     );
   }
 
-  // No time slots available
   if (timeSlots.length === 0) {
     return (
-      <div className="text-center py-8 px-4">
-        <div className="bg-slate-800/60 border border-slate-600/50 rounded-lg p-6">
-          <Clock className="w-8 h-8 mx-auto mb-3 opacity-50 text-slate-400" />
-          <div className="text-slate-400 mb-2">
-            {!selectedDoctorId ? (
-              <p className="text-sm">Please select a doctor first</p>
-            ) : !selectedDate ? (
-              <p className="text-sm">Please select a date first</p>
-            ) : (
-              <p className="text-sm">No available time slots for this day</p>
-            )}
-          </div>
-        </div>
+      <div className="rounded-md border border-dashed border-border bg-surface-subtle p-6 text-center">
+        <Clock className="mx-auto mb-2 h-6 w-6 text-muted-foreground" aria-hidden="true" />
+        <p className="text-sm text-muted-foreground">
+          {!selectedDoctorId
+            ? "Please select a doctor first"
+            : !selectedDate
+              ? "Please select a date first"
+              : "No available time slots for this day"}
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
-      {/* Header with availability info */}
-      <div className="flex items-center justify-between">
-        <h3 className="text-emerald-400 font-medium text-base">
-          Select Time Slot
-        </h3>
-        <div className="flex items-center gap-4 text-xs">
-          <div className="flex items-center gap-1">
-            <div className="w-3 h-3 bg-emerald-600 rounded-full"></div>
-            <span className="text-slate-400">Available</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <div className="w-3 h-3 bg-red-600 rounded-full"></div>
-            <span className="text-slate-400">Booked</span>
-          </div>
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold text-foreground">Select Time Slot</h3>
+        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-primary" aria-hidden="true" />
+            Available
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-status-danger" aria-hidden="true" />
+            Booked
+          </span>
         </div>
       </div>
 
-      {/* Time slots grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
         {timeSlots.map((slot) => {
           const styling = getSlotStyling(slot);
-          
           return (
             <button
               key={slot.value}
@@ -255,68 +224,43 @@ const TimeSlotSelector: React.FC<TimeSlotSelectorProps> = ({
               onClick={() => handleSlotClick(slot)}
               disabled={disabled || !slot.isAvailable}
               className={styling.className}
-              title={
-                !slot.isAvailable 
-                  ? 'This time slot is already booked' 
-                  : `Select ${slot.label}`
-              }
+              title={!slot.isAvailable ? "This time slot is already booked" : `Select ${slot.label}`}
             >
-              <div className="flex flex-col items-center gap-1">
-                <div className="flex items-center gap-2">
-                  {styling.icon}
-                  <span className="font-semibold">
-                    {slot.label}
-                  </span>
-                </div>
-                
-                {/* Selected indicator */}
-                {selectedTime === slot.value && (
-                  <div className="w-1.5 h-1.5 bg-white rounded-full"></div>
-                )}
-                
-                {/* Booked indicator */}
-                {!slot.isAvailable && (
-                  <div className="absolute inset-0 bg-red-500/10 rounded-lg">
-                    <div className="absolute top-1 right-1">
-                      <div className="w-2 h-2 bg-red-500 rounded-full"></div>
-                    </div>
-                  </div>
-                )}
-              </div>
+              <span className="flex items-center justify-center gap-1.5 font-clinical">
+                {styling.icon}
+                <span>{slot.label}</span>
+              </span>
             </button>
           );
         })}
       </div>
 
-      {/* Booking summary */}
       {bookedAppointments.length > 0 && (
-        <div className="bg-slate-800/40 border border-slate-600/30 rounded-lg p-3">
-          <div className="flex items-center gap-2 text-slate-300 mb-2">
-            <AlertCircle className="w-4 h-4" />
-            <span className="text-xs font-medium">
-              {bookedAppointments.length} appointment(s) already scheduled for this day
-            </span>
-          </div>
-          
-          {/* Show booked times */}
-          <div className="text-xs text-slate-400">
-            Booked times: {bookedAppointments
-              .filter(apt => ['PENDING', 'SCHEDULED'].includes(apt.status))
-              .map(apt => apt.time)
-              .join(', ')}
-          </div>
+        <div className="rounded-md border border-border bg-surface-subtle p-3 text-xs text-muted-foreground">
+          <p className="flex items-center gap-1.5 font-medium text-foreground">
+            <AlertCircle className="h-3.5 w-3.5 text-status-warning" aria-hidden="true" />
+            {bookedAppointments.length} appointment(s) already scheduled for this day
+          </p>
+          <p className="mt-1 font-clinical">
+            Booked:{" "}
+            {bookedAppointments
+              .filter((apt) => ["PENDING", "SCHEDULED"].includes(apt.status))
+              .map((apt) => apt.time)
+              .join(", ")}
+          </p>
         </div>
       )}
 
-      {/* Working hours info */}
       {selectedDoctorId && selectedDate && timeSlots.length > 0 && (
-        <div className="bg-emerald-950/30 border border-emerald-600/30 rounded-lg p-3">
-          <div className="flex items-center gap-2 text-emerald-300/80">
-            <Clock className="w-4 h-4" />
-            <span className="text-xs font-medium">
-              Available slots: {timeSlots.filter(slot => slot.isAvailable).length} of {timeSlots.length}
-            </span>
-          </div>
+        <div className="rounded-md border border-border bg-surface-subtle p-2.5 text-xs text-muted-foreground">
+          <span className="flex items-center gap-1.5">
+            <Clock className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+            Available slots:{" "}
+            <strong className="font-clinical text-foreground">
+              {timeSlots.filter((slot) => slot.isAvailable).length}
+            </strong>{" "}
+            of <span className="font-clinical">{timeSlots.length}</span>
+          </span>
         </div>
       )}
     </div>

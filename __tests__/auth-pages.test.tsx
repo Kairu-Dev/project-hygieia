@@ -260,6 +260,16 @@ describe("Auth flows (Clerk v7 Core 3)", () => {
     expect(await screen.findByLabelText("Verification Code")).toBeInTheDocument();
   });
 
+  it("renders Project Hygieia branding without legacy Medix copy", () => {
+    const { container: signInContainer } = render(<SignInPage />);
+    expect(signInContainer.textContent).toContain("Hygieia");
+    expect(signInContainer.textContent).not.toMatch(/medix/i);
+
+    const { container: signUpContainer } = render(<SignUpPage />);
+    expect(signUpContainer.textContent).toContain("Hygieia");
+    expect(signUpContainer.textContent).not.toMatch(/medix/i);
+  });
+
   it("signs out and redirects to /sign-in from LogoutButton", () => {
     render(<LogoutButton />);
     fireEvent.click(screen.getByRole("button", { name: /Logout/i }));

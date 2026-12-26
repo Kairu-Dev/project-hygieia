@@ -12,12 +12,14 @@ export default function ReferralManagementPage() {
   const doctorId = userId;
 
   return (
-    <div className="p-6 max-w-7xl mx-auto">
+    <div className="mx-auto max-w-7xl">
       {doctorId ? (
         <ReferralManager doctorId={doctorId} />
       ) : (
-        <div className="text-center py-10">
-          <p className="text-lg font-medium text-gray-600">Loading user information...</p>
+        <div className="py-10 text-center">
+          <p className="text-sm font-medium text-muted-foreground">
+            Loading user information...
+          </p>
         </div>
       )}
     </div>

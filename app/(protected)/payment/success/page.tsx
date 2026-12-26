@@ -1,22 +1,20 @@
 'use client';
 
-import { useEffect, useState, Suspense } from 'react'; // Added Suspense import
+import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { CheckCircle, ArrowLeft, Loader2 } from 'lucide-react';
+import { CheckCircle, ArrowLeft, Loader2, HelpCircle } from 'lucide-react';
 import Link from 'next/link';
-  /* eslint-disable */
+/* eslint-disable */
 
-// Create a client component that safely uses useSearchParams inside Suspense
 function PaymentVerification() {
   const searchParams = useSearchParams();
   const [isVerifying, setIsVerifying] = useState(true);
   const [paymentStatus, setPaymentStatus] = useState<'success' | 'pending' | 'error'>('pending');
   const [paymentDetails, setPaymentDetails] = useState<any>(null);
-  
+
   const paymentId = searchParams.get('payment_id');
   const sourceId = searchParams.get('source_id');
-  const appointmentId = searchParams.get('appointment_id');
-  
+
   useEffect(() => {
     async function verifyPayment() {
       if (!paymentId) {
@@ -24,13 +22,12 @@ function PaymentVerification() {
         setPaymentStatus('error');
         return;
       }
-      
+
       try {
-        // If we have a source_id from e-wallet payment, we can verify it
         if (sourceId) {
           const response = await fetch(`/api/payment/verifysource?source_id=${sourceId}`);
           const result = await response.json();
-          
+
           if (result.body?.data?.attributes?.status === 'paid') {
             setPaymentStatus('success');
             setPaymentDetails(result.body.data);
@@ -38,79 +35,91 @@ function PaymentVerification() {
             setPaymentStatus('pending');
           }
         } else {
-          // For card payments or direct verification
-          // You can implement additional verification here if needed
           setPaymentStatus('success');
         }
-      } catch (error) {
-        console.error('Error verifying payment:', error);
+      } catch {
         setPaymentStatus('error');
       } finally {
         setIsVerifying(false);
       }
     }
-    
+
     verifyPayment();
   }, [paymentId, sourceId]);
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex flex-col items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white dark:bg-gray-800 rounded-lg shadow-lg overflow-hidden">
-        <div className="bg-emerald-600 p-6 flex justify-center">
+    <div className="flex min-h-[70vh] flex-col items-center justify-center p-4">
+      <div className="w-full max-w-md overflow-hidden rounded-lg border border-border bg-card">
+        <div
+          className={`flex justify-center p-6 ${
+            isVerifying
+              ? 'bg-surface-subtle text-primary'
+              : paymentStatus === 'success'
+                ? 'bg-status-success-subtle text-status-success-foreground'
+                : 'bg-status-warning-subtle text-status-warning-foreground'
+          }`}
+        >
           {isVerifying ? (
-            <Loader2 className="h-16 w-16 text-white animate-spin" />
+            <Loader2 className="h-12 w-12 animate-spin" aria-hidden="true" />
           ) : paymentStatus === 'success' ? (
-            <CheckCircle className="h-16 w-16 text-white" />
+            <CheckCircle className="h-12 w-12" aria-hidden="true" />
           ) : (
-            <div className="h-16 w-16 rounded-full bg-yellow-500 flex items-center justify-center">
-              <span className="text-white text-2xl font-bold">?</span>
-            </div>
+            <HelpCircle className="h-12 w-12" aria-hidden="true" />
           )}
         </div>
-        
+
         <div className="p-6">
-          <h1 className="text-2xl font-bold text-gray-800 dark:text-white text-center mb-2">
-            {isVerifying ? 'Verifying Payment...' : 
-             paymentStatus === 'success' ? 'Payment Successful!' : 
-             paymentStatus === 'pending' ? 'Payment Processing' : 'Verification Error'}
+          <h1 className="mb-2 text-center text-xl font-semibold text-foreground">
+            {isVerifying
+              ? 'Verifying Payment...'
+              : paymentStatus === 'success'
+                ? 'Payment Successful'
+                : paymentStatus === 'pending'
+                  ? 'Payment Processing'
+                  : 'Verification Error'}
           </h1>
-          
-          <p className="text-gray-600 dark:text-gray-300 text-center mb-6">
-            {isVerifying ? 'Please wait while we verify your payment...' :
-             paymentStatus === 'success' ? 'Thank you for your payment. Your transaction has been completed successfully.' :
-             paymentStatus === 'pending' ? 'Your payment is being processed. This might take a few moments.' :
-             'We couldn\'t verify your payment. If you believe this is an error, please contact support.'}
+
+          <p className="mb-6 text-center text-sm text-muted-foreground">
+            {isVerifying
+              ? 'Please wait while we verify your payment.'
+              : paymentStatus === 'success'
+                ? 'Thank you for your payment. Your transaction has been completed.'
+                : paymentStatus === 'pending'
+                  ? 'Your payment is being processed. This might take a few moments.'
+                  : 'We could not verify your payment. If you believe this is an error, please contact support.'}
           </p>
-          
+
           {paymentDetails && (
-            <div className="border-t border-gray-200 dark:border-gray-700 pt-4 mb-6">
-              <h2 className="text-lg font-semibold text-gray-800 dark:text-white mb-2">Payment Details</h2>
+            <div className="mb-6 border-t border-border pt-4">
+              <h2 className="mb-2 text-sm font-semibold text-foreground">Payment Details</h2>
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-gray-600 dark:text-gray-400">Reference:</span>
-                  <span className="font-medium text-gray-800 dark:text-white">{paymentDetails.id}</span>
+                  <span className="text-muted-foreground">Reference</span>
+                  <span className="font-clinical font-medium text-foreground">
+                    {paymentDetails.id}
+                  </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-600 dark:text-gray-400">Amount:</span>
-                  <span className="font-medium text-gray-800 dark:text-white">
+                  <span className="text-muted-foreground">Amount</span>
+                  <span className="font-clinical font-medium text-foreground">
                     ₱{(paymentDetails.attributes.amount / 100).toFixed(2)}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-600 dark:text-gray-400">Date:</span>
-                  <span className="font-medium text-gray-800 dark:text-white">
+                  <span className="text-muted-foreground">Date</span>
+                  <span className="font-clinical font-medium text-foreground">
                     {new Date().toLocaleString()}
                   </span>
                 </div>
               </div>
             </div>
           )}
-          
-          <Link 
-href="/"
-className="inline-flex items-center justify-center gap-2 bg-emerald-900/70 hover:bg-emerald-800/70 text-emerald-100 px-4 py-2 rounded-lg border border-emerald-500/30 transition-colors duration-200 w-full"
+
+          <Link
+            href="/"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            <ArrowLeft size={16} />
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>Back to Dashboard</span>
           </Link>
         </div>
@@ -119,28 +128,18 @@ className="inline-flex items-center justify-center gap-2 bg-emerald-900/70 hover
   );
 }
 
-// Loading fallback component
 function PaymentLoadingFallback() {
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex flex-col items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white dark:bg-gray-800 rounded-lg shadow-lg overflow-hidden">
-        <div className="bg-emerald-600 p-6 flex justify-center">
-          <Loader2 className="h-16 w-16 text-white animate-spin" />
-        </div>
-        <div className="p-6">
-          <h1 className="text-2xl font-bold text-gray-800 dark:text-white text-center mb-2">
-            Loading Payment Information...
-          </h1>
-          <p className="text-gray-600 dark:text-gray-300 text-center mb-6">
-            Please wait while we load your payment details...
-          </p>
-        </div>
+    <div className="flex min-h-[70vh] flex-col items-center justify-center p-4">
+      <div className="w-full max-w-md rounded-lg border border-border bg-card p-6 text-center">
+        <Loader2 className="mx-auto mb-3 h-10 w-10 animate-spin text-primary" aria-hidden="true" />
+        <h1 className="mb-1 text-lg font-semibold text-foreground">Loading Payment Information</h1>
+        <p className="text-sm text-muted-foreground">Please wait while we load your payment details.</p>
       </div>
     </div>
   );
 }
 
-// Main component that uses Suspense boundary
 export default function PaymentSuccessPage() {
   return (
     <Suspense fallback={<PaymentLoadingFallback />}>
@@ -148,126 +147,3 @@ export default function PaymentSuccessPage() {
     </Suspense>
   );
 }
-
-
-
-
-
-{/*'use client';
-
-import { useEffect, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { CheckCircle, ArrowLeft, Loader2 } from 'lucide-react';
-import Link from 'next/link';
-export default function PaymentSuccessPage() {
-  const searchParams = useSearchParams();
-  const [isVerifying, setIsVerifying] = useState(true);
-  const [paymentStatus, setPaymentStatus] = useState<'success' | 'pending' | 'error'>('pending');
-  const [paymentDetails, setPaymentDetails] = useState<any>(null);
-  
-  const paymentId = searchParams.get('payment_id');
-  const sourceId = searchParams.get('source_id');
-  const appointmentId = searchParams.get('appointment_id'); // Add this to get appointment_id from URL
-  
-  useEffect(() => {
-    async function verifyPayment() {
-      if (!paymentId) {
-        setIsVerifying(false);
-        setPaymentStatus('error');
-        return;
-      }
-      
-      try {
-        // If we have a source_id from e-wallet payment, we can verify it
-        if (sourceId) {
-          const response = await fetch(`/api/payment/verifysource?source_id=${sourceId}`);
-          const result = await response.json();
-          
-          if (result.body?.data?.attributes?.status === 'paid') {
-            setPaymentStatus('success');
-            setPaymentDetails(result.body.data);
-          } else {
-            setPaymentStatus('pending');
-          }
-        } else {
-          // For card payments or direct verification
-          // You can implement additional verification here if needed
-          setPaymentStatus('success');
-        }
-      } catch (error) {
-        console.error('Error verifying payment:', error);
-        setPaymentStatus('error');
-      } finally {
-        setIsVerifying(false);
-      }
-    }
-    
-    verifyPayment();
-  }, [paymentId, sourceId]);
-
-  return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex flex-col items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white dark:bg-gray-800 rounded-lg shadow-lg overflow-hidden">
-        <div className="bg-emerald-600 p-6 flex justify-center">
-          {isVerifying ? (
-            <Loader2 className="h-16 w-16 text-white animate-spin" />
-          ) : paymentStatus === 'success' ? (
-            <CheckCircle className="h-16 w-16 text-white" />
-          ) : (
-            <div className="h-16 w-16 rounded-full bg-yellow-500 flex items-center justify-center">
-              <span className="text-white text-2xl font-bold">?</span>
-            </div>
-          )}
-        </div>
-        
-        <div className="p-6">
-          <h1 className="text-2xl font-bold text-gray-800 dark:text-white text-center mb-2">
-            {isVerifying ? 'Verifying Payment...' : 
-             paymentStatus === 'success' ? 'Payment Successful!' : 
-             paymentStatus === 'pending' ? 'Payment Processing' : 'Verification Error'}
-          </h1>
-          
-          <p className="text-gray-600 dark:text-gray-300 text-center mb-6">
-            {isVerifying ? 'Please wait while we verify your payment...' :
-             paymentStatus === 'success' ? 'Thank you for your payment. Your transaction has been completed successfully.' :
-             paymentStatus === 'pending' ? 'Your payment is being processed. This might take a few moments.' :
-             'We couldn\'t verify your payment. If you believe this is an error, please contact support.'}
-          </p>
-          
-          {paymentDetails && (
-            <div className="border-t border-gray-200 dark:border-gray-700 pt-4 mb-6">
-              <h2 className="text-lg font-semibold text-gray-800 dark:text-white mb-2">Payment Details</h2>
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-gray-600 dark:text-gray-400">Reference:</span>
-                  <span className="font-medium text-gray-800 dark:text-white">{paymentDetails.id}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600 dark:text-gray-400">Amount:</span>
-                  <span className="font-medium text-gray-800 dark:text-white">
-                    ₱{(paymentDetails.attributes.amount / 100).toFixed(2)}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600 dark:text-gray-400">Date:</span>
-                  <span className="font-medium text-gray-800 dark:text-white">
-                    {new Date().toLocaleString()}
-                  </span>
-                </div>
-              </div>
-            </div>
-          )}
-          
-          <Link 
-            href={`/record/appointments/${appointmentId || paymentId}?cat=bills`}
-            className="inline-flex items-center justify-center gap-2 bg-emerald-900/70 hover:bg-emerald-800/70 text-emerald-100 px-4 py-2 rounded-lg border border-emerald-500/30 transition-colors duration-200 w-full"
-          >
-            <ArrowLeft size={16} />
-            <span>Back to Billing</span>
-          </Link>
-        </div>
-      </div>
-    </div>
-  );
-}
-*/}

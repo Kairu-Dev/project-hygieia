@@ -32,23 +32,27 @@ export const AppointmentActionOptions = async ({
       <PopoverTrigger asChild>
         <Button
           variant="outline"
-          className="flex items-center justify-center rounded-full p-1 border-emerald-500/50 bg-emerald-900/30 hover:bg-emerald-800/40 hover:border-emerald-400/70 transition-colors duration-200"
+          size="icon"
+          aria-label="Appointment actions"
+          className="h-8 w-8 rounded-md"
         >
-          <EllipsisVertical size={16} className="text-emerald-300" />
+          <EllipsisVertical className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
         </Button>
       </PopoverTrigger>
 
-      <PopoverContent className="w-56 p-3 bg-gray-900/90 border border-emerald-500/40 backdrop-blur-sm shadow-[0_0_15px_rgba(52,211,153,0.3)] rounded-lg">
-        <div className="space-y-3 flex flex-col items-start">
-          <span className="text-emerald-400 text-xs font-mono tracking-wider uppercase">Perform Actions</span>
+      <PopoverContent className="w-56 rounded-lg border border-border bg-popover p-3 text-popover-foreground">
+        <div className="flex flex-col items-start gap-2">
+          <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            Actions
+          </span>
           <Button
             size="sm"
             variant="ghost"
-            className="w-full justify-start text-emerald-200 hover:bg-emerald-900/50 hover:text-emerald-100 font-mono tracking-wide"
+            className="w-full justify-start"
             asChild
           >
             <Link href={`appointments/${appointmentId}`}>
-              <User size={16} className="mr-2 text-emerald-300" /> View Full Details
+              <User className="mr-2 h-4 w-4" aria-hidden="true" /> View Full Details
             </Link>
           </Button>
 
@@ -65,8 +69,8 @@ export const AppointmentActionOptions = async ({
             disabled={
               status === "PENDING" &&
               (isAdmin || user.userId === doctorId || user.userId === patientId)
-            } 
-          /> 
+            }
+          />
         </div>
       </PopoverContent>
     </Popover>

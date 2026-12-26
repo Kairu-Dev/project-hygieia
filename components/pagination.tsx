@@ -52,33 +52,30 @@ export const Pagination = ({
   if (totalRecords === 0) return null;
 
   return (
-    <div className="p-4 flex items-center justify-between text-gray600 mt-5">
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
       <Button
-        size={"sm"}
-        variant={"outline"}
+        size="sm"
+        variant="outline"
         disabled={currentPage === 1}
         onClick={handlePrevious}
-        className="shad-gray-btn py-2 px-4 rounded-md bg-slate-200 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+        className="px-3 text-xs font-medium"
       >
-        Prev
+        Previous
       </Button>
-      {/* 10 - 9 = 11 - 20 of 20 */}
-      <div className="flex items-center gap-2 text-sm">
-        <span className="text-xs lg:text-sm">
-          Showing {currentPage * limit - (limit - 1)} to{" "}
-          {currentPage * limit <= totalRecords
-            ? currentPage * limit
-            : totalRecords}{" "}
-          of {totalRecords}
-        </span>
+      <div className="font-clinical text-xs text-muted-foreground">
+        Showing {currentPage * limit - (limit - 1)}–
+        {currentPage * limit <= totalRecords
+          ? currentPage * limit
+          : totalRecords}{" "}
+        of {totalRecords}
       </div>
 
       <Button
-        size={"sm"}
-        variant={"outline"}
+        size="sm"
+        variant="outline"
         disabled={currentPage === totalPages}
         onClick={handleNext}
-        className="shad-primary-btn py-2 px-4 rounded-md text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+        className="px-3 text-xs font-medium"
       >
         Next
       </Button>
