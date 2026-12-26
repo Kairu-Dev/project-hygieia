@@ -9,7 +9,7 @@ export const routeAccess: RouteAccessProps = {
   "/doctor(.*)": ["doctor"],
   "/nurse(.*)": ["nurse", "admin"],
   "/staff(.*)": ["nurse", "lab_technician", "cashier"],
-  "/system-settings(.*)": ["admin"],
+  "/system-settings(.*)": ["admin", "doctor"],
   "/record/users": ["admin"],
   "/record/doctors": ["admin"],
   "/record/doctors(.*)": ["admin", "doctor"],
@@ -26,7 +26,7 @@ export const routeAccess: RouteAccessProps = {
   "/record/billing/patient(.*)": ["patient", "admin", "cashier"],
   "/record/billing(.*)": ["admin", "cashier"],
   "/record/medical-records(.*)": ["admin", "doctor", "nurse", "lab_technician"],
-  "/record/payments(.*)": ["admin", "cashier"],
+  "/record/payments(.*)": ["patient", "admin", "cashier"],
   "/payment(.*)": ["patient", "admin", "cashier"],
 };
 

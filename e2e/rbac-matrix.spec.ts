@@ -32,6 +32,7 @@ const ROLE_MATRIX: RoleMatrixEntry[] = [
     permitted: [
       "/doctor",
       "/doctor/referral-management",
+      "/system-settings",
       "/record/staffs",
       "/record/patients",
       "/record/appointments",
@@ -39,7 +40,6 @@ const ROLE_MATRIX: RoleMatrixEntry[] = [
     ],
     restricted: [
       "/admin",
-      "/system-settings",
       "/nurse",
       "/record/users",
       "/record/doctors",

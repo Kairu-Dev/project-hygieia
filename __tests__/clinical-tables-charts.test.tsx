@@ -24,7 +24,9 @@ vi.mock("recharts", () => ({
   ),
   CartesianGrid: () => null,
   XAxis: () => null,
-  YAxis: () => null,
+  YAxis: ({ allowDecimals }: { allowDecimals?: boolean }) => (
+    <div data-testid="y-axis" data-allow-decimals={String(allowDecimals)} />
+  ),
   Tooltip: () => null,
   Legend: () => null,
   Bar: ({ dataKey, fill }: { dataKey: string; fill: string }) => (
@@ -46,6 +48,7 @@ import { StatSummary } from "@/components/charts/stat-summary";
 import { RatingChart } from "@/components/charts/doc-rating-chart";
 import { RatingList } from "@/components/rating-list";
 import BloodPressureChart from "@/components/appointment/blood-pressure-chart";
+import { HeartRateChart } from "@/components/appointment/heart-rate-chart";
 import { SpO2ThresholdChart } from "@/components/clinical/spo2-threshold-chart";
 
 describe("Clinical tables and charts", () => {
@@ -78,6 +81,26 @@ describe("Clinical tables and charts", () => {
 
     expect(screen.getByTestId("bar-appointment")).toHaveAttribute("data-fill", "var(--primary)");
     expect(screen.getByTestId("bar-completed")).toHaveAttribute("data-fill", "var(--status-success)");
+    expect(screen.getByTestId("y-axis")).toHaveAttribute("data-allow-decimals", "false");
+  });
+
+  it("formats equal min/max heart-rate readings as a single bpm value", () => {
+    const { rerender } = render(
+      <HeartRateChart
+        average="74 bpm"
+        data={[{ label: "Apr 1", value1: 74, value2: 74 }]}
+      />
+    );
+    expect(screen.getAllByText("74 bpm").length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText("74–74 bpm")).not.toBeInTheDocument();
+
+    rerender(
+      <HeartRateChart
+        average="74.0-77.0 bpm"
+        data={[{ label: "Apr 1", value1: 74, value2: 78 }]}
+      />
+    );
+    expect(screen.getAllByText("74–78 bpm").length).toBeGreaterThanOrEqual(2);
   });
 
   it("renders StatSummary counts and percentages with semantic link", () => {

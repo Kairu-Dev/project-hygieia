@@ -121,16 +121,22 @@ function summarizeVitals(
         ).toFixed(1)} mmHg`
       : "—";
 
-  const averageHeartRate =
-    heartRateData.length > 0
-      ? `${(
-          heartRateData.reduce((sum, item) => sum + item.value1, 0) /
-          heartRateData.length
-        ).toFixed(1)}-${(
-          heartRateData.reduce((sum, item) => sum + item.value2, 0) /
-          heartRateData.length
-        ).toFixed(1)} bpm`
-      : "—";
+  const averageHeartRate = (() => {
+    if (heartRateData.length === 0) return "—";
+    const avgLow = (
+      heartRateData.reduce((sum, item) => sum + item.value1, 0) /
+      heartRateData.length
+    ).toFixed(1);
+    const avgHigh = (
+      heartRateData.reduce((sum, item) => sum + item.value2, 0) /
+      heartRateData.length
+    ).toFixed(1);
+    if (avgLow === avgHigh) {
+      const cleaned = avgLow.endsWith(".0") ? avgLow.slice(0, -2) : avgLow;
+      return `${cleaned} bpm`;
+    }
+    return `${avgLow}-${avgHigh} bpm`;
+  })();
 
   const averageSpO2 =
     spo2Data.length > 0

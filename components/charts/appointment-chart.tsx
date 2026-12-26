@@ -37,6 +37,7 @@ export const AppointmentChart = ({ data }: DataProps) => {
               tickLine={false}
             />
             <YAxis
+              allowDecimals={false}
               axisLine={false}
               tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
               tickLine={false}

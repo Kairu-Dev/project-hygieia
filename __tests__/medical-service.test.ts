@@ -147,4 +147,21 @@ describe("medical service vitals and clinical overview", () => {
     expect(overview.followUpNotes).toContain("Return in 4 weeks");
     expect(overview.nextAppointment?.doctorName).toBe("Dr. Elena Cruz");
   });
+
+  it("formats equal min/max average heart rate as a single clean bpm value", async () => {
+    findManyVitals.mockResolvedValue([
+      {
+        created_at: new Date("2026-04-01T10:00:00Z"),
+        systolic: 120,
+        diastolic: 80,
+        heartRate: "74",
+        oxygen_saturation: 98,
+        respiratory_rate: 16,
+        body_temperature: 36.8,
+      },
+    ]);
+
+    const result = await getVitalSignData("pat_single");
+    expect(result.averageHeartRate).toBe("74 bpm");
+  });
 });

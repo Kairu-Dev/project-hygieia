@@ -85,21 +85,3 @@ export const useAutoLogout = (timeoutMinutes: number = 2) => {
     };
   }, [isSignedIn, resetTimeout]);
 };
-
-{/* 
-  
-   * DYNAMIC TIMEOUT BEHAVIOR BY ROUTE:
- * 
- * Route Pattern    | Timeout Duration | Warning Toast Appears | User Gets Logged Out
- * -----------------|------------------|----------------------|--------------------
- * /admin/*         | 15 minutes       | After 14:30 min     | After 15:00 min
- * /doctor/*        | 10 minutes       | After 9:30 min      | After 10:00 min  
- * /patient/*       | 12 minutes       | After 11:30 min     | After 12:00 min
- * /staff/*         | 8 minutes        | After 7:30 min      | After 8:00 min
- * /record/*        | 10-15 minutes    | 30 sec before       | At timeout
- * Default routes   | 8 minutes        | After 7:30 min      | After 8:00 min
- * 
- * Note: Warning toast always appears 30 seconds before actual logout
- * User activity (tap, scroll, type, etc.) resets the timer back to 0
-  
-  */}

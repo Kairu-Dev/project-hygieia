@@ -17,6 +17,7 @@ const { mockAuth, mockTransaction, mockTx, mockDb } = vi.hoisted(() => {
     $transaction: (fn: (tx: typeof mockTx) => unknown) => mockTransaction(fn),
     doctor: { findMany: vi.fn(), findUnique: vi.fn() },
     patient: { findUnique: vi.fn(), findMany: vi.fn() },
+    payment: { findUnique: vi.fn() },
     appointment: { findMany: vi.fn() },
   };
   return { mockAuth, mockTransaction, mockTx, mockDb };
@@ -209,6 +210,11 @@ describe("API authorization and webhook security", () => {
     mockAuth.mockResolvedValue({
       userId: "pat_1",
       sessionClaims: { metadata: { role: "patient" } },
+    });
+    mockDb.payment.findUnique.mockResolvedValue({
+      id: 42,
+      patient_id: "pat_1",
+      status: "UNPAID",
     });
     process.env.PAYMONGO_SECRET = "sk_test_example";
 
@@ -623,6 +629,11 @@ describe("API authorization and webhook security", () => {
       userId: "pat_1",
       sessionClaims: { metadata: { role: "patient" } },
     });
+    mockDb.payment.findUnique.mockResolvedValue({
+      id: 42,
+      patient_id: "pat_1",
+      status: "UNPAID",
+    });
     process.env.PAYMONGO_SECRET = "sk_test_example";
 
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
@@ -709,5 +720,140 @@ describe("API authorization and webhook security", () => {
     expect(unmatchedRes.status).toBe(200);
     expect(await unmatchedRes.json()).toEqual({ success: true, ignored: true });
     expect(mockTx.payment.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("enforces payment ownership on createCheckoutSession for patient callers", async () => {
+    const prevE2E = process.env.E2E_TEST;
+    delete process.env.E2E_TEST;
+    process.env.PAYMONGO_SECRET = "sk_test_example";
+
+    try {
+      mockAuth.mockResolvedValue({
+        userId: "pat_1",
+        sessionClaims: { metadata: { role: "patient" } },
+      });
+      mockDb.payment.findUnique.mockResolvedValueOnce({
+        id: 99,
+        patient_id: "pat_other",
+        status: "UNPAID",
+      });
+
+      const forbiddenRes = await createCheckoutSessionPost(
+        new Request("http://localhost/api/payments/createCheckoutSession", {
+          method: "POST",
+          body: JSON.stringify({
+            amount: 50000,
+            paymentId: 99,
+            paymentMethod: "gcash",
+            successUrl: "http://localhost:3005/payment/success",
+            cancelUrl: "http://localhost:3005/payment/failed",
+          }),
+        })
+      );
+      expect(forbiddenRes.status).toBe(403);
+
+      const missingIdRes = await createCheckoutSessionPost(
+        new Request("http://localhost/api/payments/createCheckoutSession", {
+          method: "POST",
+          body: JSON.stringify({
+            amount: 50000,
+            referenceNumber: "1042",
+            paymentMethod: "gcash",
+            successUrl: "http://localhost:3005/payment/success",
+            cancelUrl: "http://localhost:3005/payment/failed",
+          }),
+        })
+      );
+      expect(missingIdRes.status).toBe(400);
+
+      const overflowIdRes = await createCheckoutSessionPost(
+        new Request("http://localhost/api/payments/createCheckoutSession", {
+          method: "POST",
+          body: JSON.stringify({
+            amount: 50000,
+            paymentId: "999999999999",
+            paymentMethod: "gcash",
+            successUrl: "http://localhost:3005/payment/success",
+            cancelUrl: "http://localhost:3005/payment/failed",
+          }),
+        })
+      );
+      expect(overflowIdRes.status).toBe(400);
+
+      mockDb.payment.findUnique.mockResolvedValueOnce({
+        id: 100,
+        patient_id: "pat_1",
+        status: "PAID",
+      });
+      const alreadyPaidRes = await createCheckoutSessionPost(
+        new Request("http://localhost/api/payments/createCheckoutSession", {
+          method: "POST",
+          body: JSON.stringify({
+            amount: 50000,
+            paymentId: 100,
+            paymentMethod: "gcash",
+            successUrl: "http://localhost:3005/payment/success",
+            cancelUrl: "http://localhost:3005/payment/failed",
+          }),
+        })
+      );
+      expect(alreadyPaidRes.status).toBe(409);
+
+      mockDb.payment.findUnique.mockResolvedValueOnce(null);
+      const notFoundRes = await createCheckoutSessionPost(
+        new Request("http://localhost/api/payments/createCheckoutSession", {
+          method: "POST",
+          body: JSON.stringify({
+            amount: 50000,
+            paymentId: 404,
+            paymentMethod: "gcash",
+            successUrl: "http://localhost:3005/payment/success",
+            cancelUrl: "http://localhost:3005/payment/failed",
+          }),
+        })
+      );
+      expect(notFoundRes.status).toBe(404);
+
+      mockAuth.mockResolvedValue({
+        userId: "cashier_1",
+        sessionClaims: { metadata: { role: "cashier" } },
+      });
+      mockDb.payment.findUnique.mockResolvedValueOnce({
+        id: 99,
+        patient_id: "pat_other",
+        status: "UNPAID",
+      });
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: {
+              id: "cs_assisted",
+              type: "checkout_session",
+              attributes: { checkout_url: "https://checkout.paymongo.com/cs_assisted" },
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      );
+      try {
+        const assistedRes = await createCheckoutSessionPost(
+          new Request("http://localhost/api/payments/createCheckoutSession", {
+            method: "POST",
+            body: JSON.stringify({
+              amount: 50000,
+              paymentId: 99,
+              paymentMethod: "card",
+              successUrl: "http://localhost:3005/payment/success",
+              cancelUrl: "http://localhost:3005/payment/failed",
+            }),
+          })
+        );
+        expect(assistedRes.status).toBe(200);
+      } finally {
+        fetchSpy.mockRestore();
+      }
+    } finally {
+      if (prevE2E !== undefined) process.env.E2E_TEST = prevE2E;
+    }
   });
 });

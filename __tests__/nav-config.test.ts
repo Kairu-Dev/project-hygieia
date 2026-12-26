@@ -33,7 +33,7 @@ describe("nav-config HYGIEIA subordinate modules, role visibility, and breadcrum
     expect(names).not.toContain("Referrals");
   });
 
-  it("groups Doctor-scoped links under TRIAGE, ASCLEPIUS, HERMES, and AEGIS aligned with lib/routes.ts", () => {
+  it("groups Doctor-scoped links under TRIAGE, ASCLEPIUS, HERMES, ATHENA, and AEGIS aligned with lib/routes.ts", () => {
     const groups = getNavForRole("doctor");
     const moduleIds = groups.map((g) => g.module);
     const names = groups.flatMap((g) => g.items.map((i) => i.name));
@@ -42,9 +42,11 @@ describe("nav-config HYGIEIA subordinate modules, role visibility, and breadcrum
       "TRIAGE",
       "ASCLEPIUS",
       "HERMES",
+      "ATHENA",
       "AEGIS",
     ]);
     expect(names).toContain("Referrals");
+    expect(names).toContain("Symptom Keywords");
     expect(names).toContain("Staffs");
     expect(names).not.toContain("Billing Overview");
     expect(names).not.toContain("Settings");
