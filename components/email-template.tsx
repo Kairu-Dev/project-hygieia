@@ -12,8 +12,9 @@ import {
   Section,
   Text,
   Button,
-
 } from '@react-email/components';
+import { getAppBaseUrl } from '@/lib/app-url';
+import { formatDoctorName } from '@/lib/format-doctor';
 
 export interface ReferralEmailProps {
   patientName: string;
@@ -30,7 +31,6 @@ export interface ReferralEmailProps {
 export interface DoctorWelcomeEmailProps {
   doctorName: string;
   doctorEmail: string;
-  password: string;
   adminName: string;
   specialization: string;
   department: string;
@@ -66,18 +66,20 @@ export const ScheduledAppointmentEmail: React.FC<AppointmentEmailProps> = ({
     month: 'long',
     day: 'numeric',
   });
+  const displayDoctorName = formatDoctorName(doctorName);
+  const portalUrl = `${getAppBaseUrl()}/patient`;
 
   return (
     <Html>
       <Head />
-      <Preview>Your appointment has been scheduled</Preview>
+      <Preview>Your Hygieia appointment has been scheduled</Preview>
       <Body style={styles.body}>
         <Container style={styles.container}>
           <Heading style={styles.header}>Appointment Confirmation</Heading>
           <Section style={styles.section}>
             <Text style={styles.text}>Dear {patientName},</Text>
             <Text style={styles.text}>
-              We&apos;re pleased to inform you that your appointment has been <strong>scheduled</strong> with Dr. {doctorName}.
+              We&apos;re pleased to inform you that your appointment has been <strong>scheduled</strong> with {displayDoctorName}.
             </Text>
             
             <Section style={styles.detailsSection}>
@@ -92,7 +94,7 @@ export const ScheduledAppointmentEmail: React.FC<AppointmentEmailProps> = ({
               Please arrive 15 minutes before your scheduled appointment time. If you need to reschedule or cancel, please contact us at least 24 hours in advance.
             </Text>
             
-            <Button style={styles.button} href="https://medix-final.vercel.app/">
+            <Button style={styles.button} href={portalUrl}>
               View Your Appointments
             </Button>
             
@@ -102,12 +104,12 @@ export const ScheduledAppointmentEmail: React.FC<AppointmentEmailProps> = ({
             
             <Text style={styles.text}>
               Best regards,<br />
-              The Medical Team
+              The Hygieia Care Team
             </Text>
           </Section>
           <Hr style={styles.hr} />
           <Text style={styles.footer}>
-            © {new Date().getFullYear()} MEDIX IHMS. All rights reserved.
+            © {new Date().getFullYear()} Hygieia. All rights reserved.
           </Text>
         </Container>
       </Body>
@@ -130,18 +132,20 @@ export const CancelledAppointmentEmail: React.FC<AppointmentEmailProps> = ({
     month: 'long',
     day: 'numeric',
   });
+  const displayDoctorName = formatDoctorName(doctorName);
+  const portalUrl = `${getAppBaseUrl()}/patient`;
 
   return (
     <Html>
       <Head />
-      <Preview>Your appointment has been cancelled</Preview>
+      <Preview>Your Hygieia appointment has been cancelled</Preview>
       <Body style={styles.body}>
         <Container style={styles.container}>
           <Heading style={{...styles.header, color: '#b91c1c'}}>Appointment Cancellation</Heading>
           <Section style={styles.section}>
             <Text style={styles.text}>Dear {patientName},</Text>
             <Text style={styles.text}>
-              We regret to inform you that your appointment with Dr. {doctorName} has been <strong>cancelled</strong>.
+              We regret to inform you that your appointment with {displayDoctorName} has been <strong>cancelled</strong>.
             </Text>
             
             <Section style={styles.detailsSection}>
@@ -160,7 +164,7 @@ export const CancelledAppointmentEmail: React.FC<AppointmentEmailProps> = ({
               We apologize for any inconvenience this may cause. Please click the button below to reschedule your appointment at a more convenient time.
             </Text>
             
-            <Button style={{...styles.button, backgroundColor: '#b91c1c'}} href="https://medix-final.vercel.app/">
+            <Button style={{...styles.button, backgroundColor: '#b91c1c'}} href={portalUrl}>
               Reschedule Appointment
             </Button>
             
@@ -170,12 +174,12 @@ export const CancelledAppointmentEmail: React.FC<AppointmentEmailProps> = ({
             
             <Text style={styles.text}>
               Best regards,<br />
-              The Medical Team
+              The Hygieia Care Team
             </Text>
           </Section>
           <Hr style={styles.hr} />
           <Text style={styles.footer}>
-            © {new Date().getFullYear()} Your Medical Clinic. All rights reserved.
+            © {new Date().getFullYear()} Hygieia. All rights reserved.
           </Text>
         </Container>
       </Body>
@@ -266,6 +270,10 @@ export const ReferralEmail: React.FC<ReferralEmailProps> = ({
   referralNumber,
   appointmentInstructions,
 }) => {
+  const displayReferringDoctor = formatDoctorName(referringDoctorName);
+  const displayReferredDoctor = formatDoctorName(referredDoctorName);
+  const portalUrl = `${getAppBaseUrl()}/patient`;
+
   return (
     <Html>
       <Head />
@@ -276,13 +284,13 @@ export const ReferralEmail: React.FC<ReferralEmailProps> = ({
           <Section style={styles.section}>
             <Text style={styles.text}>Dear {patientName},</Text>
             <Text style={styles.text}>
-              Dr. {referringDoctorName} has referred you to a specialist for further evaluation and care.
+              {displayReferringDoctor} has referred you to a specialist for further evaluation and care.
             </Text>
             
             <Section style={styles.detailsSection}>
               <Text style={styles.detailsHeading}>Referral Details:</Text>
               <Text style={styles.detailsText}>• <strong>Referral Number:</strong> {referralNumber}</Text>
-              <Text style={styles.detailsText}>• <strong>Referred to:</strong> Dr. {referredDoctorName}</Text>
+              <Text style={styles.detailsText}>• <strong>Referred to:</strong> {displayReferredDoctor}</Text>
               <Text style={styles.detailsText}>• <strong>Department:</strong> {referredDepartment}</Text>
               <Text style={styles.detailsText}>• <strong>Referral Type:</strong> {referralType}</Text>
               <Text style={styles.detailsText}>• <strong>Urgency Level:</strong> {urgency}</Text>
@@ -299,22 +307,22 @@ export const ReferralEmail: React.FC<ReferralEmailProps> = ({
               <strong>Important:</strong> Please bring this referral number ({referralNumber}) when you visit the specialist, along with your insurance card and any relevant medical records.
             </Text>
             
-            <Button style={styles.button} href="https://medix-final.vercel.app/">
+            <Button style={styles.button} href={portalUrl}>
               Schedule Your Appointment
             </Button>
             
             <Text style={styles.text}>
-            If you have any questions about this referral, please contact Dr. {referringDoctorName}&apos;s office.
+              If you have any questions about this referral, please contact {displayReferringDoctor}&apos;s office.
             </Text>
             
             <Text style={styles.text}>
               Best regards,<br />
-              The Medical Team
+              The Hygieia Care Team
             </Text>
           </Section>
           <Hr style={styles.hr} />
           <Text style={styles.footer}>
-            © {new Date().getFullYear()} MEDIX IHMS. All rights reserved.
+            © {new Date().getFullYear()} Hygieia. All rights reserved.
           </Text>
         </Container>
       </Body>
@@ -325,13 +333,14 @@ export const ReferralEmail: React.FC<ReferralEmailProps> = ({
 export const DoctorWelcomeEmail: React.FC<DoctorWelcomeEmailProps> = ({
   doctorName,
   doctorEmail,
-  password,
   adminName,
   specialization,
   department,
   licenseNumber,
   workSchedule,
 }) => {
+  const displayDoctorName = formatDoctorName(doctorName);
+  const signInUrl = `${getAppBaseUrl()}/sign-in`;
   // Function to convert 24-hour time to 12-hour format with AM/PM
   const convertTo12Hour = (time24: string): string => {
     if (!time24) return 'Not specified';
@@ -451,20 +460,19 @@ export const DoctorWelcomeEmail: React.FC<DoctorWelcomeEmailProps> = ({
   return (
     <Html>
       <Head />
-      <Preview>Welcome to MEDIX IHMS - Your account has been created</Preview>
+      <Preview>Welcome to Hygieia - Your account has been created</Preview>
       <Body style={styles.body}>
         <Container style={styles.container}>
-          <Heading style={styles.header}>Welcome to MEDIX IHMS</Heading>
+          <Heading style={styles.header}>Welcome to Hygieia</Heading>
           <Section style={styles.section}>
-            <Text style={styles.text}>Dear Dr. {doctorName},</Text>
+            <Text style={styles.text}>Dear {displayDoctorName},</Text>
             <Text style={styles.text}>
-              Welcome to the MEDIX Integrated Hospital Management System! Your account has been successfully created by <strong>{adminName}</strong>.
+              Welcome to Hygieia! Your clinician account has been successfully created by <strong>{adminName}</strong>.
             </Text>
             
             <Section style={styles.detailsSection}>
               <Text style={styles.detailsHeading}>Your Account Details:</Text>
               <Text style={styles.detailsText}>• <strong>Email:</strong> {doctorEmail}</Text>
-              <Text style={styles.detailsText}>• <strong>Password:</strong> {password}</Text>
               <Text style={styles.detailsText}>• <strong>Specialization:</strong> {specialization}</Text>
               <Text style={styles.detailsText}>• <strong>Department:</strong> {department}</Text>
               <Text style={styles.detailsText}>• <strong>License Number:</strong> {licenseNumber}</Text>
@@ -489,22 +497,21 @@ export const DoctorWelcomeEmail: React.FC<DoctorWelcomeEmailProps> = ({
             )}
             
             <Text style={styles.text}>
-              <strong>Important Security Notice:</strong> For your security, please change your password after your first login. You can do this by accessing your profile settings.
+              <strong>Important Security Notice:</strong> For your security, passwords are not sent by email. Sign in with the temporary password shared securely by your administrator, or set a new password immediately using <strong>Forgot Password</strong> on the sign-in page.
             </Text>
             
-            <Button style={styles.button} href="https://medix-final.vercel.app/">
-              Access MEDIX System
+            <Button style={styles.button} href={signInUrl}>
+              Sign In to Hygieia
             </Button>
             
             <Text style={styles.text}>
               <strong>Getting Started:</strong>
             </Text>
             <Text style={styles.text}>
-              1. Click the button above to access the system<br />
-              2. Log in using your credentials<br />
+              1. Click the button above to open the Hygieia sign-in page<br />
+              2. Sign in with your email and administrator-shared credentials (or use Forgot Password)<br />
               3. Complete your profile information<br />
-              4. Change your default password<br />
-              5. Familiarize yourself with the dashboard
+              4. Familiarize yourself with your dashboard
             </Text>
             
             <Text style={styles.text}>
@@ -513,13 +520,13 @@ export const DoctorWelcomeEmail: React.FC<DoctorWelcomeEmailProps> = ({
             
             <Text style={styles.text}>
               Best regards,<br />
-              The MEDIX IHMS Team<br />
+              The Hygieia Team<br />
               Administrator: {adminName}
             </Text>
           </Section>
           <Hr style={styles.hr} />
           <Text style={styles.footer}>
-            © {new Date().getFullYear()} MEDIX IHMS. All rights reserved.<br />
+            © {new Date().getFullYear()} Hygieia. All rights reserved.<br />
             This is an automated message. Please do not reply to this email.
           </Text>
         </Container>
@@ -531,7 +538,6 @@ export const DoctorWelcomeEmail: React.FC<DoctorWelcomeEmailProps> = ({
 export interface StaffWelcomeEmailProps {
   staffName: string;
   staffEmail: string;
-  password: string;
   adminName: string;
   role: string;
   department?: string;
@@ -543,7 +549,6 @@ export interface StaffWelcomeEmailProps {
 export const StaffWelcomeEmail: React.FC<StaffWelcomeEmailProps> = ({
   staffName,
   staffEmail,
-  password,
   adminName,
   role,
   department,
@@ -551,6 +556,7 @@ export const StaffWelcomeEmail: React.FC<StaffWelcomeEmailProps> = ({
   phone,
   address,
 }) => {
+  const signInUrl = `${getAppBaseUrl()}/sign-in`;
   const formatRole = (role: string) => {
     switch (role) {
       case 'NURSE':
@@ -567,20 +573,19 @@ export const StaffWelcomeEmail: React.FC<StaffWelcomeEmailProps> = ({
   return (
     <Html>
       <Head />
-      <Preview>Welcome to MEDIX IHMS - Your staff account has been created</Preview>
+      <Preview>Welcome to Hygieia - Your staff account has been created</Preview>
       <Body style={styles.body}>
         <Container style={styles.container}>
-          <Heading style={{...styles.header, color: '#059669'}}>Welcome to MEDIX IHMS</Heading>
+          <Heading style={{...styles.header, color: '#059669'}}>Welcome to Hygieia</Heading>
           <Section style={styles.section}>
             <Text style={styles.text}>Dear {staffName},</Text>
             <Text style={styles.text}>
-              Welcome to the MEDIX Integrated Hospital Management System! Your staff account has been successfully created by <strong>{adminName}</strong>.
+              Welcome to Hygieia! Your staff account has been successfully created by <strong>{adminName}</strong>.
             </Text>
             
             <Section style={styles.detailsSection}>
               <Text style={styles.detailsHeading}>Your Account Details:</Text>
               <Text style={styles.detailsText}>• <strong>Email:</strong> {staffEmail}</Text>
-              <Text style={styles.detailsText}>• <strong>Password:</strong> {password}</Text>
               <Text style={styles.detailsText}>• <strong>Role:</strong> {formatRole(role)}</Text>
               {department && <Text style={styles.detailsText}>• <strong>Department:</strong> {department}</Text>}
               {licenseNumber && <Text style={styles.detailsText}>• <strong>License Number:</strong> {licenseNumber}</Text>}
@@ -589,24 +594,24 @@ export const StaffWelcomeEmail: React.FC<StaffWelcomeEmailProps> = ({
             </Section>
             
             <Text style={styles.text}>
-            <strong>Login Details:</strong> Please ensure your email account remains secure, as password changes must be requested through your administrator.
+              <strong>Important Security Notice:</strong> For your security, passwords are not sent by email. Sign in with the temporary password shared securely by your administrator, or set a new password immediately using <strong>Forgot Password</strong> on the sign-in page.
             </Text>
             
-            <Button style={{...styles.button, backgroundColor: '#059669'}} href="https://medix-final.vercel.app/">
-              Access MEDIX System
+            <Button style={{...styles.button, backgroundColor: '#059669'}} href={signInUrl}>
+              Sign In to Hygieia
             </Button>
             
             <Text style={styles.text}>
               <strong>Getting Started:</strong>
             </Text>
             <Text style={styles.text}>
-              1. Click the button above to access the system<br />
-              2. Log in using your credentials<br />
+              1. Click the button above to open the Hygieia sign-in page<br />
+              2. Sign in with your email and administrator-shared credentials (or use Forgot Password)<br />
               3. Familiarize yourself with the dashboard and your role-specific features
             </Text>
             
             <Text style={styles.text}>
-              As a <strong>{formatRole(role)}</strong>, you will have access to the features and modules relevant to your role within the hospital management system. Please take some time to explore your dashboard and available functionalities.
+              As a <strong>{formatRole(role)}</strong>, you will have access to the features and modules relevant to your role within Hygieia. Please take some time to explore your dashboard and available functionalities.
             </Text>
             
             <Text style={styles.text}>
@@ -615,13 +620,13 @@ export const StaffWelcomeEmail: React.FC<StaffWelcomeEmailProps> = ({
             
             <Text style={styles.text}>
               Best regards,<br />
-              The MEDIX IHMS Team<br />
+              The Hygieia Team<br />
               Administrator: {adminName}
             </Text>
           </Section>
           <Hr style={styles.hr} />
           <Text style={styles.footer}>
-            © {new Date().getFullYear()} MEDIX IHMS. All rights reserved.<br />
+            © {new Date().getFullYear()} Hygieia. All rights reserved.<br />
             This is an automated message. Please do not reply to this email.
           </Text>
         </Container>
@@ -643,18 +648,20 @@ export const CompletedAppointmentEmail: React.FC<AppointmentEmailProps> = ({
     month: 'long',
     day: 'numeric',
   });
+  const displayDoctorName = formatDoctorName(doctorName);
+  const billingUrl = `${getAppBaseUrl()}/record/billing/patient`;
 
   return (
     <Html>
       <Head />
-      <Preview>Your appointment has been completed</Preview>
+      <Preview>Your Hygieia appointment has been completed</Preview>
       <Body style={styles.body}>
         <Container style={styles.container}>
           <Heading style={styles.header}>Appointment Completed</Heading>
           <Section style={styles.section}>
             <Text style={styles.text}>Dear {patientName},</Text>
             <Text style={styles.text}>
-              We hope you had a positive experience during your recent visit. Your appointment with Dr. {doctorName} has been marked as <strong>completed</strong>.
+              We hope you had a positive experience during your recent visit. Your appointment with {displayDoctorName} has been marked as <strong>completed</strong>.
             </Text>
             
             <Section style={styles.detailsSection}>
@@ -662,7 +669,7 @@ export const CompletedAppointmentEmail: React.FC<AppointmentEmailProps> = ({
               <Text style={styles.detailsText}>• <strong>Date:</strong> {formattedDate}</Text>
               <Text style={styles.detailsText}>• <strong>Time:</strong> {appointmentTime}</Text>
               <Text style={styles.detailsText}>• <strong>Type:</strong> {appointmentType}</Text>
-              <Text style={styles.detailsText}>• <strong>Doctor:</strong> Dr. {doctorName}</Text>
+              <Text style={styles.detailsText}>• <strong>Doctor:</strong> {displayDoctorName}</Text>
             </Section>
             
             <Text style={styles.text}>
@@ -670,7 +677,7 @@ export const CompletedAppointmentEmail: React.FC<AppointmentEmailProps> = ({
               Please proceed to payment/billing to complete your visit. You can settle your bill at the front desk or through our online payment portal.
             </Text>
             
-            <Button style={styles.button} href="https://medix-final.vercel.app/">
+            <Button style={styles.button} href={billingUrl}>
               Proceed to Payment/Billing
             </Button>
             
@@ -679,17 +686,17 @@ export const CompletedAppointmentEmail: React.FC<AppointmentEmailProps> = ({
             </Text>
             
             <Text style={styles.text}>
-              Thank you for choosing our medical services. We look forward to serving you again.
+              Thank you for choosing Hygieia. We look forward to serving you again.
             </Text>
             
             <Text style={styles.text}>
               Best regards,<br />
-              Dr. {doctorName} & The Medical Team
+              {displayDoctorName} &amp; The Hygieia Care Team
             </Text>
           </Section>
           <Hr style={styles.hr} />
           <Text style={styles.footer}>
-            © {new Date().getFullYear()} MEDIX IHMS. All rights reserved.
+            © {new Date().getFullYear()} Hygieia. All rights reserved.
           </Text>
         </Container>
       </Body>

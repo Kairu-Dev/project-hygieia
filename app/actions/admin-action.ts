@@ -92,7 +92,6 @@ export async function createNewStaff(data: unknown) {
     }
 
     const validatedValues = values.data;
-    const plainPassword = validatedValues.password;
 
     try {
       const client = await clerkClient();
@@ -131,7 +130,6 @@ export async function createNewStaff(data: unknown) {
         await sendWelcomeStaffEmailAction(validatedValues.email, {
           staffName: validatedValues.name,
           staffEmail: validatedValues.email,
-          password: plainPassword || "",
           adminName,
           role: validatedValues.role,
           department: validatedValues.department || "",
@@ -205,7 +203,6 @@ export async function sendWelcomeDoctorEmailAction(
   doctorData: {
     doctorName: string;
     doctorEmail: string;
-    password: string;
     adminName: string;
     specialization: string;
     department: string;
@@ -235,7 +232,6 @@ async function sendWelcomeStaffEmailAction(
   staffData: {
     staffName: string;
     staffEmail: string;
-    password: string;
     adminName: string;
     role: string;
     department?: string;

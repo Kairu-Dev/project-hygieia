@@ -1,6 +1,7 @@
 import db from "@/lib/db";
 import { calculateDiscount } from "@/utils";
-import { checkRole } from "@/utils/roles";
+import { getRole } from "@/utils/roles";
+import { auth } from "@clerk/nextjs/server";
 import { ReceiptText } from "lucide-react";
 import { Table } from "../tables/table";
 import { PatientBills } from "@prisma/client";
@@ -8,6 +9,7 @@ import { format } from "date-fns";
 
 import { Separator } from "../ui/separator";
 import { ActionDialog } from "../action-dialog-admin";
+import ClientPaymentButton from "../billing-actions";
 import { AddBills } from "../dialogs/add-bills";
 import { GenerateFinalBills } from "./generate-final-bills";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
@@ -63,15 +65,24 @@ interface ExtendedBillProps extends PatientBills {
   };
 }
 export const BillsContainer = async ({ id }: { id: string }) => {
-  // Store role check result in variables to ensure consistency
-  const isAdmin = await checkRole("ADMIN");
-  const isCashier = await checkRole("CASHIER");
+  const [{ userId }, role] = await Promise.all([auth(), getRole()]);
+  const isAdmin = role === "admin";
+  const isCashier = role === "cashier";
   const canManageBills = isAdmin || isCashier;
   
   const [data, servicesData] = await Promise.all([
     db.payment.findFirst({
       where: { appointment_id: Number(id) },
       include: {
+        patient: {
+          select: {
+            id: true,
+            first_name: true,
+            last_name: true,
+            phone: true,
+            email: true,
+          },
+        },
         bills: {
           include: {
             service: { select: { service_name: true, id: true } },
@@ -107,6 +118,12 @@ export const BillsContainer = async ({ id }: { id: string }) => {
   const finalAmount = discount?.finalAmount || 0;
   const amountPaid = data?.amount_paid || 0;
   const unpaidAmount = finalAmount - amountPaid;
+  const canPayOnline = Boolean(
+    data &&
+      data.status !== "PAID" &&
+      unpaidAmount > 0 &&
+      ((role === "patient" && userId && data.patient_id === userId) || canManageBills)
+  );
 
   const renderRow = (item: ExtendedBillProps) => {
     const formattedDate = item?.service_date
@@ -212,6 +229,12 @@ export const BillsContainer = async ({ id }: { id: string }) => {
           </p>
         </div>
       </div>
+
+      {canPayOnline && data && (
+        <div className="pt-2">
+          <ClientPaymentButton payment={data} />
+        </div>
+      )}
     </div>
   );
 };

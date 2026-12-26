@@ -85,13 +85,11 @@ export const DoctorForm = () => {
       if (resp.success) {
         toast.success("Doctor added successfully!");
         
-        // Send welcome email to the doctor using server action
         try {
           const emailResult = await sendWelcomeDoctorEmailAction(values.email, {
             doctorName: values.name,
             doctorEmail: values.email,
-            password: values.password!,
-            adminName: "System Administrator", // You can get this from your auth context or make it dynamic
+            adminName: "System Administrator",
             specialization: values.specialization,
             department: values.department,
             licenseNumber: values.license_number,
@@ -99,14 +97,14 @@ export const DoctorForm = () => {
           });
   
           if (emailResult.success) {
-            toast.success("Welcome email sent to doctor successfully!");
+            toast.success(
+              "Welcome email sent. For security, passwords are not emailed — share the initial password securely or use Forgot Password on /sign-in."
+            );
           } else {
-            toast.error("Doctor added but failed to send welcome email");
-            console.error("Email error:", emailResult.error);
+            toast.error("Doctor added, but failed to send welcome email");
           }
-        } catch (emailError) {
-          console.error("Failed to send welcome email:", emailError);
-          toast.error("Doctor added but failed to send welcome email");
+        } catch {
+          toast.error("Doctor added, but failed to send welcome email");
         }
   
         setWorkSchedule([]);

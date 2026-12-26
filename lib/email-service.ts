@@ -4,6 +4,7 @@ import { renderAsync } from '@react-email/components';
 import React from 'react';
 import { ReferralEmail, ReferralEmailProps } from '@/components/email-template';
 import { isE2ETestMode } from '@/lib/e2e-mode';
+import { logServerError } from '@/lib/logger';
 
 function mockE2EEmailResult(recipient: string) {
   return {
@@ -59,29 +60,22 @@ export async function sendAppointmentEmail(
     // Render the React component to HTML
     const html = await renderAsync(emailComponent);
 
-    // Send the email using Nodemailer with to as an array like in Resend
     const info = await transporter.sendMail({
-      from: '"Medix - Centre Médical" <' + process.env.GMAIL_USER + '>', // Use the same email from env
-      to: [to], // Use array format like in the Resend implementation
+      from: '"Hygieia" <' + process.env.GMAIL_USER + '>',
+      to: [to],
       subject,
       html,
       headers: {
-        'X-Priority': '1', // High priority
+        'X-Priority': '1',
         'Importance': 'high',
         'X-MSMail-Priority': 'High'
       }
     });
 
-    // Enhanced logging to see more details about the email delivery
-    console.log('Email sent successfully:');
-    console.log('- Message ID:', info.messageId);
-    console.log('- Accepted recipients:', info.accepted);
-    console.log('- Response:', info.response);
-
     return { success: true, data: info };
   } catch (error) {
-    console.error('Email service error:', error);
-    return { success: false, error };
+    logServerError('email.sendAppointmentEmail', error);
+    return { success: false, error: 'Failed to send appointment email' };
   }
 }
 
@@ -100,28 +94,22 @@ export async function sendReferralEmail(
     // Render the React component to HTML
     const html = await renderAsync(emailComponent);
 
-    // Send the email using Nodemailer
     const info = await transporter.sendMail({
-      from: '"Medix - Centre Médical" <' + process.env.GMAIL_USER + '>',
+      from: '"Hygieia" <' + process.env.GMAIL_USER + '>',
       to: [patientEmail],
       subject: `Medical Referral - ${referralData.referralNumber}`,
       html,
       headers: {
-        'X-Priority': '1', // High priority
+        'X-Priority': '1',
         'Importance': 'high',
         'X-MSMail-Priority': 'High'
       }
     });
 
-    console.log('Referral email sent successfully:');
-    console.log('- Message ID:', info.messageId);
-    console.log('- Accepted recipients:', info.accepted);
-    console.log('- Response:', info.response);
-
     return { success: true, data: info };
   } catch (error) {
-    console.error('Referral email service error:', error);
-    return { success: false, error };
+    logServerError('email.sendReferralEmail', error);
+    return { success: false, error: 'Failed to send referral email' };
   }
 }
 
@@ -140,29 +128,22 @@ export async function sendDoctorWelcomeEmail(
     // Render the React component to HTML
     const html = await renderAsync(emailComponent);
 
-    // Send the email using Nodemailer
     const info = await transporter.sendMail({
-      from: '"MEDIX IHMS - Admin" <' + process.env.GMAIL_USER + '>',
+      from: '"Hygieia - Admin" <' + process.env.GMAIL_USER + '>',
       to: [to],
-      subject: 'Welcome to MEDIX IHMS - Your Account Credentials',
+      subject: 'Welcome to Hygieia - Your Account Is Ready',
       html,
       headers: {
-        'X-Priority': '1', // High priority
+        'X-Priority': '1',
         'Importance': 'high',
         'X-MSMail-Priority': 'High'
       }
     });
 
-    // Enhanced logging
-    console.log('Doctor welcome email sent successfully:');
-    console.log('- Message ID:', info.messageId);
-    console.log('- Accepted recipients:', info.accepted);
-    console.log('- Response:', info.response);
-
     return { success: true, data: info };
   } catch (error) {
-    console.error('Doctor welcome email service error:', error);
-    return { success: false, error };
+    logServerError('email.sendDoctorWelcomeEmail', error);
+    return { success: false, error: 'Failed to send doctor welcome email' };
   }
 }
 
@@ -181,76 +162,21 @@ export async function sendStaffWelcomeEmail(
     // Render the React component to HTML
     const html = await renderAsync(emailComponent);
 
-    // Send the email using Nodemailer
     const info = await transporter.sendMail({
-      from: '"MEDIX IHMS - Admin" <' + process.env.GMAIL_USER + '>',
+      from: '"Hygieia - Admin" <' + process.env.GMAIL_USER + '>',
       to: [to],
-      subject: 'Welcome to MEDIX IHMS - Your Staff Account Credentials',
+      subject: 'Welcome to Hygieia - Your Staff Account Is Ready',
       html,
       headers: {
-        'X-Priority': '1', // High priority
+        'X-Priority': '1',
         'Importance': 'high',
         'X-MSMail-Priority': 'High'
       }
     });
 
-    // Enhanced logging
-    console.log('Staff welcome email sent successfully:');
-    console.log('- Message ID:', info.messageId);
-    console.log('- Accepted recipients:', info.accepted);
-    console.log('- Response:', info.response);
-
     return { success: true, data: info };
   } catch (error) {
-    console.error('Staff welcome email service error:', error);
-    return { success: false, error };
+    logServerError('email.sendStaffWelcomeEmail', error);
+    return { success: false, error: 'Failed to send staff welcome email' };
   }
 }
-
-{/*// lib/email-service.ts
-import { Resend } from 'resend';
-import { CancelledAppointmentEmail, ScheduledAppointmentEmail, AppointmentEmailProps } from '@/components/email-template';
-import { renderAsync } from '@react-email/components';
-import React from 'react';
-
-// Initialize Resend with your API key
-const resend = new Resend(process.env.RESEND_API_KEY);
-
-export async function sendAppointmentEmail(
-  to: string,
-  emailType: 'SCHEDULED' | 'CANCELLED',
-  appointmentData: AppointmentEmailProps
-) {
-  try {
-    // Create the email component with React.createElement to avoid TypeScript errors
-    const emailComponent = emailType === 'SCHEDULED'
-      ? React.createElement(ScheduledAppointmentEmail, appointmentData)
-      : React.createElement(CancelledAppointmentEmail, appointmentData);
-
-    // Render the React component to HTML
-    const html = await renderAsync(emailComponent);
-
-    // Set the subject based on the email type
-    const subject = emailType === 'SCHEDULED' 
-      ? 'Your Appointment Has Been Scheduled' 
-      : 'Your Appointment Has Been Cancelled';
-
-    const { data, error } = await resend.emails.send({
-      from: 'Medix - Centro Medico <onboarding@resend.dev>',
-      to: [to],
-      subject,
-      html,
-    });
-
-    if (error) {
-      console.error('Error sending email:', error);
-      return { success: false, error };
-    }
-
-    return { success: true, data };
-  } catch (error) {
-    console.error('Email service error:', error);
-    return { success: false, error };
-  }
-}
-  */}

@@ -196,7 +196,7 @@ export default async function PaymentDetailsPage({ params, searchParams }: Payme
                 <div className="flex items-center justify-between border-b border-border pb-2">
                   <div className="flex items-center gap-1.5">
                     <span className="text-muted-foreground">Discount</span>
-                    {payment.discount > 0 && (
+                    {payment.discount > 0 && payment.total_amount > 0 && (
                       <span className="inline-flex items-center gap-0.5 rounded-full bg-status-info-subtle px-2 py-0.5 font-clinical text-xs text-status-info-foreground">
                         <PercentIcon className="h-3 w-3" aria-hidden="true" />
                         {((payment.discount / payment.total_amount) * 100).toFixed(0)}%

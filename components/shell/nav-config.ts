@@ -169,7 +169,7 @@ const RAW_NAV_GROUPS: readonly NavGroup[] = [
         name: "Symptom Keywords",
         href: "/system-settings?cat=keywords",
         module: "ATHENA",
-        access: ["admin"],
+        access: ["admin", "doctor"],
         icon: BrainCircuit,
       },
     ],
