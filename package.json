@@ -10,7 +10,11 @@
     "test": "vitest run",
     "verify:fast": "tsc --noEmit && eslint . --quiet",
     "verify:quiet": "npm run verify:fast && vitest run --reporter=dot && next build",
-    "audit:deadcode": "knip"
+    "audit:deadcode": "knip",
+    "e2e:seed": "tsx scripts/seed-e2e-personas.ts",
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:rbac": "playwright test --project=setup --project=unauthenticated --project=rbac-matrix"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.15.3",
@@ -59,7 +63,9 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@clerk/testing": "^2.3.22",
     "@faker-js/faker": "^9.6.0",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",

@@ -77,6 +77,10 @@ describe("proxy route protection matrix", () => {
     ["/payment/123", "cashier", null],
     ["/record/appointments/99", "patient", null],
     ["/record/appointments/99", "doctor", null],
+    ["/admin", "lab_technician", "http://localhost:3000/record/medical-records"],
+    ["/doctor", "lab_technician", "http://localhost:3000/record/medical-records"],
+    ["/admin", "cashier", "http://localhost:3000/record/billing"],
+    ["/doctor", "cashier", "http://localhost:3000/record/billing"],
   ])("route %s for role %s -> %s", async (path, role, expectedLocation) => {
     expect(await request(path, role)).toBe(expectedLocation);
   });

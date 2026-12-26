@@ -1,4 +1,5 @@
 import { isAuthorizationError, requireAuth } from "@/lib/auth-guard";
+import { isE2ETestMode } from "@/lib/e2e-mode";
 import { logServerError } from "@/lib/logger";
 import { getPaymongoAuthHeader } from "@/lib/paymongo";
 import { NextResponse } from "next/server";
@@ -8,18 +9,6 @@ const ALLOWED_METHODS = new Set(["card", "gcash", "grab_pay"]);
 export async function POST(request: Request) {
   try {
     await requireAuth();
-
-    const secret = process.env.PAYMONGO_SECRET;
-    if (!secret) {
-      logServerError(
-        "api.payments.createCheckoutSession.config",
-        new Error("Missing PAYMONGO_SECRET")
-      );
-      return NextResponse.json(
-        { error: "Payment gateway is not configured" },
-        { status: 500 }
-      );
-    }
 
     const body = (await request.json()) as {
       amount?: number;
@@ -47,6 +36,39 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: "Missing or invalid checkout session fields" },
         { status: 400 }
+      );
+    }
+
+    if (isE2ETestMode()) {
+      const mockUrl = new URL(body.successUrl);
+      mockUrl.searchParams.set("mock", "e2e");
+      return NextResponse.json(
+        {
+          body: {
+            data: {
+              id: "cs_e2e_mock",
+              type: "checkout_session",
+              attributes: {
+                checkout_url: mockUrl.toString(),
+                reference_number: body.referenceNumber || "E2E-MOCK",
+                status: "active",
+              },
+            },
+          },
+        },
+        { status: 200 }
+      );
+    }
+
+    const secret = process.env.PAYMONGO_SECRET;
+    if (!secret) {
+      logServerError(
+        "api.payments.createCheckoutSession.config",
+        new Error("Missing PAYMONGO_SECRET")
+      );
+      return NextResponse.json(
+        { error: "Payment gateway is not configured" },
+        { status: 500 }
       );
     }
 
