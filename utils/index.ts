@@ -5,13 +5,17 @@ export function formatNumber(amount: number): string {
   }
   
   export function getInitials(name: string): string {
-    const words = name.trim().split(" ");
-  
-    const firstTwoWords = words.slice(0, 2);
-  
-    const initials = firstTwoWords.map((word) => word.charAt(0).toUpperCase());
-  
-    return initials.join("");
+    const trimmed = name.trim();
+    if (!trimmed) return "";
+
+    const withoutTitle = trimmed.replace(/^(?:dr\.?\s+)+/i, "").trim();
+    const target = withoutTitle || trimmed;
+    const words = target.split(/\s+/).filter(Boolean);
+
+    return words
+      .slice(0, 2)
+      .map((word) => word.charAt(0).toUpperCase())
+      .join("");
   }
   
   export function formatDateTime(isoDate: string): string {

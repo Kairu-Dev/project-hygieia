@@ -27,6 +27,11 @@ interface DataProps {
 
 export function HeartRateChart({ average, data }: DataProps) {
   const lastData = data[data.length - 1];
+  const latestDisplay = lastData
+    ? lastData.value1 === lastData.value2
+      ? `${lastData.value1} bpm`
+      : `${lastData.value1}–${lastData.value2} bpm`
+    : "—";
   const latestMid = lastData
     ? Math.round((lastData.value1 + lastData.value2) / 2)
     : null;
@@ -49,7 +54,7 @@ export function HeartRateChart({ average, data }: DataProps) {
           <div>
             <CardTitle className="text-base font-semibold">Heart Rate</CardTitle>
             <p className="font-clinical text-xs text-muted-foreground">
-              {lastData ? `${lastData.value1}–${lastData.value2} bpm` : "—"}
+              {latestDisplay}
             </p>
           </div>
         </div>
@@ -75,7 +80,7 @@ export function HeartRateChart({ average, data }: DataProps) {
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-border bg-surface-subtle p-3.5">
           <div>
             <p className="font-clinical text-lg font-semibold text-foreground sm:text-xl">
-              {lastData ? `${lastData.value1}–${lastData.value2} bpm` : "—"}
+              {latestDisplay}
             </p>
             <p className="text-xs text-muted-foreground">Latest Reading</p>
           </div>

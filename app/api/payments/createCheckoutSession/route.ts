@@ -1,14 +1,16 @@
-import { isAuthorizationError, requireAuth } from "@/lib/auth-guard";
+import { isAuthorizationError, requireRole } from "@/lib/auth-guard";
+import db from "@/lib/db";
 import { isE2ETestMode } from "@/lib/e2e-mode";
 import { logServerError } from "@/lib/logger";
 import { getPaymongoAuthHeader } from "@/lib/paymongo";
 import { NextResponse } from "next/server";
 
 const ALLOWED_METHODS = new Set(["card", "gcash", "grab_pay"]);
+const MAX_PG_INT = 2_147_483_647;
 
 export async function POST(request: Request) {
   try {
-    await requireAuth();
+    const authCtx = await requireRole(["patient", "admin", "cashier"]);
 
     const body = (await request.json()) as {
       amount?: number;
@@ -38,6 +40,61 @@ export async function POST(request: Request) {
         { error: "Missing or invalid checkout session fields" },
         { status: 400 }
       );
+    }
+
+    const rawPaymentId =
+      body.paymentId !== undefined && body.paymentId !== null
+        ? String(body.paymentId).trim()
+        : "";
+    if (rawPaymentId === "" && authCtx.role === "patient") {
+      return NextResponse.json(
+        { error: "Payment ID is required" },
+        { status: 400 }
+      );
+    }
+
+    if (rawPaymentId !== "") {
+      const parsedPaymentId = Number(rawPaymentId);
+      if (
+        !/^\d+$/.test(rawPaymentId) ||
+        !Number.isSafeInteger(parsedPaymentId) ||
+        parsedPaymentId <= 0 ||
+        parsedPaymentId > MAX_PG_INT
+      ) {
+        return NextResponse.json(
+          { error: "Invalid payment ID" },
+          { status: 400 }
+        );
+      }
+      const paymentRecord = await db.payment.findUnique({
+        where: { id: parsedPaymentId },
+        select: { id: true, patient_id: true, status: true },
+      });
+
+      if (!paymentRecord && authCtx.role === "patient" && !isE2ETestMode()) {
+        return NextResponse.json(
+          { error: "Payment record not found" },
+          { status: 404 }
+        );
+      }
+
+      if (
+        paymentRecord &&
+        authCtx.role === "patient" &&
+        paymentRecord.patient_id !== authCtx.userId
+      ) {
+        return NextResponse.json(
+          { error: "Forbidden" },
+          { status: 403 }
+        );
+      }
+
+      if (paymentRecord && paymentRecord.status === "PAID") {
+        return NextResponse.json(
+          { error: "Payment has already been settled" },
+          { status: 409 }
+        );
+      }
     }
 
     if (isE2ETestMode()) {

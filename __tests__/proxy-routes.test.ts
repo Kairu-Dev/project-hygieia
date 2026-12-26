@@ -57,6 +57,8 @@ describe("proxy route protection matrix", () => {
   it.each([
     ["/admin", "admin", null],
     ["/system-settings", "admin", null],
+    ["/system-settings", "doctor", null],
+    ["/system-settings", "nurse", "http://localhost:3000/nurse"],
     ["/system-settings", "patient", "http://localhost:3000/patient"],
     ["/nurse", "nurse", null],
     ["/nurse", "admin", null],
@@ -72,7 +74,8 @@ describe("proxy route protection matrix", () => {
     ["/record/medical-records", "lab_technician", null],
     ["/record/medical-records", "patient", "http://localhost:3000/patient"],
     ["/record/payments", "cashier", null],
-    ["/record/payments", "patient", "http://localhost:3000/patient"],
+    ["/record/payments", "patient", null],
+    ["/record/payments", "doctor", "http://localhost:3000/doctor"],
     ["/payment", "patient", null],
     ["/payment/123", "cashier", null],
     ["/record/appointments/99", "patient", null],

@@ -86,9 +86,11 @@ export const StaffForm = () => {
       const resp = await createNewStaff(values);
 
       if (resp.success) {
-        toast.success("Staff added successfully!");
+        toast.success(
+          "Staff added successfully. For security, passwords are not emailed — share the initial password securely or use Forgot Password on /sign-in."
+        );
         form.reset();
-        setOpen(false); // Close dialog on success
+        setOpen(false);
         router.refresh();
       } else if (resp.error) {
         toast.error(resp.message);
@@ -313,7 +315,7 @@ export const StaffForm = () => {
                 </div>
 
                 <p className="text-center text-xs text-muted-foreground">
-                  The staff member will receive login credentials via email.
+                  Passwords are not sent by email. Share the initial password securely or instruct the staff member to use Forgot Password on /sign-in.
                 </p>
               </form>
             </Form>

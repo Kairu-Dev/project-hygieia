@@ -271,4 +271,48 @@ describe("07-full-functional-e2e-coverage: chaos & edge-case regressions", () =>
     expect(res.success).toBe(false);
     expect(res.msg).toMatch(/already booked/i);
   });
+
+  // 09-dead-code-email-and-ui-polish-pre-rehaul: guard zero-total discount division
+  it("omits discount percentage badge when payment total_amount is 0", async () => {
+    mockAuth.mockResolvedValue({ userId: "pat_1" });
+    mockGetRole.mockResolvedValue("patient");
+    mockGetPaymentById.mockResolvedValue({
+      success: true,
+      data: {
+        id: 1,
+        appointment_id: 10,
+        patient_id: "pat_1",
+        receipt_number: 1001,
+        bill_date: new Date("2026-12-01"),
+        payment_date: new Date("2026-12-01"),
+        payment_method: "CASH",
+        status: "UNPAID",
+        total_amount: 0,
+        discount: 50,
+        amount_paid: 0,
+        bills: [],
+        patient: {
+          id: "pat_1",
+          first_name: "Juan",
+          last_name: "Dela Cruz",
+          gender: "MALE",
+          phone: "09171234567",
+          img: null,
+          colorCode: null,
+        },
+      },
+    });
+
+    const { default: PaymentDetailsPage } = await import(
+      "@/app/(protected)/record/payments/[id]/page"
+    );
+    const { container } = render(
+      await PaymentDetailsPage({
+        params: Promise.resolve({ id: "1" }),
+        searchParams: Promise.resolve({}),
+      })
+    );
+    expect(container.textContent).not.toContain("Infinity%");
+    expect(container.textContent).not.toContain("NaN%");
+  });
 });

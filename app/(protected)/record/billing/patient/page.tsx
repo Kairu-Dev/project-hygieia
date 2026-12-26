@@ -4,6 +4,7 @@ import { Pagination } from '@/components/pagination';
 import SearchInput from '@/components/search-input';
 import { Table } from '@/components/tables/table';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { SearchParamsProps } from '@/types';
 import { getPatientPaymentRecords } from '@/utils/services/payments';
 import { DATA_LIMIT } from '@/utils/setting';
@@ -11,6 +12,7 @@ import { Patient, Payment } from '@prisma/client';
 import { format } from 'date-fns';
 import { ReceiptText } from 'lucide-react';
 import { currentUser } from '@clerk/nextjs/server';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import React from 'react';
 
@@ -51,6 +53,8 @@ const PatientBillingPage = async (props: SearchParamsProps) => {
     const patient = item?.patient;
     const statusVariant =
       item?.status === 'PAID' ? 'success' : item?.status === 'UNPAID' ? 'danger' : 'warning';
+    const balanceDue = item.total_amount - item.discount - item.amount_paid;
+    const canPayNow = item.status !== 'PAID' && balanceDue > 0;
 
     return (
       <tr
@@ -79,7 +83,14 @@ const PatientBillingPage = async (props: SearchParamsProps) => {
           <Badge variant={statusVariant}>{item?.status}</Badge>
         </td>
         <td className="py-3">
-          <ViewAction href={`/record/appointments/${item?.appointment_id}?category=billing`} />
+          <div className="flex flex-wrap items-center gap-2">
+            {canPayNow && (
+              <Button asChild size="sm">
+                <Link href={`/record/payments/${item.id}`}>Pay Now</Link>
+              </Button>
+            )}
+            <ViewAction href={`/record/appointments/${item?.appointment_id}?category=billing`} />
+          </div>
         </td>
       </tr>
     );

@@ -1,8 +1,0 @@
-<svg width="615" height="144" viewBox="0 0 615 144" xmlns="http://www.w3.org/2000/svg">
-                        <!-- Medical Cross - Centered -->
-                        <rect x="31.875" y="9.375" width="11.25" height="56.25" fill="#63ab6f" rx="2"/>
-                        <rect x="9.375" y="31.875" width="56.25" height="11.25" fill="#63ab6f" rx="2"/>
-                        
-                        <!-- MEDIX Text - Vertically centered with cross -->
-                        <text x="111" y="114" font-family="Helvetica Neue, Arial, sans-serif" font-size="120" font-weight="300" fill="#63ab6f" letter-spacing="-3px">MEDIX</text>
-                    </svg>
