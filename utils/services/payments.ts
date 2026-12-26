@@ -1,4 +1,5 @@
 import db from "@/lib/db";
+import { logServerError } from "@/lib/logger";
 import { Prisma } from "@prisma/client";
 import { DATA_LIMIT } from "../setting";
 
@@ -78,7 +79,7 @@ export async function getPaymentRecords({
       status: 200,
     };
   } catch (error) {
-    console.log(error);
+    logServerError("services.payments.getPaymentRecords", error);
     return { success: false, message: "Internal Server Error", status: 500 };
   }
 }
@@ -167,7 +168,7 @@ export const getPatientPaymentRecords = async ({
       currentPage,
     };
   } catch (error) {
-    console.error('Error fetching patient payment records:', error);
+    logServerError("services.payments.getPatientPaymentRecords", error);
     return {
       data: [],
       totalPages: 0,

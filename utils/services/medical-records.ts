@@ -1,4 +1,5 @@
 import db from "@/lib/db";
+import { logServerError } from "@/lib/logger";
 import { Prisma } from "@prisma/client";
 
 export async function getMedicalRecords({
@@ -88,7 +89,7 @@ export async function getMedicalRecords({
       status: 200,
     };
   } catch (error) {
-    console.log(error);
+    logServerError("services.medicalRecords.getMedicalRecords", error);
     return { success: false, message: "Internal Server Error", status: 500 };
   }
 }

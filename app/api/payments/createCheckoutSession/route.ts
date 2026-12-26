@@ -12,6 +12,7 @@ export async function POST(request: Request) {
 
     const body = (await request.json()) as {
       amount?: number;
+      paymentId?: number | string;
       description?: string;
       referenceNumber?: string;
       paymentMethod?: string;
@@ -72,6 +73,18 @@ export async function POST(request: Request) {
       );
     }
 
+    const metadata: Record<string, string> = {};
+    if (body.paymentId !== undefined && body.paymentId !== null && String(body.paymentId).trim() !== "") {
+      metadata.payment_id = String(body.paymentId).trim();
+    }
+    if (
+      body.referenceNumber !== undefined &&
+      body.referenceNumber !== null &&
+      String(body.referenceNumber).trim() !== ""
+    ) {
+      metadata.receipt_number = String(body.referenceNumber).trim();
+    }
+
     const response = await fetch("https://api.paymongo.com/v1/checkout_sessions", {
       method: "POST",
       headers: {
@@ -92,6 +105,7 @@ export async function POST(request: Request) {
             show_line_items: true,
             description: body.description || "Clinic payment",
             reference_number: body.referenceNumber || undefined,
+            ...(Object.keys(metadata).length > 0 ? { metadata } : {}),
             line_items: [
               {
                 currency: "PHP",

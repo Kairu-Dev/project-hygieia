@@ -18,13 +18,15 @@ function collectSourceFiles(dir: string): string[] {
 }
 
 describe("PHI logging guard", () => {
-  it("contains zero console.log calls in app/actions, app/api, and components", () => {
-    const root = process.cwd();
-    const targetDirs = ["app/actions", "app/api", "components"];
+  it("contains zero console.log calls in app/actions, app/api, components, and utils/services", () => {
+    const root = path.resolve(__dirname, "..");
+    const targetDirs = ["app/actions", "app/api", "components", "utils/services"];
     const violations: string[] = [];
+    let scannedFiles = 0;
 
     for (const relDir of targetDirs) {
       const files = collectSourceFiles(path.join(root, relDir));
+      scannedFiles += files.length;
       for (const file of files) {
         const content = fs.readFileSync(file, "utf8");
         const lines = content.split(/\r?\n/);
@@ -36,6 +38,7 @@ describe("PHI logging guard", () => {
       }
     }
 
+    expect(scannedFiles).toBeGreaterThan(0);
     expect(violations).toEqual([]);
   });
 });

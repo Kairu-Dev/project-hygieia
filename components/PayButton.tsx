@@ -70,9 +70,10 @@ export function PayButton({ payment }: PayButtonProps) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           amount: Math.round(balance * 100),
+          paymentId: Number(payment.id),
           paymentMethod: method,
           description: `Payment for Receipt #${payment.receipt_number || 'N/A'}`,
-          referenceNumber: payment.receipt_number || payment.id,
+          referenceNumber: String(payment.receipt_number || payment.id),
           successUrl: `${origin}/payment/success?payment_id=${encodeURIComponent(payment.id)}`,
           cancelUrl: `${origin}/payment/failed?payment_id=${encodeURIComponent(payment.id)}`,
           billing: {
