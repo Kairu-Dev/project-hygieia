@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { Activity, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Tooltip,
   TooltipContent,
@@ -94,13 +93,13 @@ export function DesktopSidebar({
         </div>
       )}
 
-      <ScrollArea className="flex-1 py-3">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden py-3">
         <TooltipProvider delayDuration={200}>
-          <nav className="space-y-5 px-2">
+          <nav className="space-y-5 px-3">
             {groups.map((group) => (
               <div key={group.module} className="space-y-1">
                 {!collapsed && (
-                  <p className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-rail-muted">
+                  <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-rail-muted">
                     {group.label}
                   </p>
                 )}
@@ -143,7 +142,7 @@ export function DesktopSidebar({
             ))}
           </nav>
         </TooltipProvider>
-      </ScrollArea>
+      </div>
 
       <div className="border-t border-rail-border p-2.5">
         <LogoutButton

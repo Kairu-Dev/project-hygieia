@@ -2,6 +2,7 @@
 /* eslint-disable */
 import { isAuthorizationError, requireRole } from '@/lib/auth-guard';
 import db from '@/lib/db';
+import { formatDoctorName } from '@/lib/format-doctor';
 import { logServerError } from '@/lib/logger';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -124,7 +125,7 @@ export async function GET(request: NextRequest) {
           id: `doctor-${doctor.id}`,
           type: 'doctor',
           value: doctor.name,
-          label: `Dr. ${doctor.name}`,
+          label: formatDoctorName(doctor.name),
           description: doctor.specialization,
           icon: 'stethoscope',
           matchScore: doctor.matchScore
@@ -318,7 +319,7 @@ export async function GET(request: NextRequest) {
             id: `doctor-${doctor.id}`,
             type: 'doctor',
             value: doctor.name,
-            label: `Dr. ${doctor.name}`,
+            label: formatDoctorName(doctor.name),
             description: doctor.specialization,
             icon: 'stethoscope',
             matchScore: doctor.matchScore

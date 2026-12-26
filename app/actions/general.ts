@@ -133,10 +133,10 @@ export async function createReview(values: ReviewFormValues) {
 
     const localReviewSchema = z.object({
       patient_id: z.string().optional(),
-      staff_id: z.string().min(1),
-      rating: z.number().min(1).max(5),
+      staff_id: z.string().min(1, "Staff member is required"),
+      rating: z.number({ error: "Please select a rating from 1 to 5" }).min(1, "Please select a rating from 1 to 5").max(5),
       comment: z
-        .string()
+        .string({ error: "Please enter your review comment" })
         .min(1, "Review must be at least 1 character long")
         .max(500, "Review must not exceed 500 characters"),
     });

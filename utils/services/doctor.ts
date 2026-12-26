@@ -15,28 +15,6 @@ export async function getDoctors() {
   }
 }
 
-export async function fetchDoctorsReferrals(department?: string) {
-  try {
-    return await db.doctor.findMany({
-      select: {
-        id: true,
-        name: true,
-        specialization: true,
-        department: true,
-        availability_status: true,
-        img: true,
-      },
-      where: department
-        ? { department, availability_status: "ACTIVE" }
-        : { availability_status: "ACTIVE" },
-      orderBy: { name: "asc" },
-    });
-  } catch (error) {
-    logServerError("services.doctor.fetchDoctorsReferrals", error);
-    throw new Error("Failed to fetch doctors");
-  }
-}
-
 export async function getDoctorDashboardStatistics() {
   try {
     const { userId } = await auth();

@@ -52,7 +52,7 @@ vi.mock("@/components/appointment/generate-final-bills", () => ({
 }));
 
 vi.mock("@/components/action-dialog-admin", () => ({
-  default: ({ deleteType }: { deleteType?: string }) => (
+  ActionDialog: ({ deleteType }: { deleteType?: string }) => (
     <button type="button" data-delete-type={deleteType}>
       Delete
     </button>

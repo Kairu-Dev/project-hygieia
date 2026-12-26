@@ -62,7 +62,7 @@ export const availableDays = ({ data }: { data: Days[] }) => {
     return `${formattedStartTime} - ${formattedCloseTime}`;
   };
 
-export const AvailableDoctors = async ({ data }: DataProps) => {
+const AvailableDoctors = async ({ data }: DataProps) => {
   const isAdmin = await checkRole("ADMIN");
 
   return (

@@ -41,13 +41,13 @@ const GenshinPrimogem = (props: { filled: boolean }) => {
   );
 };
 
-export const reviewSchema = z.object({
+const reviewSchema = z.object({
     patient_id: z.string(),
     staff_id: z.string(),
-    rating: z.number().min(1).max(5),
+    rating: z.number({ error: "Please select a rating from 1 to 5" }).min(1, "Please select a rating from 1 to 5").max(5),
     comment: z
-      .string()
-      .min(1, "Review must be at least 10 characters long")
+      .string({ error: "Please enter your review comment" })
+      .min(1, "Review must be at least 1 character long")
       .max(500, "Review must not exceed 500 characters"),
   });
 

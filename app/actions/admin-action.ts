@@ -230,7 +230,7 @@ export async function sendWelcomeDoctorEmailAction(
   }
 }
 
-export async function sendWelcomeStaffEmailAction(
+async function sendWelcomeStaffEmailAction(
   email: string,
   staffData: {
     staffName: string;

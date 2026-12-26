@@ -32,8 +32,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const numericScore = Number(priorityScore);
+    if (!Number.isFinite(numericScore)) {
+      return NextResponse.json(
+        { success: false, message: "Invalid priority score" },
+        { status: 400 }
+      );
+    }
+    const clampedScore = Math.max(0, Math.min(100, Math.round(numericScore)));
+
     // Normalize the priority level input
-    const normalizedPriorityLevel = priorityLevel.toUpperCase() as PriorityLevel;
+    const normalizedPriorityLevel = String(priorityLevel).toUpperCase() as PriorityLevel;
     if (!['NORMAL', 'URGENT', 'EMERGENCY'].includes(normalizedPriorityLevel)) {
       return NextResponse.json(
         { success: false, message: "Invalid priority level" },
@@ -61,7 +70,7 @@ export async function POST(request: NextRequest) {
         where: { id: appointmentId },
         data: {
           priority_level: normalizedPriorityLevel,
-          priority_score: priorityScore,
+          priority_score: clampedScore,
           priority_override: manualOverride
         }
       });
@@ -78,7 +87,7 @@ export async function POST(request: NextRequest) {
           data: {
             condition,
             appointment_type: appointmentType,
-            priority_score: priorityScore,
+            priority_score: clampedScore,
             priority_level: normalizedPriorityLevel,
             notes,
             manual_override: manualOverride
@@ -92,7 +101,7 @@ export async function POST(request: NextRequest) {
             patient_id: patientId,
             condition: condition || "",
             appointment_type: appointmentType || "General",
-            priority_score: priorityScore,
+            priority_score: clampedScore,
             priority_level: normalizedPriorityLevel,
             notes,
             manual_override: manualOverride
@@ -110,7 +119,7 @@ export async function POST(request: NextRequest) {
           type: appointmentType || "General",
           status: "PENDING",
           priority_level: normalizedPriorityLevel,
-          priority_score: priorityScore,
+          priority_score: clampedScore,
           priority_override: manualOverride
         }
       });
@@ -122,7 +131,7 @@ export async function POST(request: NextRequest) {
           patient_id: patientId,
           condition: condition || "",
           appointment_type: appointmentType || "General",
-          priority_score: priorityScore,
+          priority_score: clampedScore,
           priority_level: normalizedPriorityLevel,
           notes,
           manual_override: manualOverride

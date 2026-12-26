@@ -5,7 +5,7 @@ import { checkRole } from '@/utils/roles';
 import { auth } from '@clerk/nextjs/server';
 import EnhancedBookAppointment from './forms/book-appointment';
 
-export const AppointmentContainer = async({ id }: { id: string }) => {
+const AppointmentContainer = async({ id }: { id: string }) => {
     const { data: patient } = await getPatientById(id);
     const { data: doctors } = await getDoctors();
     const isNurse = await checkRole("NURSE");

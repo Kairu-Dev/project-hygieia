@@ -4,7 +4,7 @@ import { Payment } from "@prisma/client";
 import { format } from "date-fns";
 import { ViewAction } from "../action-options";
 import { checkRole } from "@/utils/roles";
-import ActionDialog from "../action-dialog-admin";
+import { ActionDialog } from "../action-dialog-admin";
 import { PhilippinePeso } from "lucide-react";
 
 const columns = [

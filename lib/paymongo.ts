@@ -7,7 +7,7 @@ export function getPaymongoAuthHeader(secret: string): string {
   return `Basic ${Buffer.from(normalized).toString("base64")}`;
 }
 
-export function isPaymongoLiveSecret(secret?: string): boolean {
+function isPaymongoLiveSecret(secret?: string): boolean {
   return Boolean(secret?.startsWith("sk_live_"));
 }
 

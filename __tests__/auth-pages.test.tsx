@@ -33,7 +33,7 @@ const mockSignUp = {
 };
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: pushMock }),
+  useRouter: () => ({ push: pushMock, replace: vi.fn() }),
 }));
 
 vi.mock("next/image", () => ({
@@ -47,6 +47,10 @@ vi.mock("next/link", () => ({
 }));
 
 vi.mock("@clerk/nextjs", () => ({
+  useAuth: () => ({
+    isLoaded: true,
+    isSignedIn: false,
+  }),
   useSignIn: () => ({
     signIn: mockSignIn,
     errors: null,
@@ -198,10 +202,8 @@ describe("Auth flows (Clerk v7 Core 3)", () => {
 
     render(<SignUpPage />);
     expect(document.getElementById("clerk-captcha")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Username")).not.toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText("Username"), {
-      target: { value: "maria_s" },
-    });
     fireEvent.change(screen.getByLabelText("Email Address"), {
       target: { value: "maria@hygieia.test" },
     });
@@ -230,34 +232,6 @@ describe("Auth flows (Clerk v7 Core 3)", () => {
     render(<SignUpPage />);
     fireEvent.click(screen.getByRole("button", { name: /Continue with Google/i }));
     expect(await screen.findByText("Connecting...")).toBeInTheDocument();
-  });
-
-  it("prompts for missing username on continue step and advances to email verification", async () => {
-    mockSignUp.missingFields = ["username"];
-
-    render(<SignUpPage />);
-    fireEvent.change(screen.getByLabelText("Email Address"), {
-      target: { value: "maria@hygieia.test" },
-    });
-    fireEvent.change(screen.getByLabelText("Password"), {
-      target: { value: "StrongPass1!" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Create Account" }));
-
-    expect(await screen.findByText("Complete Your Profile")).toBeInTheDocument();
-
-    fireEvent.change(screen.getByLabelText("Username"), {
-      target: { value: "maria_complete" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-
-    await waitFor(() => {
-      expect(mockSignUp.update).toHaveBeenCalledWith({
-        username: "maria_complete",
-      });
-      expect(mockSignUp.verifications.sendEmailCode).toHaveBeenCalledTimes(1);
-    });
-    expect(await screen.findByLabelText("Verification Code")).toBeInTheDocument();
   });
 
   it("renders Project Hygieia branding without legacy Medix copy", () => {

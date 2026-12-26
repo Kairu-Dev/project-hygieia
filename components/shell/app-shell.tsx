@@ -18,6 +18,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { LogoutButton } from "@/components/logout-button";
+import { ModeToggle } from "@/components/mode-toggle";
 import { cn } from "@/lib/utils";
 import { DesktopSidebar } from "./desktop-sidebar";
 import { MobileBottomNav } from "./mobile-bottom-nav";
@@ -59,6 +60,9 @@ interface AppShellProps {
 
 export function AppShell({ role, children }: AppShellProps) {
   const pathname = usePathname();
+  const isOnboarding =
+    pathname === "/patient/registration" ||
+    Boolean(pathname?.startsWith("/patient/registration/"));
   const collapsed = useSyncExternalStore(
     subscribeSidebarState,
     getSidebarCollapsedSnapshot,
@@ -90,6 +94,37 @@ export function AppShell({ role, children }: AppShellProps) {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [toggleCollapsed]);
+
+  if (isOnboarding) {
+    return (
+      <div className="flex min-h-screen w-full flex-col bg-background text-foreground">
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-border bg-surface-subtle px-4 lg:px-6">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
+              <Activity className="size-4" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <span className="block truncate text-sm font-semibold tracking-tight text-foreground sm:text-base">
+                Project Hygieia
+              </span>
+              <span className="block truncate font-clinical text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                Step 1 of 1 · Patient Onboarding
+              </span>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <ModeToggle />
+            <LogoutButton className="w-auto px-3" />
+          </div>
+        </header>
+
+        <main className="mx-auto w-full max-w-4xl flex-1 p-4 md:p-6">
+          {children}
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen w-full bg-background text-foreground">

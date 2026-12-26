@@ -53,7 +53,7 @@ const getTodaysWorkingHours = (workingDays: WorkingDay[]) => {
   return workingDays?.find((day) => day.day.toLowerCase() === todayName);
 };
 
-export const ViewAppointment = async ({ id }: { id: string | undefined }) => {
+const ViewAppointment = async ({ id }: { id: string | undefined }) => {
   const { data } = await getAppointmentById(Number(id!));
   const { userId } = await auth();
 

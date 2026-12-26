@@ -8,32 +8,19 @@ import { DEFAULT_SETTINGS, AdvancedSettings } from "@/components/AdvancedSetting
 // Fetch all keyword groups with their keywords
 export const getKeywordGroups = async () => {
   try {
-    console.log("Querying database for keyword groups...");
-    
     const groups = await db.keywordGroup.findMany({
       include: {
         keywords: {
           where: { isActive: true },
-          orderBy: { text: 'asc' }
-        }
+          orderBy: { text: "asc" },
+        },
       },
-      orderBy: { name: 'asc' }
+      orderBy: { name: "asc" },
     });
-    
-    console.log(`Database returned ${groups.length} groups`);
-    
-    // Log each group for debugging
-    groups.forEach(group => {
-      console.log(`Group: ${group.name}, Active: ${group.isActive}, Keywords: ${group.keywords.length}`);
-      group.keywords.forEach(keyword => {
-        console.log(`  - Keyword: "${keyword.text}", Weight: ${keyword.weight}, Partial: ${keyword.isPartialMatch}`);
-      });
-    });
-    
+
     return groups;
   } catch (error) {
-    console.error("Error fetching keyword groups:", error);
-    throw error; // Re-throw to handle in component
+    throw error;
   }
 };
 
@@ -198,26 +185,6 @@ export const bulkAddKeywords = async (groupId: string, keywords: string[]) => {
     return { success: false, error: "Failed to add keywords" };
   }
 };
-
-// Get active keywords for priority analyzer
-export const getActiveKeywordsForAnalyzer = async () => {
-  try {
-    const groups = await db.keywordGroup.findMany({
-      where: { isActive: true },
-      include: {
-        keywords: {
-          where: { isActive: true }
-        }
-      }
-    });
-    
-    return groups;
-  } catch (error) {
-    console.error("Error fetching active keywords:", error);
-    return [];
-  }
-};
-
 
 //ADVANCED SETTINGS
 export async function getAdvancedSettings(): Promise<AdvancedSettings> {

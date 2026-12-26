@@ -1,15 +1,16 @@
-// hooks/useAutoLogout.ts
-import { useAuth } from '@clerk/nextjs';
-import { useEffect, useRef } from 'react';
-import { toast } from 'sonner';
+import { useAuth } from "@clerk/nextjs";
+import { useCallback, useEffect, useRef } from "react";
+import { toast } from "sonner";
+
+const ACTIVITY_THROTTLE_MS = 1000;
 
 export const useAutoLogout = (timeoutMinutes: number = 2) => {
   const { signOut, isSignedIn } = useAuth();
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const warningTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const warningTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastResetRef = useRef<number>(0);
 
-  const resetTimeout = () => {
-    // Clear existing timeouts
+  const resetTimeout = useCallback(() => {
     if (timeoutRef.current) {
       clearTimeout(timeoutRef.current);
     }
@@ -17,62 +18,56 @@ export const useAutoLogout = (timeoutMinutes: number = 2) => {
       clearTimeout(warningTimeoutRef.current);
     }
 
-    // Set warning timeout (30 seconds before logout)
     const warningTime = Math.max(0, (timeoutMinutes * 60 - 30) * 1000);
     warningTimeoutRef.current = setTimeout(() => {
-      toast.warning('Session will expire in 30 seconds due to inactivity', {
+      toast.warning("Session will expire in 30 seconds due to inactivity", {
+        id: "auto-logout-warning",
         duration: 5000,
       });
     }, warningTime);
 
-    // Set logout timeout
     timeoutRef.current = setTimeout(() => {
-      console.log('🚪 Auto-logout triggered - signing out user');
-      toast.error('Session expired due to inactivity');
+      toast.error("Session expired due to inactivity", {
+        id: "auto-logout-expired",
+      });
       if (isSignedIn) {
         signOut();
       }
     }, timeoutMinutes * 60 * 1000);
-  };
+  }, [isSignedIn, signOut, timeoutMinutes]);
 
   useEffect(() => {
-    // Only activate auto-logout if user is signed in
     if (!isSignedIn) {
       return;
     }
 
-    console.log(`🛡️ Auto-logout activated with ${timeoutMinutes} minutes timeout`);
-
     const events = [
-      // Desktop events
-      'mousedown', 'mousemove', 'keypress', 'click', 'wheel',
-      
-      // Mobile/Touch events  
-      'touchstart', 'touchmove', 'touchend', 'touchcancel',
-      
-      // Universal events
-      'scroll', 'resize',
-      
-      // Input/Form events
-      'input', 'change', 'focus', 'blur',
-      
-      // Keyboard events
-      'keydown', 'keyup',
-      
-      // Additional interaction events
-      'contextmenu', 'dblclick', 'drag', 'drop'
+      "mousedown",
+      "mousemove",
+      "keypress",
+      "click",
+      "wheel",
+      "touchstart",
+      "scroll",
+      "keydown",
+      "input",
     ];
 
     const resetTimeoutHandler = () => {
+      const now = Date.now();
+      if (now - lastResetRef.current < ACTIVITY_THROTTLE_MS) return;
+      lastResetRef.current = now;
       resetTimeout();
     };
 
-    // Set initial timeout
+    lastResetRef.current = Date.now();
     resetTimeout();
 
-    // Add event listeners
-    events.forEach(event => {
-      document.addEventListener(event, resetTimeoutHandler, true);
+    events.forEach((event) => {
+      document.addEventListener(event, resetTimeoutHandler, {
+        capture: true,
+        passive: true,
+      });
     });
 
     return () => {
@@ -84,11 +79,11 @@ export const useAutoLogout = (timeoutMinutes: number = 2) => {
         clearTimeout(warningTimeoutRef.current);
         warningTimeoutRef.current = null;
       }
-      events.forEach(event => {
+      events.forEach((event) => {
         document.removeEventListener(event, resetTimeoutHandler, true);
       });
     };
-  }, [timeoutMinutes, isSignedIn, signOut]);
+  }, [isSignedIn, resetTimeout]);
 };
 
 {/* 

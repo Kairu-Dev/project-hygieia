@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -29,7 +29,14 @@ interface DataProps {
 export const AddBills = ({ id, appId, servicesData }: DataProps) => {
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
-  const [data, setData] = useState<any>();
+  const data = useMemo(
+    () =>
+      servicesData?.map((service) => ({
+        value: service.id.toString(),
+        label: service.service_name,
+      })) ?? [],
+    [servicesData]
+  );
 
   const form = useForm<z.infer<typeof PatientBillSchema>>({
     resolver: zodResolver(PatientBillSchema),
@@ -66,35 +73,22 @@ export const AddBills = ({ id, appId, servicesData }: DataProps) => {
     }
   };
 
-  useEffect(() => {
-    if (servicesData) {
-      setData(
-        servicesData?.map((service) => ({
-          value: service.id.toString(),
-          label: service.service_name,
-        }))
-      );
-    }
-  }, [servicesData, id]);
-
   const selectedService = form.watch("service_id");
   const quantity = form.watch("quantity");
 
   useEffect(() => {
-    if (selectedService) {
-      const unit_cost = servicesData.find(
-        (el) => el.id === Number(selectedService)
-      );
+    if (!selectedService) return;
+    const unitCost = servicesData.find(
+      (el) => el.id === Number(selectedService)
+    );
+    if (!unitCost) return;
 
-      if (unit_cost) {
-        form.setValue("unit_cost", unit_cost?.price.toFixed(2));
-      }
-      if (quantity) {
-        form.setValue(
-          "total_cost",
-          (Number(quantity) * unit_cost?.price!).toFixed(2)
-        );
-      }
+    form.setValue("unit_cost", unitCost.price.toFixed(2));
+    if (quantity) {
+      form.setValue(
+        "total_cost",
+        (Number(quantity) * unitCost.price).toFixed(2)
+      );
     }
   }, [selectedService, quantity, form, servicesData]);
 

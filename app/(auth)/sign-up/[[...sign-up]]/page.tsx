@@ -9,8 +9,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { finalizeClerkAuth, getClerkErrorMessage } from "../../auth-helpers";
+import {
+  AuthRedirectingNotice,
+  AuthSessionRecoveryBanner,
+  useAuthSessionGuard,
+} from "../../auth-session-guard";
 
-type SignUpStep = "start" | "continue" | "verify-email";
+type SignUpStep = "start" | "verify-email";
 
 const SIGN_UP_FALLBACK_ERROR =
   "Unable to complete sign-up. Please review your details and try again.";
@@ -18,9 +23,15 @@ const SIGN_UP_FALLBACK_ERROR =
 const SignUpPage = () => {
   const { signUp, errors, fetchStatus } = useSignUp();
   const router = useRouter();
+  const {
+    isRedirecting,
+    showRecovery,
+    signingOut,
+    handleContinue,
+    handleSignOut,
+  } = useAuthSessionGuard();
 
   const [step, setStep] = useState<SignUpStep>("start");
-  const [username, setUsername] = useState("");
   const [emailAddress, setEmailAddress] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -64,7 +75,6 @@ const SignUpPage = () => {
     e.preventDefault();
     setLocalError(null);
     const { error } = await signUp.password({
-      username: username.trim() || undefined,
       emailAddress: emailAddress.trim(),
       password,
     });
@@ -78,45 +88,12 @@ const SignUpPage = () => {
       return;
     }
 
-    if (signUp.missingFields?.includes("username")) {
-      setStep("continue");
-      return;
-    }
-
     const sendRes = await signUp.verifications.sendEmailCode();
     if (sendRes.error) {
       setLocalError(getErrorMessage(sendRes.error));
       return;
     }
     setStep("verify-email");
-  };
-
-  const handleContinueSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setLocalError(null);
-    if (!username.trim()) {
-      setLocalError("Please choose a username.");
-      return;
-    }
-    const { error } = await signUp.update({ username: username.trim() });
-    if (error) {
-      setLocalError(getErrorMessage(error));
-      return;
-    }
-
-    if (signUp.status === "complete") {
-      await navigateAfterFinalize();
-      return;
-    }
-
-    if (signUp.unverifiedFields?.includes("email_address")) {
-      const sendRes = await signUp.verifications.sendEmailCode();
-      if (sendRes.error) {
-        setLocalError(getErrorMessage(sendRes.error));
-        return;
-      }
-      setStep("verify-email");
-    }
   };
 
   const handleVerifySubmit = async (e: FormEvent) => {
@@ -135,12 +112,9 @@ const SignUpPage = () => {
     }
     if (signUp.status === "complete") {
       await navigateAfterFinalize();
-    } else if (signUp.missingFields?.includes("username")) {
-      setStep("continue");
     }
   };
 
-  const usernameError = errors?.fields?.username?.message;
   const emailError = errors?.fields?.emailAddress?.message;
   const passwordError = errors?.fields?.password?.message;
   const codeError = errors?.fields?.code?.message;
@@ -195,7 +169,17 @@ const SignUpPage = () => {
             </p>
           </div>
 
-          {step === "start" && (
+          {showRecovery && (
+            <AuthSessionRecoveryBanner
+              signingOut={signingOut}
+              onContinue={handleContinue}
+              onSignOut={handleSignOut}
+            />
+          )}
+
+          {isRedirecting && <AuthRedirectingNotice />}
+
+          {!showRecovery && !isRedirecting && step === "start" && (
             <form
               onSubmit={handleStartSubmit}
               className="space-y-5"
@@ -284,25 +268,6 @@ const SignUpPage = () => {
 
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="signup-username">Username</Label>
-                  <Input
-                    id="signup-username"
-                    type="text"
-                    autoComplete="username"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    placeholder="Choose a username"
-                    aria-invalid={Boolean(usernameError)}
-                    className="h-11"
-                  />
-                  {usernameError && (
-                    <p className="text-sm text-destructive" role="alert">
-                      {usernameError}
-                    </p>
-                  )}
-                </div>
-
-                <div className="space-y-2">
                   <Label htmlFor="signup-email">Email Address</Label>
                   <Input
                     id="signup-email"
@@ -359,51 +324,7 @@ const SignUpPage = () => {
             </form>
           )}
 
-          {step === "continue" && (
-            <form
-              onSubmit={handleContinueSubmit}
-              className="space-y-5"
-              noValidate
-            >
-              <div className="space-y-1">
-                <h3 className="text-lg font-semibold text-foreground">
-                  Complete Your Profile
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                  Choose a username to finish setting up your account.
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="signup-continue-username">Username</Label>
-                <Input
-                  id="signup-continue-username"
-                  type="text"
-                  autoComplete="username"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder="Choose your username"
-                  aria-invalid={Boolean(localError || usernameError)}
-                  className="h-11"
-                />
-                {(localError || usernameError) && (
-                  <p className="text-sm text-destructive" role="alert">
-                    {localError || usernameError}
-                  </p>
-                )}
-              </div>
-
-              <Button
-                type="submit"
-                disabled={isBusy}
-                className="min-h-[44px] w-full"
-              >
-                {isBusy ? "Saving..." : "Continue"}
-              </Button>
-            </form>
-          )}
-
-          {step === "verify-email" && (
+          {!showRecovery && !isRedirecting && step === "verify-email" && (
             <form
               onSubmit={handleVerifySubmit}
               className="space-y-5"

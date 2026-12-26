@@ -13,10 +13,10 @@ export const PatientFormSchema = z.object({
     .min(2, "Last Name must be at least 2 characters")
     .max(50, "Last Name must be at most 50 characters"),
 
-    date_of_birth: z.coerce.date(),
+    date_of_birth: z.coerce.date({ error: "Please enter a valid date of birth" }),
 
-    gender: z.enum(["MALE", "FEMALE"], {message: "Gender is required"}),
-    email: z.string().email("Invalid email address"),
+    gender: z.enum(["MALE", "FEMALE"], { error: "Gender is required" }),
+    email: z.email({ error: "Invalid email address" }),
     phone: z
     .string()
     .min(1, "Phone number is required")
@@ -34,7 +34,7 @@ export const PatientFormSchema = z.object({
     .max(500, "Address must be at most 500 characters"),
     marital_status: z.enum(
         ["married", "single", "divorced", "widowed", "separated"],
-        { message: "Marital status is required." }
+        { error: "Marital status is required." }
       ),
       emergency_contact_name: z
         .string()
@@ -49,7 +49,7 @@ export const PatientFormSchema = z.object({
             // Check if the resulting string has 10-15 digits
             return /^\d{10,15}$/.test(digitsOnly);
           },
-          { message: "Please enter a valid emergency contact number" }
+          { error: "Please enter a valid emergency contact number" }
         )
         .transform((phone) => {
           // Normalize format by removing non-digits for storage
@@ -58,7 +58,7 @@ export const PatientFormSchema = z.object({
           return phone.startsWith('+') ? phone : `+${digitsOnly}`;
         }),
       relation: z.enum(["mother", "father", "husband", "wife", "other"], {
-        message: "Relations with contact person required",
+        error: "Relation with contact person is required",
       }),
       blood_group: z.string().optional(),
       allergies: z.string().optional(),
@@ -70,19 +70,19 @@ export const PatientFormSchema = z.object({
         .boolean()
         .default(false)
         .refine((val) => val === true, {
-          message: "You must consent to privacy in order to proceed.",
+          error: "You must consent to privacy in order to proceed.",
         }),
       service_consent: z
         .boolean()
         .default(false)
         .refine((val) => val === true, {
-          message: "You must consent to the terms of service in order to proceed.",
+          error: "You must consent to the terms of service in order to proceed.",
         }),
       medical_consent: z
         .boolean()
         .default(false)
         .refine((val) => val === true, {
-          message: "You must consent to treatment in order to proceed.",
+          error: "You must consent to treatment in order to proceed.",
         }),
       img: z.string().optional(),
     });
@@ -104,14 +104,14 @@ export const PatientFormSchema = z.object({
         phone: z
     .string()
     .refine((phone) => /^\+\d{10,15}$/.test(phone), "Invalid phone number"),
-      email: z.string().email("Invalid email address."),
+      email: z.email({ error: "Invalid email address." }),
       address: z
         .string()
         .min(5, "Address must be at least 5 characters")
         .max(500, "Address must be at most 500 characters"),
       specialization: z.string().min(2, "Specialization is required."),
       license_number: z.string().min(2, "License number is required"),
-      type: z.enum(["FULL", "PART"], { message: "Type is required." }),
+      type: z.enum(["FULL", "PART"], { error: "Type is required." }),
       department: z.string().min(2, "Department is required."),
       img: z.string().optional(),
       password: z
@@ -135,28 +135,7 @@ export const PatientFormSchema = z.object({
         .or(z.literal("")),
     });
     
-    // Helper function to check password strength in real-time (for UI feedback)
-    export const checkPasswordStrength = (password: string) => {
-      const checks = {
-        length: password.length >= 8,
-        lowercase: /[a-z]/.test(password),
-        uppercase: /[A-Z]/.test(password),
-        number: /[0-9]/.test(password),
-        special: /[^a-zA-Z0-9]/.test(password),
-      };
-      
-      const passed = Object.values(checks).filter(Boolean).length;
-      const strength = passed < 3 ? 'weak' : passed < 5 ? 'medium' : 'strong';
-      
-      return {
-        checks,
-        strength,
-        isValid: passed === 5,
-        score: passed
-      };
-    };
-
-    export const workingDaySchema = z.object({
+    const workingDaySchema = z.object({
       day: z.enum([
         "monday",
         "tuesday",
@@ -177,11 +156,11 @@ export const PatientFormSchema = z.object({
         .trim()
         .min(2, "Name must be at least 2 characters")
         .max(50, "Name must be at most 50 characters"),
-      role: z.enum(["NURSE", "LAB_TECHNICIAN"], { message: "Role is required." }),
+      role: z.enum(["NURSE", "LAB_TECHNICIAN"], { error: "Role is required." }),
       phone: z
       .string()
       .refine((phone) => /^\+\d{10,15}$/.test(phone), "Invalid phone number"),
-      email: z.string().email("Invalid email address."),
+      email: z.email({ error: "Invalid email address." }),
       address: z
         .string()
         .min(5, "Address must be at least 5 characters")
@@ -214,27 +193,27 @@ export const PatientFormSchema = z.object({
       patient_id: z.string(),
       medical_id: z.string(),
       body_temperature: z.coerce.number({
-        message: "Enter recorded body temperature",
+        error: "Enter recorded body temperature",
       }),
-      heartRate: z.string({ message: "Enter recorded heartbeat rate" }),
+      heartRate: z.string({ error: "Enter recorded heartbeat rate" }),
       systolic: z.coerce.number({
-        message: "Enter recorded systolic blood pressure",
+        error: "Enter recorded systolic blood pressure",
       }),
       diastolic: z.coerce.number({
-        message: "Enter recorded diastolic blood pressure",
+        error: "Enter recorded diastolic blood pressure",
       }),
       respiratory_rate: z.coerce.number().optional(),
       oxygen_saturation: z.coerce.number().optional(),
-      weight: z.coerce.number({ message: "Enter recorded weight (Kg)" }),
-      height: z.coerce.number({ message: "Enter recorded height (Cm)" }),
+      weight: z.coerce.number({ error: "Enter recorded weight (Kg)" }),
+      height: z.coerce.number({ error: "Enter recorded height (Cm)" }),
     });
     
     export const DiagnosisSchema = z.object({
       patient_id: z.string(),
       medical_id: z.string(),
       doctor_id: z.string(),
-      symptoms: z.string({ message: "Symptoms required" }),
-      diagnosis: z.string({ message: "Diagnosis required" }),
+      symptoms: z.string({ error: "Symptoms required" }),
+      diagnosis: z.string({ error: "Diagnosis required" }),
       notes: z.string().optional(),
       prescribed_medications: z.string().optional(),
       follow_up_plan: z.string().optional(),
@@ -242,13 +221,9 @@ export const PatientFormSchema = z.object({
     
     export const PaymentSchema = z.object({
       id: z.string(),
-      // patient_id: z.string(),
-      // appointment_id: z.string(),
-      bill_date: z.coerce.date(),
-      // payment_date: z.string(),
-      discount: z.string({ message: "discount" }),
+      bill_date: z.coerce.date({ error: "Enter a valid billing date" }),
+      discount: z.string({ error: "Enter a valid discount" }),
       total_amount: z.string(),
-      // amount_paid: z.string(),
     });
     
     export const PatientBillSchema = z.object({
@@ -256,33 +231,17 @@ export const PatientFormSchema = z.object({
       service_id: z.string(),
       service_date: z.string(),
       appointment_id: z.string(),
-      quantity: z.string({ message: "Quantity is required" }),
-      unit_cost: z.string({ message: "Unit cost is required" }),
-      total_cost: z.string({ message: "Total cost is required" }),
+      quantity: z.string({ error: "Quantity is required" }),
+      unit_cost: z.string({ error: "Unit cost is required" }),
+      total_cost: z.string({ error: "Total cost is required" }),
     });
     
     export const ServicesSchema = z.object({
-      service_name: z.string({ message: "Service name is required" }),
-      price: z.string({ message: "Service price is required" }),
-      description: z.string({ message: "Service description is required" }),
-
+      service_name: z.string({ error: "Service name is required" }),
+      price: z.string({ error: "Service price is required" }),
+      description: z.string({ error: "Service description is required" }),
     });
 
-
-// Enum values matching Prisma schema
-export const ReferralStatus = {
-  PENDING: "PENDING",
-  ACCEPTED: "ACCEPTED",
-  REJECTED: "REJECTED",
-  COMPLETED: "COMPLETED",
-  CANCELLED: "CANCELLED"
-} as const;
-
-export const ReferralUrgency = {
-  ROUTINE: "ROUTINE",
-  URGENT: "URGENT",
-  EMERGENCY: "EMERGENCY"
-} as const;
 
 // Referral form validation schema
 export const ReferralSchema = z.object({
@@ -326,8 +285,5 @@ export const ReferralSchema = z.object({
     path: ["referred_to_doctor_id"], // Show error on this field
   }
 );
-
-// Type representing the schema
-export type ReferralFormValues = z.infer<typeof ReferralSchema>;
 
  

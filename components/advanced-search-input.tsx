@@ -55,6 +55,7 @@ const AdvancedSearchInput = () => {
   
   const inputRef = useRef<HTMLInputElement>(null);
   const suggestionRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const fetchControllerRef = useRef<AbortController | null>(null);
   const [selectedSuggestionIndex, setSelectedSuggestionIndex] = useState(-1);
   const [focusedKeyword, setFocusedKeyword] = useState<string | null>(null);
 
@@ -147,15 +148,22 @@ const AdvancedSearchInput = () => {
       return suggestionCache[cacheKey];
     }
     
+    fetchControllerRef.current?.abort();
+    const controller = new AbortController();
+    fetchControllerRef.current = controller;
+
     setIsLoading(true);
     try {
-      const response = await fetch(`/api/search-suggestions?q=${encodeURIComponent(query)}&type=${type}`);
+      const response = await fetch(`/api/search-suggestions?q=${encodeURIComponent(query)}&type=${type}`, {
+        signal: controller.signal,
+      });
       
       if (!response.ok) {
         throw new Error('Failed to fetch suggestions');
       }
       
       const data = await response.json();
+      if (controller.signal.aborted) return [];
       const suggestions = data.suggestions || [];
   
   // ADD THIS ENHANCED PROCESSING RIGHT AFTER THE ABOVE:
@@ -190,11 +198,12 @@ const AdvancedSearchInput = () => {
       }));
       
       return scoredSuggestions;
-    } catch (error) {
-      console.error('Failed to fetch suggestions:', error);
+    } catch {
       return [];
     } finally {
-      setIsLoading(false);
+      if (!controller.signal.aborted) {
+        setIsLoading(false);
+      }
     }
   };
 
@@ -447,9 +456,11 @@ const parseSearchInput = (input: string): {
     setSelectedSuggestionIndex(-1);
   };
 
-  // Effect for debounced search
   useEffect(() => {
     generateSuggestions(debouncedSearchValue);
+    return () => {
+      fetchControllerRef.current?.abort();
+    };
   }, [debouncedSearchValue]);
 
   // Handle input change

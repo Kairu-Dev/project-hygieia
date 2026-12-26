@@ -14,7 +14,7 @@ const STATUS_META: Record<
   CANCELLED: { label: 'Cancelled', variant: 'danger', Icon: XCircle },
 };
 
-export const AppointmentStatusIndicator = ({
+const AppointmentStatusIndicator = ({
   status,
   className,
 }: {

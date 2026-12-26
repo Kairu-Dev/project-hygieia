@@ -14,7 +14,7 @@ import { LabRangeIndicators } from "./lab-range-indicators";
 import { PrescriptionScheduleGrid } from "./prescription-schedule-grid";
 import { SpO2ThresholdChart } from "./spo2-threshold-chart";
 
-export interface ClinicalOverviewPatientSummary {
+interface ClinicalOverviewPatientSummary {
   name: string;
   gender?: string | null;
   dateOfBirth?: string | null;

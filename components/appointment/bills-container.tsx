@@ -7,7 +7,7 @@ import { PatientBills } from "@prisma/client";
 import { format } from "date-fns";
 
 import { Separator } from "../ui/separator";
-import ActionDialog from "../action-dialog-admin";
+import { ActionDialog } from "../action-dialog-admin";
 import { AddBills } from "../dialogs/add-bills";
 import { GenerateFinalBills } from "./generate-final-bills";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
