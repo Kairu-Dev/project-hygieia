@@ -19,6 +19,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
+import { ReferralShareControls } from "@/components/referrals/referral-share-controls";
 import type { ReferralStatusUpdateNotes } from "@/utils/services/referral-utils";
 import {
   formatDepartmentName,
@@ -197,6 +198,8 @@ export function ReferralDetailPanel({
             />
             <BriefSection label="Outcome Notes" value={referral.outcome_notes} />
           </div>
+
+          <ReferralShareControls referral={referral} />
 
           {isReceivingDoctor &&
             (referral.status === ReferralStatus.PENDING ||

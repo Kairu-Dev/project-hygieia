@@ -37,18 +37,20 @@ export function HeartRateChart({ average, data }: DataProps) {
     : null;
   const classification = classifyHeartRate(latestMid);
 
-  const abnormalIndices = data
-    .map((point, index) => ({ point, index }))
-    .filter(
-      ({ point }) =>
-        point.value1 < 60 || point.value2 > 100
-    );
+  const ecgPoints = data.map((point) => ({
+    label: point.label,
+    bpm: Math.round((point.value1 + point.value2) / 2),
+    min: point.value1,
+    max: point.value2,
+  }));
+
+  const abnormalPoints = ecgPoints.filter((p) => p.min < 60 || p.max > 100);
 
   return (
     <Card className="shadow-none">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-3">
         <div className="flex items-center gap-2.5">
-          <span className="flex size-8 items-center justify-center rounded-full bg-status-danger-subtle text-status-danger-foreground">
+          <span className="flex size-8 items-center justify-center rounded-full bg-muted text-foreground">
             <HeartPulse className="size-4" aria-hidden="true" />
           </span>
           <div>
@@ -92,31 +94,31 @@ export function HeartRateChart({ average, data }: DataProps) {
           </div>
         </div>
 
-        {data.length === 0 ? (
+        {ecgPoints.length === 0 ? (
           <div className="flex h-[220px] items-center justify-center rounded-md border border-dashed border-border bg-surface-subtle px-4 text-center text-sm text-muted-foreground">
             No heart rate readings recorded in this review window.
           </div>
         ) : (
           <div className="h-[260px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={data}>
+              <LineChart data={ecgPoints}>
                 <CartesianGrid
-                  strokeDasharray="3 3"
+                  strokeDasharray="2 4"
                   vertical={false}
                   stroke="var(--border)"
                 />
                 <ReferenceArea
                   y1={60}
                   y2={100}
-                  fill="var(--status-success)"
-                  fillOpacity={0.12}
+                  fill="var(--muted)"
+                  fillOpacity={0.35}
                 />
-                {abnormalIndices.map(({ point, index }) => (
+                {abnormalPoints.map((point, index) => (
                   <ReferenceDot
                     key={`hr-dev-${index}-${point.label}`}
                     x={point.label}
-                    y={point.value2 > 100 ? point.value2 : point.value1}
-                    r={5}
+                    y={point.bpm}
+                    r={4.5}
                     fill="var(--status-danger)"
                     stroke="var(--card)"
                     strokeWidth={2}
@@ -145,19 +147,12 @@ export function HeartRateChart({ average, data }: DataProps) {
                   }}
                 />
                 <Line
-                  type="monotone"
-                  dataKey="value1"
-                  name="Min BPM"
-                  stroke="var(--primary)"
+                  type="linear"
+                  dataKey="bpm"
+                  name="Rhythm (bpm)"
+                  stroke="var(--foreground)"
                   strokeWidth={2}
-                  activeDot={{ r: 5 }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="value2"
-                  name="Max BPM"
-                  stroke="var(--status-danger)"
-                  strokeWidth={2}
+                  dot={{ r: 2.5, fill: "var(--foreground)" }}
                   activeDot={{ r: 5 }}
                 />
               </LineChart>

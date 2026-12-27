@@ -12,6 +12,7 @@ import { sendAppointmentEmail } from "@/lib/email-service";
 import { logServerError } from "@/lib/logger";
 import {
   AppointmentSchema,
+  RescheduleAppointmentSchema,
   TriageOverrideSchema,
   VitalSignsSchema,
 } from "@/lib/validation";
@@ -387,5 +388,74 @@ export async function addVitalSigns(
 
     logServerError("actions.appointment.addVitalSigns", error);
     return { success: false, msg: "Internal Server Error" };
+  }
+}
+
+export async function reschedulePatientAppointment(input: {
+  appointmentId: number;
+  appointmentDate: string;
+  time: string;
+  note?: string;
+}) {
+  try {
+    const { userId, role } = await requireRole(["patient", "admin"]);
+
+    const parsed = RescheduleAppointmentSchema.safeParse(input);
+    if (!parsed.success) {
+      return {
+        success: false,
+        msg: parsed.error.issues[0]?.message ?? "Invalid reschedule details",
+      };
+    }
+
+    const { appointmentId, appointmentDate, time, note } = parsed.data;
+    const existing = await db.appointment.findUnique({
+      where: { id: appointmentId },
+      select: { id: true, patient_id: true, doctor_id: true, status: true },
+    });
+
+    if (!existing) {
+      return { success: false, msg: "Appointment not found" };
+    }
+
+    if (role !== "admin" && existing.patient_id !== userId) {
+      return { success: false, msg: "Forbidden" };
+    }
+
+    if (existing.status !== "PENDING" && existing.status !== "SCHEDULED") {
+      return {
+        success: false,
+        msg: "Only pending or scheduled appointments can be rescheduled",
+      };
+    }
+
+    const parsedDate = new Date(appointmentDate);
+    if (Number.isNaN(parsedDate.getTime())) {
+      return { success: false, msg: "Invalid appointment date" };
+    }
+
+    const updated = await db.appointment.update({
+      where: { id: appointmentId },
+      data: {
+        appointment_date: parsedDate,
+        time,
+        note: note ?? undefined,
+      },
+      select: { id: true, appointment_date: true, time: true, status: true },
+    });
+
+    revalidatePath("/patient");
+    revalidatePath("/record/appointments");
+    return {
+      success: true,
+      msg: "Appointment rescheduled successfully",
+      data: updated,
+    };
+  } catch (error) {
+    if (isAuthorizationError(error)) {
+      return { success: false, msg: error.message };
+    }
+    logServerError("actions.appointment.reschedulePatientAppointment", error);
+    return { success: false, msg: "Failed to reschedule appointment" };
   }
 }

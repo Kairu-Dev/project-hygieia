@@ -29,6 +29,7 @@ vi.mock("recharts", () => ({
   Tooltip: () => null,
   Legend: () => null,
   Bar: () => null,
+  Cell: () => null,
   Line: () => null,
   Area: () => null,
 }));

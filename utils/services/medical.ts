@@ -68,6 +68,9 @@ export interface BodyFindingItem {
   id: string;
   label: string;
   bodyRegion: string;
+  coordX?: number;
+  coordY?: number;
+  coordZ?: number;
   severity: string;
   status: string;
   notes: string | null;
