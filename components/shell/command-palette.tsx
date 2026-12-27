@@ -40,22 +40,35 @@ export function CommandPalette({
   groups,
   onToggleSidebar,
 }: CommandPaletteProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      {open ? (
+        <CommandPaletteBody
+          onClose={() => onOpenChange(false)}
+          groups={groups}
+          onToggleSidebar={onToggleSidebar}
+        />
+      ) : null}
+    </Dialog>
+  );
+}
+
+interface CommandPaletteBodyProps {
+  onClose: () => void;
+  groups: NavGroup[];
+  onToggleSidebar: () => void;
+}
+
+function CommandPaletteBody({
+  onClose,
+  groups,
+  onToggleSidebar,
+}: CommandPaletteBodyProps) {
   const router = useRouter();
   const { theme, resolvedTheme, setTheme } = useTheme();
   const [query, setQuery] = React.useState("");
   const [activeIndex, setActiveIndex] = React.useState(0);
   const isDark = (resolvedTheme ?? theme) === "dark";
-
-  const handleOpenChange = React.useCallback(
-    (nextOpen: boolean) => {
-      if (!nextOpen) {
-        setQuery("");
-        setActiveIndex(0);
-      }
-      onOpenChange(nextOpen);
-    },
-    [onOpenChange]
-  );
 
   const actions = React.useMemo<PaletteAction[]>(() => {
     const navActions: PaletteAction[] = groups.flatMap((group) =>
@@ -67,7 +80,7 @@ export function CommandPalette({
           group: group.label,
           icon: <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />,
           onSelect: () => {
-            handleOpenChange(false);
+            onClose();
             router.push(item.href);
           },
         };
@@ -86,7 +99,7 @@ export function CommandPalette({
         ),
         onSelect: () => {
           setTheme(isDark ? "light" : "dark");
-          handleOpenChange(false);
+          onClose();
         },
       },
       {
@@ -96,13 +109,13 @@ export function CommandPalette({
         icon: <SidebarSimple className="h-4 w-4 shrink-0" aria-hidden="true" />,
         onSelect: () => {
           onToggleSidebar();
-          handleOpenChange(false);
+          onClose();
         },
       },
     ];
 
     return [...navActions, ...utilityActions];
-  }, [groups, handleOpenChange, isDark, onToggleSidebar, router, setTheme]);
+  }, [groups, isDark, onClose, onToggleSidebar, router, setTheme]);
 
   const filtered = React.useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -132,8 +145,7 @@ export function CommandPalette({
   };
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-lg gap-0 overflow-hidden p-0">
+    <DialogContent className="max-w-lg gap-0 overflow-hidden p-0">
         <DialogHeader className="sr-only">
           <DialogTitle>Command Palette</DialogTitle>
           <DialogDescription>
@@ -182,6 +194,7 @@ export function CommandPalette({
                       id={`cmd-option-${action.id}`}
                       type="button"
                       role="option"
+                      tabIndex={-1}
                       aria-selected={isSelected}
                       onMouseEnter={() => setActiveIndex(index)}
                       onClick={action.onSelect}
@@ -205,6 +218,5 @@ export function CommandPalette({
           )}
         </div>
       </DialogContent>
-    </Dialog>
   );
 }

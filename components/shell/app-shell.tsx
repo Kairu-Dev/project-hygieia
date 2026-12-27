@@ -29,6 +29,7 @@ import {
   getPrimaryMobileNav,
   getRoleScrubMeta,
   isNavItemActive,
+  isStaffRole,
 } from "./nav-config";
 import { PatientTopNav } from "./patient-top-nav";
 import { TopBar } from "./top-bar";
@@ -65,7 +66,7 @@ interface AppShellProps {
 export function AppShell({ role, children }: AppShellProps) {
   const pathname = usePathname();
   const normalizedRole = role.trim().toLowerCase();
-  const isPatient = normalizedRole === "patient";
+  const isPatient = !isStaffRole(normalizedRole);
   const isOnboarding =
     pathname === "/patient/registration" ||
     Boolean(pathname?.startsWith("/patient/registration/"));

@@ -127,3 +127,97 @@ export async function getStaffDashboardStatistics() {
     return { error: true, message: "Something went wrong" };
   }
 }
+
+export async function getNurseIntakeStationData() {
+  try {
+    const today = daysOfWeek[new Date().getDay()];
+
+    const [waitingQueue, onDutyDoctors, recentVitalsCount] = await Promise.all([
+      db.appointment.findMany({
+        where: {
+          status: { in: ["PENDING", "SCHEDULED", "CHECKED_IN"] },
+        },
+        include: {
+          patient: {
+            select: {
+              id: true,
+              first_name: true,
+              last_name: true,
+              gender: true,
+              date_of_birth: true,
+              allergies: true,
+              img: true,
+              colorCode: true,
+            },
+          },
+          doctor: {
+            select: {
+              id: true,
+              name: true,
+              specialization: true,
+              department: true,
+              img: true,
+              colorCode: true,
+            },
+          },
+          medical: {
+            select: {
+              id: true,
+              vital_signs: {
+                select: { id: true, systolic: true, diastolic: true, oxygen_saturation: true, body_temperature: true, created_at: true },
+                orderBy: { created_at: "desc" },
+                take: 1,
+              },
+            },
+            take: 1,
+          },
+        },
+        orderBy: [
+          { priority_level: "desc" },
+          { priority_score: "desc" },
+          { appointment_date: "asc" },
+        ],
+        take: 30,
+      }),
+      db.doctor.findMany({
+        where: {
+          working_days: {
+            some: { day: { equals: today, mode: "insensitive" } },
+          },
+        },
+        select: {
+          id: true,
+          name: true,
+          specialization: true,
+          department: true,
+          img: true,
+          colorCode: true,
+          availability_status: true,
+        },
+        take: 12,
+      }),
+      db.vitalSigns.count({
+        where: {
+          created_at: {
+            gte: new Date(new Date().setHours(0, 0, 0, 0)),
+          },
+        },
+      }),
+    ]);
+
+    return {
+      success: true as const,
+      waitingQueue,
+      onDutyDoctors,
+      recentVitalsCount,
+    };
+  } catch (error) {
+    logServerError("services.staff.getNurseIntakeStationData", error);
+    return {
+      success: false as const,
+      waitingQueue: [],
+      onDutyDoctors: [],
+      recentVitalsCount: 0,
+    };
+  }
+}

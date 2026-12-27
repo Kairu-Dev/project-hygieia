@@ -47,10 +47,7 @@ export function MobileBottomNav({
         <div className="flex items-stretch justify-around px-1 py-1">
           {patientItems.map((item) => {
             const Icon = item.icon;
-            const active =
-              item.href === "/patient"
-                ? pathname === "/patient" || pathname === "/"
-                : isNavItemActive(item.href, pathname, "patient");
+            const active = isNavItemActive(item.href, pathname, "patient");
             return (
               <Link
                 key={item.href}

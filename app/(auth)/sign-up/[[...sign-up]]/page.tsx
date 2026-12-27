@@ -121,47 +121,47 @@ const SignUpPage = () => {
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground lg:flex-row">
-      <div className="hidden lg:flex lg:w-1/2 flex-col justify-between border-r border-border bg-surface-subtle p-12">
+      <div className="hidden lg:flex lg:w-1/2 flex-col justify-between bg-[#0F172A] p-12 text-white">
         <Link href="/" className="flex items-center gap-2.5">
-          <span className="flex size-9 items-center justify-center rounded-md bg-primary text-primary-foreground">
+          <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
             <Activity className="size-5" aria-hidden="true" />
           </span>
-          <span className="text-lg font-semibold tracking-tight text-foreground">
+          <span className="font-display text-lg font-bold tracking-tight text-white">
             Project Hygieia
           </span>
         </Link>
 
         <div className="max-w-md space-y-4">
-          <p className="font-clinical text-xs font-medium uppercase tracking-wider text-primary">
+          <p className="font-clinical text-xs font-medium uppercase tracking-widest text-teal-300">
             Patient &amp; Clinical Onboarding
           </p>
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground">
+          <h1 className="font-display text-3xl font-bold leading-tight tracking-tight text-white">
             Create your Project Hygieia account.
           </h1>
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            Book appointments, review medical records, and track billing statements
-            from any desktop or mobile device.
+          <p className="text-sm leading-relaxed text-slate-300">
+            Book appointments, review medical records, and track PHP billing
+            statements from any desktop or mobile device.
           </p>
         </div>
 
-        <p className="text-xs text-muted-foreground">
+        <p className="font-clinical text-xs text-slate-400">
           © {new Date().getFullYear()} Project Hygieia IHMS
         </p>
       </div>
 
       <div className="flex items-center gap-2.5 border-b border-border bg-surface-subtle px-5 py-4 lg:hidden">
-        <span className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
+        <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
           <Activity className="size-4" aria-hidden="true" />
         </span>
-        <span className="text-base font-semibold tracking-tight">
+        <span className="font-display text-base font-bold tracking-tight">
           Project Hygieia
         </span>
       </div>
 
       <div className="flex flex-1 items-center justify-center p-6 sm:p-8 lg:w-1/2">
-        <div className="w-full max-w-md space-y-6">
+        <div className="w-full max-w-md space-y-6 rounded-2xl border border-border bg-card p-6 sm:p-8">
           <div className="space-y-1.5">
-            <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+            <h2 className="font-display text-2xl font-bold tracking-tight text-foreground">
               Create Account
             </h2>
             <p className="text-sm text-muted-foreground">

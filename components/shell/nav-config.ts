@@ -113,12 +113,25 @@ const ROLE_SCRUB_MAP: Record<string, RoleScrubMeta> = {
   },
 };
 
+const STAFF_ROLES = new Set([
+  "admin",
+  "doctor",
+  "nurse",
+  "lab_technician",
+  "cashier",
+  "physical_therapist",
+]);
+
+export function isStaffRole(role: string): boolean {
+  return STAFF_ROLES.has(role.trim().toLowerCase());
+}
+
 export function getRoleScrubMeta(role: string): RoleScrubMeta {
   const normalized = role.trim().toLowerCase();
   if (normalized === "physical_therapist") {
     return ROLE_SCRUB_MAP.doctor;
   }
-  return ROLE_SCRUB_MAP[normalized] ?? ROLE_SCRUB_MAP.cashier;
+  return ROLE_SCRUB_MAP[normalized] ?? ROLE_SCRUB_MAP.patient;
 }
 
 const PATIENT_NAV_ITEMS: readonly PatientNavItem[] = [
@@ -328,6 +341,9 @@ export function isNavItemActive(
   if (href === "/") {
     const roleRoot = role ? `/${role.trim().toLowerCase()}` : null;
     return pathname === "/" || (roleRoot !== null && pathname === roleRoot);
+  }
+  if (href === "/patient") {
+    return pathname === "/patient" || pathname === "/";
   }
   return pathname === href || pathname.startsWith(`${href}/`);
 }

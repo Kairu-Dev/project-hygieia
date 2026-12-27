@@ -27,21 +27,25 @@ export function DataTableShell({
   children,
   ...props
 }: DataTableShellProps) {
+  const safePageSize = pagination ? Math.max(1, pagination.pageSize) : 1;
   const totalPages = pagination
-    ? Math.max(1, Math.ceil(pagination.totalItems / Math.max(1, pagination.pageSize)))
+    ? Math.max(1, Math.ceil(pagination.totalItems / safePageSize))
+    : 1;
+  const safePage = pagination
+    ? Math.min(Math.max(1, pagination.page), totalPages)
     : 1;
   const start =
     pagination && pagination.totalItems > 0
-      ? (pagination.page - 1) * pagination.pageSize + 1
+      ? (safePage - 1) * safePageSize + 1
       : 0;
   const end = pagination
-    ? Math.min(pagination.totalItems, pagination.page * pagination.pageSize)
+    ? Math.min(pagination.totalItems, safePage * safePageSize)
     : 0;
 
   return (
     <div
       className={cn(
-        "h-fit min-w-0 overflow-hidden rounded-2xl border border-border bg-card",
+        "data-table h-fit min-w-0 overflow-hidden rounded-2xl border border-border bg-card",
         className
       )}
       {...props}
@@ -55,7 +59,7 @@ export function DataTableShell({
       {isEmpty && emptyState ? (
         <div className="p-6">{emptyState}</div>
       ) : (
-        <div className="w-full overflow-x-auto">{children}</div>
+        <div className="w-full overflow-x-auto print:overflow-visible">{children}</div>
       )}
 
       {pagination ? (
@@ -63,7 +67,7 @@ export function DataTableShell({
           <span className="font-clinical whitespace-nowrap">
             {pagination.totalItems === 0
               ? "Showing 0 of 0"
-              : `Showing ${start}-${end} of ${pagination.totalItems} · Page ${pagination.page} of ${totalPages}`}
+              : `Showing ${start}-${end} of ${pagination.totalItems} · Page ${safePage} of ${totalPages}`}
           </span>
           {pagination.footerActions ? (
             <div className="flex items-center gap-2">{pagination.footerActions}</div>

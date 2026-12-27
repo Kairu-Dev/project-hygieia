@@ -253,10 +253,6 @@
     @apply flex flex-col justify-center gap-2 text-center text-muted-foreground;
   }
 
-  .stat-card {
-    @apply flex flex-1 flex-col gap-4 rounded-2xl border border-border bg-card p-5;
-  }
-
   .status-badge {
     @apply inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap;
   }
@@ -336,6 +332,44 @@
     background: #ffffff !important;
     color: #0f172a !important;
     color-scheme: light !important;
+  }
+
+  .dark {
+    color-scheme: light !important;
+    --background: oklch(1 0 0);
+    --surface-subtle: oklch(0.984 0.003 248);
+    --foreground: oklch(0.208 0.042 266);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.208 0.042 266);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.208 0.042 266);
+    --primary: oklch(0.488 0.217 264);
+    --primary-foreground: oklch(0.984 0.003 248);
+    --secondary: oklch(0.935 0.008 255);
+    --secondary-foreground: oklch(0.240 0.015 255);
+    --muted: oklch(0.945 0.006 255);
+    --muted-foreground: oklch(0.446 0.043 257);
+    --accent: oklch(0.935 0.012 255);
+    --accent-foreground: oklch(0.208 0.042 266);
+    --destructive: oklch(0.545 0.195 25);
+    --destructive-foreground: oklch(0.984 0.003 248);
+    --border: oklch(0.869 0.022 253);
+    --status-success-subtle: oklch(0.955 0.025 155);
+    --status-success-foreground: oklch(0.320 0.105 155);
+    --status-warning-subtle: oklch(0.960 0.030 80);
+    --status-warning-foreground: oklch(0.380 0.105 68);
+    --status-danger-subtle: oklch(0.955 0.028 25);
+    --status-danger-foreground: oklch(0.385 0.150 25);
+    --status-info-subtle: oklch(0.955 0.022 240);
+    --status-info-foreground: oklch(0.340 0.105 240);
+    --scrub-doctor: oklch(0.511 0.096 186);
+    --scrub-nurse: oklch(0.588 0.158 242);
+    --scrub-medtech: oklch(0.410 0.159 10);
+    --scrub-admin: oklch(0.379 0.146 266);
+    --scrub-cashier: oklch(0.446 0.043 257);
+    --scrub-patient: oklch(0.525 0.223 4);
+    --scrub-patient-surface: oklch(0.969 0.015 12);
+    --scrub-patient-text: oklch(0.455 0.188 13);
   }
 
   .print-hidden,

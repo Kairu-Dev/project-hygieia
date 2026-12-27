@@ -1,14 +1,12 @@
 import { getServices } from "@/utils/services/admin";
 import { Services } from "@prisma/client";
 import { DatabaseIcon } from "lucide-react";
-
-import { Table } from "../tables/table";
 import {
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "../ui/card";
+  DataTableShell,
+  EmptyState,
+  StatusBadge,
+} from "@/components/primitives";
+import { Table } from "../tables/table";
 import { AddService } from "../dialogs/add-services";
 import { checkRole } from "@/utils/roles";
 import { ActionDialog } from "../action-dialog-admin";
@@ -41,18 +39,20 @@ const columns = [
 
 export const ServiceSettings = async () => {
   const { data } = await getServices();
-   const isAdmin = await checkRole("ADMIN");
- 
+  const isAdmin = await checkRole("ADMIN");
+  const rows = data ?? [];
 
   const renderRow = (item: Services) => (
     <tr
       key={item.id}
-      className="border-b border-border/70 text-sm transition-colors hover:bg-muted/50 last:border-b-0"
+      className="border-b border-border/70 text-sm transition-colors hover:bg-surface-subtle/50 last:border-b-0"
     >
       <td className="hidden whitespace-nowrap py-3 pr-3 font-clinical text-xs text-muted-foreground md:table-cell">
         #{item?.id}
       </td>
-      <td className="py-3 pr-3 font-medium text-foreground">{item.service_name}</td>
+      <td className="py-3 pr-3 font-medium text-foreground">
+        {item.service_name}
+      </td>
       <td className="hidden whitespace-nowrap py-3 pr-3 font-clinical text-xs text-foreground md:table-cell">
         ₱{item?.price?.toFixed(2)}
       </td>
@@ -61,7 +61,11 @@ export const ServiceSettings = async () => {
       </td>
       <td className="py-3">
         {isAdmin && (
-          <ActionDialog type="delete" id={item.id.toString()} deleteType="service" />
+          <ActionDialog
+            type="delete"
+            id={item.id.toString()}
+            deleteType="service"
+          />
         )}
       </td>
     </tr>
@@ -69,28 +73,38 @@ export const ServiceSettings = async () => {
 
   return (
     <div className="space-y-4">
-      <CardHeader className="flex flex-col items-start justify-between gap-4 px-0 pt-0 md:flex-row md:items-center">
-        <div>
-          <div className="flex items-center gap-2">
+      <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
             <DatabaseIcon className="h-5 w-5 text-primary" aria-hidden="true" />
-            <CardTitle className="text-lg font-semibold">Services</CardTitle>
+            <h2 className="font-display text-lg font-bold text-foreground">
+              Services
+            </h2>
+            <StatusBadge variant="info" dot>
+              {rows.length} total
+            </StatusBadge>
           </div>
-          <CardDescription className="mt-1">
-            Manage clinical services and standard pricing.
-          </CardDescription>
-          <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span className="font-clinical text-sm font-semibold text-foreground">
-              {data?.length ?? 0}
-            </span>
-            <span>total services</span>
-          </div>
+          <p className="text-sm text-muted-foreground">
+            Manage clinical services and standard PHP pricing.
+          </p>
         </div>
         {isAdmin && <AddService />}
-      </CardHeader>
+      </div>
 
-      <CardContent className="px-0 pb-0">
-        <Table columns={columns} renderRow={renderRow} data={data!} />
-      </CardContent>
+      <DataTableShell
+        isEmpty={rows.length === 0}
+        emptyState={
+          <EmptyState
+            icon={<DatabaseIcon className="size-6" />}
+            title="No services configured"
+            description="Add billable clinic services to populate invoicing options."
+          />
+        }
+      >
+        <div className="px-4 py-2 sm:px-5">
+          <Table columns={columns} renderRow={renderRow} data={rows} />
+        </div>
+      </DataTableShell>
     </div>
   );
 };

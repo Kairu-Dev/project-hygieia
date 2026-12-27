@@ -26,7 +26,7 @@ export function BentoPanel({
   return (
     <section
       className={cn(
-        "h-fit min-w-0 overflow-hidden rounded-2xl border border-border bg-card",
+        "bento-panel h-fit min-w-0 overflow-hidden rounded-2xl border border-border bg-card",
         className
       )}
       {...props}

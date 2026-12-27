@@ -2,9 +2,15 @@
 
 import { format } from "date-fns";
 import { ArrowRight, Calendar, FileHeart } from "lucide-react";
-import { ProfileImage } from "@/components/profile-image";
+import { ReferralStatus, ReferralUrgency } from "@prisma/client";
+import {
+  DataTableShell,
+  EmptyState,
+  StatusBadge,
+  type StatusBadgeVariant,
+  UserCell,
+} from "@/components/primitives";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import {
   formatDepartmentName,
   REFERRAL_STATUS_META,
@@ -18,7 +24,22 @@ interface ReferralListProps {
   hasActiveFilters: boolean;
   onSelect: (referral: ReferralRecord) => void;
   onResetFilters: () => void;
+  toolbar?: React.ReactNode;
 }
+
+const STATUS_BADGE_VARIANT: Record<ReferralStatus, StatusBadgeVariant> = {
+  PENDING: "warning",
+  ACCEPTED: "success",
+  REJECTED: "danger",
+  COMPLETED: "info",
+  CANCELLED: "neutral",
+};
+
+const URGENCY_BADGE_VARIANT: Record<ReferralUrgency, StatusBadgeVariant> = {
+  ROUTINE: "info",
+  URGENT: "warning",
+  EMERGENCY: "danger",
+};
 
 export function ReferralList({
   referrals,
@@ -26,124 +47,145 @@ export function ReferralList({
   hasActiveFilters,
   onSelect,
   onResetFilters,
+  toolbar,
 }: ReferralListProps) {
-  if (referrals.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-surface-subtle px-6 py-12 text-center">
-        <FileHeart
-          className="mb-3 size-8 text-muted-foreground"
-          aria-hidden="true"
-        />
-        <p className="text-sm font-semibold text-foreground">
-          {hasActiveFilters
-            ? "No referrals match your current filters"
-            : direction === "inbox"
-              ? "No incoming referrals yet"
-              : "No sent referrals yet"}
-        </p>
-        <p className="mt-1 max-w-md text-xs text-muted-foreground">
-          {hasActiveFilters
-            ? "Try broadening your search terms or clearing active status and urgency filters."
-            : direction === "inbox"
-              ? "Referrals addressed to you from other clinicians will appear here for review."
-              : "Referrals you initiate from patient appointments will appear in your outbox."}
-        </p>
-        {hasActiveFilters && (
+  const emptyState = (
+    <EmptyState
+      icon={<FileHeart className="size-6" />}
+      title={
+        hasActiveFilters
+          ? "No referrals match your current filters"
+          : direction === "inbox"
+            ? "No incoming referrals yet"
+            : "No sent referrals yet"
+      }
+      description={
+        hasActiveFilters
+          ? "Try broadening your search terms or clearing active status and urgency filters."
+          : direction === "inbox"
+            ? "Referrals addressed to you from other clinicians will appear here for review."
+            : "Referrals you initiate from patient charts or encounters will appear in your outbox."
+      }
+      action={
+        hasActiveFilters ? (
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={onResetFilters}
-            className="mt-4"
           >
             Reset filters
           </Button>
-        )}
-      </div>
-    );
-  }
+        ) : undefined
+      }
+    />
+  );
 
   return (
-    <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
-      {referrals.map((referral) => {
-        const statusMeta = REFERRAL_STATUS_META[referral.status];
-        const urgencyMeta = REFERRAL_URGENCY_META[referral.urgency];
-        const StatusIcon = statusMeta.icon;
-        const patientName = `${referral.patient.first_name} ${referral.patient.last_name}`;
-        const counterpartLabel =
-          direction === "inbox"
-            ? `From ${referral.referring_doctor?.name ?? "Referring Physician"}`
-            : `To ${
-                referral.referred_to_doctor?.name ??
-                referral.external_doctor_name ??
-                formatDepartmentName(referral.referred_department)
-              }`;
-        const createdDate = new Date(referral.created_at);
-        const formattedDate = Number.isNaN(createdDate.getTime())
-          ? "—"
-          : format(createdDate, "MMM d, yyyy");
+    <DataTableShell
+      toolbar={toolbar}
+      isEmpty={referrals.length === 0}
+      emptyState={emptyState}
+    >
+      <table className="w-full min-w-[720px] text-left text-sm">
+        <thead className="border-b border-border bg-surface-subtle/60 text-xs font-medium text-muted-foreground">
+          <tr>
+            <th scope="col" className="px-4 py-3">
+              Patient & Ref #
+            </th>
+            <th scope="col" className="px-4 py-3">
+              Clinical Reason
+            </th>
+            <th scope="col" className="px-4 py-3">
+              {direction === "inbox" ? "From" : "Destination"}
+            </th>
+            <th scope="col" className="px-4 py-3">
+              Priority & Status
+            </th>
+            <th scope="col" className="px-4 py-3 text-right">
+              Action
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {referrals.map((referral) => {
+            const statusMeta = REFERRAL_STATUS_META[referral.status];
+            const urgencyMeta = REFERRAL_URGENCY_META[referral.urgency];
+            const patientName = `${referral.patient.first_name} ${referral.patient.last_name}`;
+            const counterpartLabel =
+              direction === "inbox"
+                ? referral.referring_doctor?.name ?? "Referring Physician"
+                : referral.referred_to_doctor?.name ??
+                  referral.external_doctor_name ??
+                  formatDepartmentName(referral.referred_department);
+            const createdDate = new Date(referral.created_at);
+            const formattedDate = Number.isNaN(createdDate.getTime())
+              ? "—"
+              : format(createdDate, "MMM d, yyyy");
 
-        return (
-          <article
-            key={referral.id}
-            className="flex flex-col gap-3 p-4 transition-colors hover:bg-surface-subtle/60 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <div className="flex min-w-0 items-start gap-3">
-              <ProfileImage
-                url={referral.patient.img ?? undefined}
-                name={patientName}
-                className="size-10 shrink-0"
-                bgColor={referral.patient.colorCode ?? undefined}
-              />
-              <div className="min-w-0 space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="truncate text-sm font-semibold text-foreground">
-                    {patientName}
-                  </span>
-                  <span className="font-clinical text-xs text-muted-foreground">
-                    {referral.referral_number}
-                  </span>
-                  <span className={cn("status-badge px-2 py-0.5 text-[11px]", urgencyMeta.badgeClass)}>
-                    {urgencyMeta.label}
-                  </span>
-                  <span className={cn("status-badge px-2 py-0.5 text-[11px]", statusMeta.badgeClass)}>
-                    <StatusIcon className="size-3" aria-hidden="true" />
-                    {statusMeta.label}
-                  </span>
-                </div>
-
-                <p className="line-clamp-1 text-xs text-foreground">
-                  {referral.reason_for_referral}
-                </p>
-
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                  <span>{formatDepartmentName(referral.referred_department)}</span>
-                  <span>·</span>
-                  <span>{counterpartLabel}</span>
-                  <span>·</span>
-                  <span className="inline-flex items-center gap-1 font-clinical">
+            return (
+              <tr
+                key={referral.id}
+                className="transition-colors hover:bg-surface-subtle/50"
+              >
+                <td className="px-4 py-3 align-top">
+                  <UserCell
+                    name={patientName}
+                    meta={referral.referral_number}
+                    avatarUrl={referral.patient.img}
+                    scrubTone="patient"
+                    size="sm"
+                  />
+                </td>
+                <td className="max-w-[260px] px-4 py-3 align-top">
+                  <p className="line-clamp-2 text-xs font-medium text-foreground">
+                    {referral.reason_for_referral}
+                  </p>
+                  <p className="mt-1 inline-flex items-center gap-1 font-clinical text-[11px] text-muted-foreground">
                     <Calendar className="size-3" aria-hidden="true" />
                     {formattedDate}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex shrink-0 items-center justify-end">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => onSelect(referral)}
-                className="min-h-[40px] gap-1.5"
-              >
-                Review Referral
-                <ArrowRight className="size-3.5" aria-hidden="true" />
-              </Button>
-            </div>
-          </article>
-        );
-      })}
-    </div>
+                  </p>
+                </td>
+                <td className="px-4 py-3 align-top">
+                  <p className="text-xs font-medium text-foreground">
+                    {counterpartLabel}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    {formatDepartmentName(referral.referred_department)}
+                  </p>
+                </td>
+                <td className="px-4 py-3 align-top">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <StatusBadge
+                      variant={URGENCY_BADGE_VARIANT[referral.urgency]}
+                      dot
+                    >
+                      {urgencyMeta.label}
+                    </StatusBadge>
+                    <StatusBadge
+                      variant={STATUS_BADGE_VARIANT[referral.status]}
+                    >
+                      {statusMeta.label}
+                    </StatusBadge>
+                  </div>
+                </td>
+                <td className="px-4 py-3 text-right align-top">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onSelect(referral)}
+                    className="min-h-[38px] gap-1.5"
+                  >
+                    Review Referral
+                    <ArrowRight className="size-3.5" aria-hidden="true" />
+                  </Button>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </DataTableShell>
   );
 }
