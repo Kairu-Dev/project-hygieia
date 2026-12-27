@@ -5,7 +5,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Legend,
+  Cell,
   ReferenceArea,
   ResponsiveContainer,
   Tooltip,
@@ -32,11 +32,20 @@ const BloodPressureChart = ({ data, average }: BloodPressureChartProps) => {
     lastData?.diastolic
   );
 
+  const rangeData = data.map((point) => {
+    const pointClass = classifyBloodPressure(point.systolic, point.diastolic);
+    return {
+      ...point,
+      range: [point.diastolic, point.systolic] as [number, number],
+      severity: pointClass.severity,
+    };
+  });
+
   return (
     <Card className="shadow-none">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-3">
         <div className="flex items-center gap-2.5">
-          <span className="flex size-8 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <span className="flex size-8 items-center justify-center rounded-full bg-muted text-foreground">
             <Activity className="size-4" aria-hidden="true" />
           </span>
           <div>
@@ -68,11 +77,9 @@ const BloodPressureChart = ({ data, average }: BloodPressureChartProps) => {
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-border bg-surface-subtle p-3.5">
           <div>
             <p className="font-clinical text-lg font-semibold text-foreground sm:text-xl">
-              {lastData
-                ? `${lastData.systolic}/${lastData.diastolic} mmHg`
-                : "—"}
+              {lastData ? `${lastData.systolic}/${lastData.diastolic} mmHg` : "—"}
             </p>
-            <p className="text-xs text-muted-foreground">Latest Reading</p>
+            <p className="text-xs text-muted-foreground">Latest Reading (Sys–Dia Range)</p>
           </div>
 
           <div>
@@ -83,30 +90,24 @@ const BloodPressureChart = ({ data, average }: BloodPressureChartProps) => {
           </div>
         </div>
 
-        {data.length === 0 ? (
+        {rangeData.length === 0 ? (
           <div className="flex h-[220px] items-center justify-center rounded-md border border-dashed border-border bg-surface-subtle px-4 text-center text-sm text-muted-foreground">
             No blood pressure readings recorded in this review window.
           </div>
         ) : (
           <div className="h-[260px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data}>
+              <BarChart data={rangeData} barCategoryGap="36%">
                 <CartesianGrid
-                  strokeDasharray="3 3"
+                  strokeDasharray="2 4"
                   vertical={false}
                   stroke="var(--border)"
                 />
                 <ReferenceArea
-                  y1={90}
-                  y2={120}
-                  fill="var(--status-success)"
-                  fillOpacity={0.12}
-                />
-                <ReferenceArea
                   y1={60}
-                  y2={80}
-                  fill="var(--status-info)"
-                  fillOpacity={0.1}
+                  y2={120}
+                  fill="var(--muted)"
+                  fillOpacity={0.35}
                 />
                 <XAxis
                   dataKey="label"
@@ -129,32 +130,28 @@ const BloodPressureChart = ({ data, average }: BloodPressureChartProps) => {
                     color: "var(--popover-foreground)",
                     fontSize: "12px",
                   }}
-                  cursor={{ fill: "var(--muted)", fillOpacity: 0.45 }}
-                />
-                <Legend
-                  align="left"
-                  verticalAlign="top"
-                  wrapperStyle={{
-                    paddingTop: "4px",
-                    paddingBottom: "12px",
-                    textTransform: "capitalize",
-                    fontSize: "12px",
+                  formatter={(value: unknown) => {
+                    if (Array.isArray(value) && value.length === 2) {
+                      return [`${value[1]}/${value[0]} mmHg`, "BP Range"];
+                    }
+                    return [String(value), "BP"];
                   }}
+                  cursor={{ fill: "var(--muted)", fillOpacity: 0.4 }}
                 />
-                <Bar
-                  dataKey="systolic"
-                  name="Systolic (mmHg)"
-                  fill="var(--primary)"
-                  legendType="circle"
-                  radius={[5, 5, 0, 0]}
-                />
-                <Bar
-                  dataKey="diastolic"
-                  name="Diastolic (mmHg)"
-                  fill="var(--status-info)"
-                  legendType="circle"
-                  radius={[5, 5, 0, 0]}
-                />
+                <Bar dataKey="range" name="Systolic–Diastolic" radius={[999, 999, 999, 999]} maxBarSize={14}>
+                  {rangeData.map((entry, idx) => (
+                    <Cell
+                      key={`bp-bar-${idx}-${entry.label}`}
+                      fill={
+                        entry.severity === "danger"
+                          ? "var(--status-danger)"
+                          : entry.severity === "warning"
+                            ? "var(--status-warning)"
+                            : "var(--foreground)"
+                      }
+                    />
+                  ))}
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>

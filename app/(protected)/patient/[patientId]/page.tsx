@@ -9,8 +9,10 @@ import {
   Receipt,
 } from "@phosphor-icons/react/dist/ssr";
 import { ClinicalOverview } from "@/components/clinical/clinical-overview";
+import { AddPrescriptionDrawer } from "@/components/clinical/clinical-entry-drawers";
 import { AllergyConflictBanner } from "@/components/clinical/allergy-conflict-banner";
 import { BodyFindingsPanel } from "@/components/clinical/body-findings-panel";
+import db from "@/lib/db";
 import MedicalHistoryContainer from "@/components/medical-history-container";
 import PatientRatingContainer from "@/components/patient-rating-container";
 import {
@@ -74,9 +76,17 @@ const PatientProfilePage = async (props: ParamsProps) => {
     notFound();
   }
 
-  const [{ data }, clinicalOverview] = await Promise.all([
+  const isPrescriber = role === "doctor" || role === "admin";
+  const [{ data }, clinicalOverview, latestMedicalRecord] = await Promise.all([
     getPatientFullDataById(id),
     getPatientClinicalOverview(id),
+    isPrescriber
+      ? db.medicalRecords.findFirst({
+          where: { patient_id: id },
+          orderBy: { created_at: "desc" },
+          select: { id: true, doctor_id: true },
+        })
+      : Promise.resolve(null),
   ]);
 
   if (!data) {
@@ -170,6 +180,15 @@ const PatientProfilePage = async (props: ParamsProps) => {
               <BentoPanel
                 title="24-Hour Structured Prescriptions"
                 subtitle="Active dose slots synced from clinician orders"
+                actions={
+                  isPrescriber && latestMedicalRecord ? (
+                    <AddPrescriptionDrawer
+                      patientId={id}
+                      doctorId={latestMedicalRecord.doctor_id}
+                      medicalId={latestMedicalRecord.id}
+                    />
+                  ) : undefined
+                }
                 divided
               >
                 {structuredRx.length > 0 ? (

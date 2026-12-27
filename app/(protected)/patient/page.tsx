@@ -18,6 +18,7 @@ import {
 } from "@/components/primitives";
 import { Button } from "@/components/ui/button";
 import { PatientCareChecklist } from "@/components/patient/patient-care-checklist";
+import { PatientBookingModal } from "@/components/patient/patient-booking-modal";
 import { PatientCriticalTier } from "@/components/patient/patient-critical-tier";
 import { getPatientDashboardStatistics } from "@/utils/services/patientFetchInfo";
 
@@ -69,12 +70,13 @@ const PatientDashBoard = async () => {
                 Health Summary
               </Link>
             </Button>
-            <Button size="sm" asChild>
-              <Link href="/record/appointments">
-                <CalendarPlus className="h-4 w-4" aria-hidden="true" />
-                Book a Visit
-              </Link>
-            </Button>
+            <PatientBookingModal
+              doctors={(availableDoctor ?? []).map((doc) => ({
+                id: doc.id,
+                name: doc.name,
+                specialization: doc.specialization,
+              }))}
+            />
           </>
         }
       />

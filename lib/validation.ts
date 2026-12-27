@@ -440,4 +440,87 @@ export const ReferralSchema = z.object({
   }
 );
 
+export const LabSpecimenStatusEnum = z.enum([
+  "PENDING_COLLECTION",
+  "COLLECTED",
+  "PROCESSING",
+  "VERIFIED",
+]);
+
+export const UpdateLabSpecimenStatusSchema = z.object({
+  labTestId: z.coerce.number().int().positive("Invalid lab test ID"),
+  specimenStatus: LabSpecimenStatusEnum,
+});
+
+export const VerifyLabResultSchema = z
+  .object({
+    labTestId: z.coerce.number().int().positive("Invalid lab test ID"),
+    result: z.string().trim().min(1, "Result value is required").max(500),
+    unit: z.string().trim().max(40).optional(),
+    normMin: z.preprocess(
+      (val) => (val === "" || val === null || val === undefined ? undefined : val),
+      z.coerce.number().finite().optional()
+    ),
+    normMax: z.preprocess(
+      (val) => (val === "" || val === null || val === undefined ? undefined : val),
+      z.coerce.number().finite().optional()
+    ),
+    isFlagged: z.boolean().optional(),
+    notes: z.string().trim().max(1000).optional(),
+  })
+  .refine(
+    (data) =>
+      data.normMin === undefined ||
+      data.normMax === undefined ||
+      data.normMax >= data.normMin,
+    {
+      message: "Upper norm bound must be greater than or equal to lower norm bound",
+      path: ["normMax"],
+    }
+  );
+
+export const EsoaAdjustmentSchema = z
+  .object({
+    paymentId: z.coerce.number().int().positive("Invalid payment ID"),
+    discountType: z.enum(["NONE", "SENIOR_CITIZEN", "PWD", "CLINIC"]),
+    oscaPwdId: z.string().trim().max(80).optional(),
+    clinicDiscount: z.coerce.number().finite().min(0).default(0),
+    philhealthAmount: z.coerce.number().finite().min(0).default(0),
+    hmoProvider: z.string().trim().max(120).optional(),
+    hmoLoaNumber: z.string().trim().max(80).optional(),
+    hmoCoveredAmount: z.coerce.number().finite().min(0).default(0),
+  })
+  .refine(
+    (data) => {
+      if (data.discountType === "SENIOR_CITIZEN" || data.discountType === "PWD") {
+        return Boolean(data.oscaPwdId && data.oscaPwdId.length >= 3);
+      }
+      return true;
+    },
+    {
+      message: "OSCA / PWD ID number is required for statutory 20% VAT-exempt discount",
+      path: ["oscaPwdId"],
+    }
+  );
+
+export const RecordPaymentTenderSchema = z.object({
+  paymentId: z.coerce.number().int().positive("Invalid payment ID"),
+  method: z.enum(["CASH", "CARD", "GCASH", "MAYA", "BANK_TRANSFER"]),
+  amount: z.coerce.number().finite().positive("Tender amount must be greater than zero"),
+  referenceNo: z.string().trim().max(120).optional(),
+});
+
+export const AddCashierBillItemSchema = z.object({
+  paymentId: z.coerce.number().int().positive("Invalid payment ID"),
+  serviceId: z.coerce.number().int().positive("Select a service"),
+  quantity: z.coerce.number().int().positive("Quantity must be at least 1").max(100),
+});
+
+export const RescheduleAppointmentSchema = z.object({
+  appointmentId: z.coerce.number().int().positive("Invalid appointment ID"),
+  appointmentDate: z.string().trim().min(1, "Select a new date"),
+  time: z.string().trim().min(1, "Select a new time"),
+  note: z.string().trim().max(500).optional(),
+});
+
  

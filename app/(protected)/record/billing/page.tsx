@@ -99,7 +99,7 @@ const BillingPage = async (props: SearchParamsProps) => {
         </td>
         <td className="py-3">
           <div className="flex items-center gap-2">
-            <ViewAction href={`/record/payments/${item?.appointment_id}?category=billing`} />
+            <ViewAction href={`/record/payments/${item?.id}?category=billing`} />
             {isAdmin && (
               <ActionDialog type="delete" deleteType="payment" id={item?.id.toString()} />
             )}

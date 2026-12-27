@@ -97,6 +97,49 @@ vi.mock("@/utils/services/payment-fetch", () => ({
     mockGetPaymentByAppointmentId(...args),
 }));
 
+vi.mock("@/utils/services/cashier", async () => {
+  const { calculateEsoaBreakdown } = await import("@/lib/esoa");
+  return {
+    getPaymentEsoaById: async (paymentId: number) => {
+      const res = await mockGetPaymentById(String(paymentId));
+      if (!res?.success || !res.data) return null;
+      const p = res.data;
+      const gross = p.total_amount ?? 0;
+      return {
+        id: p.id,
+        appointment_id: p.appointment_id,
+        patient_id: p.patient_id,
+        patient_name: `${p.patient?.first_name ?? ""} ${p.patient?.last_name ?? ""}`.trim(),
+        patient_address: p.patient?.address ?? "",
+        bill_date: (p.bill_date instanceof Date ? p.bill_date : new Date(p.bill_date)).toISOString(),
+        payment_date: p.payment_date
+          ? (p.payment_date instanceof Date ? p.payment_date : new Date(p.payment_date)).toISOString()
+          : null,
+        receipt_number: p.receipt_number,
+        soa_number: p.soa_number ?? null,
+        status: p.status,
+        discount_type: p.discount_type ?? "NONE",
+        discount: p.discount ?? 0,
+        osca_pwd_id: null,
+        vat_exempt_amount: 0,
+        philhealth_amount: 0,
+        hmo_provider: null,
+        hmo_loa_number: null,
+        hmo_covered_amount: 0,
+        total_amount: gross,
+        amount_paid: p.amount_paid ?? 0,
+        bills: [],
+        tenders: [],
+        breakdown: calculateEsoaBreakdown({
+          grossAmount: gross,
+          discountType: "NONE",
+          amountPaid: p.amount_paid ?? 0,
+        }),
+      };
+    },
+  };
+});
+
 vi.mock("@/components/available-doctor", () => ({
   availableDays: () => "Mon–Sun",
 }));

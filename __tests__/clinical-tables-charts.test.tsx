@@ -32,6 +32,7 @@ vi.mock("recharts", () => ({
   Bar: ({ dataKey, fill }: { dataKey: string; fill: string }) => (
     <div data-testid={`bar-${dataKey}`} data-fill={fill} />
   ),
+  Cell: () => null,
   Line: () => null,
   Area: () => null,
   RadialBar: () => null,

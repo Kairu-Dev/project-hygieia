@@ -16,6 +16,7 @@ import { PatientDetailsCard } from "@/components/appointment/patient-details-car
 import { PaymentsContainer } from "@/components/appointment/payment-container";
 import { VitalSigns } from "@/components/appointment/vital-signs";
 import { AllergyConflictBanner } from "@/components/clinical/allergy-conflict-banner";
+import { AddPrescriptionDrawer } from "@/components/clinical/clinical-entry-drawers";
 import { ClinicalOverview } from "@/components/clinical/clinical-overview";
 import MedicalHistoryContainer from "@/components/medical-history-container";
 import { WorkspaceTabs } from "@/components/primitives";
@@ -206,11 +207,22 @@ const AppointmentDetailsPage = async ({
           {activeTab === "diagnosis" && canViewHistory ? (
             <>
               {canViewDiagnosis ? (
-                <DiagnosisContainer
-                  id={id}
-                  patientId={data.patient_id}
-                  doctorId={data.doctor_id}
-                />
+                <>
+                  {data.medical?.[0]?.id ? (
+                    <div className="flex justify-end">
+                      <AddPrescriptionDrawer
+                        patientId={data.patient_id}
+                        doctorId={data.doctor_id}
+                        medicalId={data.medical[0].id}
+                      />
+                    </div>
+                  ) : null}
+                  <DiagnosisContainer
+                    id={id}
+                    patientId={data.patient_id}
+                    doctorId={data.doctor_id}
+                  />
+                </>
               ) : null}
               <MedicalHistoryContainer id={id} patientId={data.patient_id} />
             </>
