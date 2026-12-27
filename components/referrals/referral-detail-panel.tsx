@@ -1,20 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import { ReferralStatus } from "@prisma/client";
+import { ReferralStatus, ReferralUrgency } from "@prisma/client";
 import { format } from "date-fns";
-import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  KeyValueGrid,
+  StatusBadge,
+  type StatusBadgeVariant,
+} from "@/components/primitives";
+import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
-import { cn } from "@/lib/utils";
 import type { ReferralStatusUpdateNotes } from "@/utils/services/referral-utils";
 import {
   formatDepartmentName,
@@ -35,10 +39,24 @@ interface ReferralDetailPanelProps {
   ) => Promise<boolean>;
 }
 
-function DetailRow({ label, value }: { label: string; value?: string | null }) {
+const STATUS_BADGE_VARIANT: Record<ReferralStatus, StatusBadgeVariant> = {
+  PENDING: "warning",
+  ACCEPTED: "success",
+  REJECTED: "danger",
+  COMPLETED: "info",
+  CANCELLED: "neutral",
+};
+
+const URGENCY_BADGE_VARIANT: Record<ReferralUrgency, StatusBadgeVariant> = {
+  ROUTINE: "info",
+  URGENT: "warning",
+  EMERGENCY: "danger",
+};
+
+function BriefSection({ label, value }: { label: string; value?: string | null }) {
   if (!value?.trim()) return null;
   return (
-    <div className="rounded-md border border-border bg-surface-subtle p-3">
+    <div className="rounded-xl border border-border bg-surface-subtle/60 p-3">
       <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
         {label}
       </p>
@@ -84,82 +102,106 @@ export function ReferralDetailPanel({
   };
 
   return (
-    <Dialog
+    <Sheet
       open={Boolean(referral)}
       onOpenChange={(open) => !open && !isUpdating && onClose()}
     >
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
-        <DialogHeader className="text-left">
-          <div className="flex flex-wrap items-center gap-2">
-            <DialogTitle className="text-lg font-semibold">
+      <SheetContent
+        side="right"
+        className="flex w-full flex-col gap-0 overflow-y-auto p-0 sm:max-w-xl"
+      >
+        <SheetHeader className="border-b border-border px-6 py-5 text-left">
+          <div className="flex flex-wrap items-center gap-2 pr-6">
+            <SheetTitle className="font-display text-lg font-bold">
               {patientName}
-            </DialogTitle>
+            </SheetTitle>
             <span className="font-clinical text-xs text-muted-foreground">
               {referral.referral_number}
             </span>
           </div>
-          <DialogDescription>
-            {formatDepartmentName(referral.referred_department)} · {referral.referral_type} · Created {formattedCreated}
-          </DialogDescription>
+          <SheetDescription>
+            {formatDepartmentName(referral.referred_department)} ·{" "}
+            {referral.referral_type} · Created {formattedCreated}
+          </SheetDescription>
           <div className="flex flex-wrap gap-2 pt-2">
-            <span className={cn("status-badge", statusMeta.badgeClass)}>
+            <StatusBadge variant={STATUS_BADGE_VARIANT[referral.status]}>
               {statusMeta.label}
-            </span>
-            <span className={cn("status-badge", urgencyMeta.badgeClass)}>
+            </StatusBadge>
+            <StatusBadge variant={URGENCY_BADGE_VARIANT[referral.urgency]} dot>
               {urgencyMeta.label}
-            </span>
+            </StatusBadge>
           </div>
-        </DialogHeader>
+        </SheetHeader>
 
-        <div className="space-y-3 py-2">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="rounded-md border border-border bg-surface-subtle p-3">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Referring Clinician
-              </p>
-              <p className="mt-1 text-sm font-medium text-foreground">
-                {referral.referring_doctor?.name ?? "—"}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {referral.referring_doctor?.specialization ?? "General"}
-              </p>
-            </div>
-
-            <div className="rounded-md border border-border bg-surface-subtle p-3">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Receiving Specialist
-              </p>
-              <p className="mt-1 text-sm font-medium text-foreground">
-                {referral.referred_to_doctor?.name ??
-                  referral.external_doctor_name ??
-                  "Department Queue"}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {referral.referred_to_doctor?.specialization ??
-                  referral.external_facility ??
-                  formatDepartmentName(referral.referred_department)}
-              </p>
-            </div>
-          </div>
-
-          <DetailRow label="Reason for Referral" value={referral.reason_for_referral} />
-          <DetailRow label="Diagnosis" value={referral.diagnosis} />
-          <DetailRow label="Symptoms" value={referral.symptoms} />
-          <DetailRow label="Current Medications" value={referral.current_medications} />
-          <DetailRow label="Allergies" value={referral.allergies} />
-          <DetailRow label="Test Results" value={referral.test_results} />
-          <DetailRow label="Clinical Notes" value={referral.clinical_notes} />
-          <DetailRow label="Follow-Up Instructions" value={referral.follow_up_instructions} />
-          <DetailRow
-            label="Receiving Doctor Feedback"
-            value={referral.receiving_doctor_feedback}
+        <div className="flex-1 space-y-4 px-6 py-5">
+          <KeyValueGrid
+            columns={2}
+            items={[
+              {
+                label: "Referring Clinician",
+                value: (
+                  <div className="space-y-0.5">
+                    <p className="font-medium text-foreground">
+                      {referral.referring_doctor?.name ?? "—"}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {referral.referring_doctor?.specialization ?? "General"}
+                    </p>
+                  </div>
+                ),
+              },
+              {
+                label: "Receiving Specialist",
+                value: (
+                  <div className="space-y-0.5">
+                    <p className="font-medium text-foreground">
+                      {referral.referred_to_doctor?.name ??
+                        referral.external_doctor_name ??
+                        "Department Queue"}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {referral.referred_to_doctor?.specialization ??
+                        referral.external_facility ??
+                        formatDepartmentName(referral.referred_department)}
+                    </p>
+                  </div>
+                ),
+              },
+            ]}
           />
-          <DetailRow label="Outcome Notes" value={referral.outcome_notes} />
+
+          <div className="space-y-2.5">
+            <BriefSection
+              label="Reason for Referral"
+              value={referral.reason_for_referral}
+            />
+            <BriefSection label="Diagnosis" value={referral.diagnosis} />
+            <BriefSection label="Symptoms" value={referral.symptoms} />
+            <BriefSection
+              label="Current Medications"
+              value={referral.current_medications}
+            />
+            <BriefSection label="Allergies" value={referral.allergies} />
+            <BriefSection label="Test Results" value={referral.test_results} />
+            <BriefSection
+              label="Clinical Notes"
+              value={referral.clinical_notes}
+            />
+            <BriefSection
+              label="Follow-Up Instructions"
+              value={referral.follow_up_instructions}
+            />
+            <BriefSection
+              label="Receiving Doctor Feedback"
+              value={referral.receiving_doctor_feedback}
+            />
+            <BriefSection label="Outcome Notes" value={referral.outcome_notes} />
+          </div>
 
           {isReceivingDoctor &&
             (referral.status === ReferralStatus.PENDING ||
               referral.status === ReferralStatus.ACCEPTED) && (
-              <div className="space-y-1.5 pt-1">
+              <div className="space-y-1.5 pt-2">
                 <Label htmlFor="referral-feedback-notes">
                   Feedback / Outcome Notes
                 </Label>
@@ -174,7 +216,7 @@ export function ReferralDetailPanel({
             )}
         </div>
 
-        <DialogFooter className="flex flex-wrap gap-2 sm:justify-between">
+        <SheetFooter className="flex flex-wrap gap-2 border-t border-border bg-surface-subtle/60 px-6 py-4 sm:justify-between">
           <Button type="button" variant="outline" onClick={onClose}>
             Close
           </Button>
@@ -221,8 +263,8 @@ export function ReferralDetailPanel({
               </Button>
             )}
           </div>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
   );
 }

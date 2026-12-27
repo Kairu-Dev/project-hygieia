@@ -14,10 +14,10 @@ export const dynamic = "force-dynamic";
 export default async function LabTechnicianPage() {
   const [pendingCount, completedCount, totalCount] = await Promise.all([
     db.labTest.count({
-      where: { status: { in: ["PENDING", "Pending", "pending"] } },
+      where: { status: { equals: "PENDING", mode: "insensitive" } },
     }),
     db.labTest.count({
-      where: { status: { in: ["COMPLETED", "Completed", "completed"] } },
+      where: { status: { equals: "COMPLETED", mode: "insensitive" } },
     }),
     db.labTest.count(),
   ]);

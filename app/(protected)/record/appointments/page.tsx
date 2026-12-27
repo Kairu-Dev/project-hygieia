@@ -4,10 +4,15 @@ import AppointmentContainer from '@/components/appointment-container';
 import AppointmentStatusIndicator from '@/components/appointment-status-indicator';
 import AppointmentPriorityIndicator from '@/components/AppointmentPriorityIndicator';
 import { Pagination } from '@/components/pagination';
-import { ProfileImage } from '@/components/profile-image';
 import AdvancedSearchInput from '@/components/advanced-search-input';
+import {
+  DataTableShell,
+  EmptyState,
+  PageHeader,
+  StatusBadge,
+  UserCell,
+} from '@/components/primitives';
 import { Table } from '@/components/tables/table';
-import { Badge } from '@/components/ui/badge';
 import ViewAppointment from '@/components/view-appointments';
 import { checkRole, getRole } from '@/utils/roles';
 import { getPatientAppointments } from '@/utils/services/appointment';
@@ -15,7 +20,12 @@ import { DATA_LIMIT } from '@/utils/setting';
 import { auth } from '@clerk/nextjs/server';
 import { PriorityLevel } from '@prisma/client';
 import { formatDate } from 'date-fns';
-import { AlertCircle, AlertTriangle, Calendar, CircleCheck, FileBarChart, Filter, X } from 'lucide-react';
+import {
+  Calendar,
+  FileBarChart,
+  Filter,
+  X,
+} from 'lucide-react';
 import React from 'react';
 
 const columns = [
@@ -154,28 +164,22 @@ const Appointments = async (props: {
     return (
       <tr
         key={item.id}
-        className="border-b border-border/70 text-sm transition-colors hover:bg-muted/50 last:border-b-0"
+        className="border-b border-border/70 text-sm transition-colors hover:bg-surface-subtle/50 last:border-b-0"
       >
         <td className="py-3 pr-3">
-          <div className="flex items-center gap-2.5">
-            <ProfileImage
-              url={item.patient.img || undefined}
+          <div className="space-y-0.5">
+            <UserCell
               name={patient_name}
-              bgColor={item.patient.colorCode || undefined}
+              meta={item.patient.gender.toLowerCase()}
+              avatarUrl={item.patient.img}
+              scrubTone="patient"
+              size="sm"
             />
-            <div className="min-w-0">
-              <h3 className="truncate font-medium text-foreground">{patient_name}</h3>
-              <div className="flex flex-col">
-                <span className="text-xs capitalize text-muted-foreground">
-                  {item.patient.gender.toLowerCase()}
-                </span>
-                {item.bookedByStaff && (
-                  <span className="text-xs text-status-warning-foreground">
-                    Booked by: {item.bookedByStaff.name} ({item.bookedByStaff.role})
-                  </span>
-                )}
-              </div>
-            </div>
+            {item.bookedByStaff && (
+              <span className="block pl-10.5 text-[11px] text-status-warning-foreground">
+                Booked by: {item.bookedByStaff.name} ({item.bookedByStaff.role})
+              </span>
+            )}
           </div>
         </td>
 
@@ -188,19 +192,13 @@ const Appointments = async (props: {
         </td>
 
         <td className="hidden py-3 pr-3 md:table-cell">
-          <div className="flex items-center gap-2.5">
-            <ProfileImage
-              url={item.doctor.img || undefined}
-              name={item.doctor.name}
-              bgColor={item.doctor.colorCode || undefined}
-            />
-            <div className="min-w-0">
-              <h3 className="truncate font-medium text-foreground">{item.doctor.name}</h3>
-              <span className="text-xs capitalize text-muted-foreground">
-                {item.doctor.specialization}
-              </span>
-            </div>
-          </div>
+          <UserCell
+            name={item.doctor.name}
+            meta={item.doctor.specialization}
+            avatarUrl={item.doctor.img}
+            scrubTone="doctor"
+            size="sm"
+          />
         </td>
 
         <td className="hidden py-3 pr-3 xl:table-cell">
@@ -233,139 +231,101 @@ const Appointments = async (props: {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-center">
-        <div className="flex flex-wrap gap-2.5">
-          <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2">
-            <Calendar className="h-4 w-4 text-primary" aria-hidden="true" />
-            <span className="font-clinical text-lg font-semibold text-foreground">{totalRecord}</span>
-            <span className="text-xs text-muted-foreground sm:text-sm">Total</span>
-          </div>
+      <PageHeader
+        title="Appointment Registry"
+        subtitle="Manage scheduled consultations, triage priorities, and encounter statuses."
+        badge={
+          <StatusBadge variant="info" dot>
+            {totalRecord} total
+          </StatusBadge>
+        }
+        actions={isPatient ? <AppointmentContainer id={userId!} /> : undefined}
+      />
 
-          {isAdmin && (
-            <>
-              <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2">
-                <CircleCheck className="h-4 w-4 text-status-info" aria-hidden="true" />
-                <span className="font-clinical text-lg font-semibold text-foreground">
-                  {priorityCounts['NORMAL'] || 0}
-                </span>
-                <span className="text-xs text-muted-foreground sm:text-sm">Normal</span>
-              </div>
-
-              <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2">
-                <AlertTriangle className="h-4 w-4 text-status-warning" aria-hidden="true" />
-                <span className="font-clinical text-lg font-semibold text-foreground">
-                  {priorityCounts['URGENT'] || 0}
-                </span>
-                <span className="text-xs text-muted-foreground sm:text-sm">Urgent</span>
-              </div>
-
-              <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2">
-                <AlertCircle className="h-4 w-4 text-status-danger" aria-hidden="true" />
-                <span className="font-clinical text-lg font-semibold text-foreground">
-                  {priorityCounts['EMERGENCY'] || 0}
-                </span>
-                <span className="text-xs text-muted-foreground sm:text-sm">Emergency</span>
-              </div>
-            </>
-          )}
-
-          {hasActiveFilters && (
-            <div className="flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3.5 py-2">
-              <Filter className="h-4 w-4 text-primary" aria-hidden="true" />
-              <span className="font-clinical text-lg font-semibold text-foreground">
-                {activeFilters.length}
-              </span>
-              <span className="text-xs text-muted-foreground sm:text-sm">Active filters</span>
-            </div>
-          )}
+      {isAdmin && (
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusBadge variant="info" dot>
+            Normal: {priorityCounts['NORMAL'] || 0}
+          </StatusBadge>
+          <StatusBadge variant="warning" dot>
+            Urgent: {priorityCounts['URGENT'] || 0}
+          </StatusBadge>
+          <StatusBadge variant="danger" dot>
+            Emergency: {priorityCounts['EMERGENCY'] || 0}
+          </StatusBadge>
+          <StatusBadge variant="neutral" icon={<FileBarChart className="size-3.5" />}>
+            Priority view enabled
+          </StatusBadge>
         </div>
+      )}
 
-        <div className="flex w-full flex-wrap items-center gap-2 lg:w-fit">
-          <AdvancedSearchInput />
-          {isPatient && <AppointmentContainer id={userId!} />}
-        </div>
-      </div>
-
-      <div className="rounded-lg border border-border bg-card p-4 sm:p-5">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
-          <h1 className="text-base font-semibold text-foreground sm:text-lg">
-            Appointment Registry
-          </h1>
-          {isAdmin && (
-            <Badge variant="outline" className="gap-1.5 text-xs">
-              <FileBarChart className="h-3.5 w-3.5" aria-hidden="true" />
-              Priority view enabled
-            </Badge>
-          )}
-        </div>
-
-        {hasActiveFilters && (
-          <div className="mb-4 rounded-md border border-border bg-surface-subtle p-3.5">
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <span className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-                <Filter className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                Active Filters ({activeFilters.length})
-              </span>
-              <a
-                href="?"
-                className="flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-              >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-                Clear all
-              </a>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {activeFilters.map((filter, index) => (
-                <Badge key={index} variant="secondary" className="gap-1 font-normal">
-                  <span className="font-medium">{filter.key}:</span>
-                  <span className="max-w-36 truncate">{filter.value}</span>
-                </Badge>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {hasActiveFilters && (
-          <p className="mb-3 text-xs text-muted-foreground">
-            {data.length > 0
-              ? `Found ${totalRecord} appointment${totalRecord !== 1 ? 's' : ''} matching your criteria`
-              : 'No appointments found matching your criteria'}
-          </p>
-        )}
-
-        {data?.length > 0 ? (
-          <Table columns={columns} renderRow={renderItem} data={data} />
-        ) : (
-          <div className="flex flex-col items-center justify-center rounded-md border border-dashed border-border py-12 text-center">
-            <Calendar className="mb-3 h-10 w-10 text-muted-foreground/60" aria-hidden="true" />
-            <p className="text-sm font-medium text-foreground">
-              {hasActiveFilters ? 'No appointments match your search' : 'No appointments found'}
-            </p>
-            <p className="mt-1 max-w-sm text-xs text-muted-foreground">
-              {hasActiveFilters
-                ? 'Try adjusting your search criteria or clear filters to see all appointments.'
-                : 'Appointments will appear here when they are scheduled.'}
-            </p>
+      <DataTableShell
+        toolbar={
+          <div className="flex w-full flex-wrap items-center justify-between gap-3">
+            <AdvancedSearchInput />
             {hasActiveFilters && (
-              <a
-                href="?"
-                className="mt-4 rounded-md border border-input bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted"
-              >
-                Clear all filters
-              </a>
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge variant="neutral" icon={<Filter className="size-3" />}>
+                  {activeFilters.length} active
+                </StatusBadge>
+                {activeFilters.map((filter, index) => (
+                  <StatusBadge key={index} variant="info">
+                    {filter.key}: {filter.value}
+                  </StatusBadge>
+                ))}
+                <a
+                  href="?"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  Clear all
+                </a>
+              </div>
             )}
           </div>
-        )}
-
-        {data?.length > 0 && (
+        }
+        isEmpty={data.length === 0}
+        emptyState={
+          <EmptyState
+            icon={<Calendar className="size-6" />}
+            title={
+              hasActiveFilters
+                ? 'No appointments match your search'
+                : 'No appointments found'
+            }
+            description={
+              hasActiveFilters
+                ? 'Try adjusting your search criteria or clear filters to see all appointments.'
+                : 'Appointments will appear here when they are scheduled.'
+            }
+            action={
+              hasActiveFilters ? (
+                <a
+                  href="?"
+                  className="inline-flex items-center rounded-md border border-input bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted"
+                >
+                  Clear all filters
+                </a>
+              ) : undefined
+            }
+          />
+        }
+      >
+        <div className="px-4 py-2 sm:px-5">
+          {hasActiveFilters && (
+            <p className="mb-3 text-xs text-muted-foreground">
+              Found {totalRecord} appointment{totalRecord !== 1 ? 's' : ''} matching your criteria
+            </p>
+          )}
+          <Table columns={columns} renderRow={renderItem} data={data} />
           <Pagination
             totalRecords={totalRecord}
             currentPage={currentPage}
             totalPages={totalPages}
             limit={DATA_LIMIT}
           />
-        )}
-      </div>
+        </div>
+      </DataTableShell>
     </div>
   );
 };

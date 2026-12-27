@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Circle } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ArrowRight, CheckCircle, Circle } from "@phosphor-icons/react/dist/ssr";
+import { BentoPanel } from "@/components/primitives";
 import type { PatientNextAppointment } from "./patient-critical-tier";
 
 interface PatientCareChecklistProps {
@@ -31,44 +31,44 @@ export function PatientCareChecklist({
     {
       id: "visit",
       title: nextAppointment
-        ? `Prepare for ${nextAppointment.type} with ${nextAppointment.doctorName}`
-        : "Schedule your first or next routine check-up",
+        ? `Get ready for your ${nextAppointment.type} with ${nextAppointment.doctorName}`
+        : "Book your next check-up",
       description: nextAppointment
-        ? `Scheduled on ${nextAppointment.date} at ${nextAppointment.time}. Bring current medications and lab notes.`
-        : "Stay proactive with preventive screenings and physician follow-ups.",
+        ? `Scheduled for ${nextAppointment.date} at ${nextAppointment.time}. Bring your current medicines.`
+        : "Schedule a routine visit or follow-up with a doctor you trust.",
       href: nextAppointment
         ? `/record/appointments/${nextAppointment.id}`
         : "/record/appointments",
-      cta: nextAppointment ? "View Visit" : "Schedule",
+      cta: nextAppointment ? "View Visit" : "Book Visit",
       completed: Boolean(nextAppointment),
     },
     {
       id: "medications",
       title:
         activePrescriptions.length > 0
-          ? `Review ${activePrescriptions.length} active prescription ${
-              activePrescriptions.length === 1 ? "entry" : "entries"
+          ? `Review ${activePrescriptions.length} active ${
+              activePrescriptions.length === 1 ? "medicine" : "medicines"
             }`
-          : "Review your clinical overview & health records",
+          : "View your health summary",
       description:
         followUpPlan ||
-        "Check your 24-hour medication schedule, vitals history, and lab indicators.",
+        "See your daily medicine schedule, recent lab results, and vital signs.",
       href: "/patient/self?category=overview",
-      cta: "Open Overview",
+      cta: "Open Summary",
       completed: false,
     },
     {
       id: "billing",
       title:
         unpaidBillingCount > 0
-          ? `Settle ${unpaidBillingCount} pending clinic ${
-              unpaidBillingCount === 1 ? "invoice" : "invoices"
+          ? `Pay ${unpaidBillingCount} unpaid clinic ${
+              unpaidBillingCount === 1 ? "bill" : "bills"
             }`
-          : "Clinic billing account is up to date",
+          : "All clinic bills are paid",
       description:
         unpaidBillingCount > 0
-          ? "View itemized charges and complete online payment before your next visit."
-          : "No outstanding balances require action.",
+          ? "Check your statement in PHP (₱) and pay securely online."
+          : "No balance is due right now.",
       href: "/record/billing/patient",
       cta: unpaidBillingCount > 0 ? "Pay Now" : "View Receipts",
       completed: unpaidBillingCount === 0,
@@ -76,65 +76,56 @@ export function PatientCareChecklist({
     {
       id: "profile",
       title: hasCompleteProfile
-        ? "Emergency & clinical profile details recorded"
-        : "Complete your blood group and emergency contact details",
+        ? "Emergency & health details are complete"
+        : "Finish your blood type and emergency contact",
       description: hasCompleteProfile
-        ? "Keep your contact, allergies, and insurance details current."
-        : "Completing your health profile speeds up triage and clinical intake.",
+        ? "Keep your phone number, allergies, and contact person up to date."
+        : "A complete profile helps our nurses assist you faster when you arrive.",
       href: "/patient/registration",
-      cta: hasCompleteProfile ? "Review Profile" : "Complete Profile",
+      cta: hasCompleteProfile ? "Update Details" : "Complete Profile",
       completed: hasCompleteProfile,
     },
   ];
 
   return (
-    <Card className="shadow-none">
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base font-semibold">
-          Care Strategy Checklist
-        </CardTitle>
-        <p className="text-xs text-muted-foreground">
-          Prioritized next actions for your care plan, visits, and account
-        </p>
-      </CardHeader>
-      <CardContent className="divide-y divide-border p-0">
-        {items.map((item) => (
-          <div
-            key={item.id}
-            className="flex flex-col gap-3 px-6 py-3.5 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <div className="flex min-w-0 items-start gap-3">
-              {item.completed ? (
-                <CheckCircle2
-                  className="mt-0.5 size-4 shrink-0 text-status-success"
-                  aria-hidden="true"
-                />
-              ) : (
-                <Circle
-                  className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-                  aria-hidden="true"
-                />
-              )}
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-foreground">
-                  {item.title}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {item.description}
-                </p>
-              </div>
+    <BentoPanel
+      title="Your Care Checklist"
+      subtitle="Simple next steps to stay on top of your health"
+      divided
+    >
+      {items.map((item) => (
+        <div
+          key={item.id}
+          className="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex min-w-0 items-start gap-3">
+            {item.completed ? (
+              <CheckCircle
+                weight="fill"
+                className="mt-0.5 h-5 w-5 shrink-0 text-status-success"
+                aria-hidden="true"
+              />
+            ) : (
+              <Circle
+                className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
+            )}
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-foreground">{item.title}</p>
+              <p className="text-xs text-muted-foreground">{item.description}</p>
             </div>
-
-            <Link
-              href={item.href}
-              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-md border border-border bg-surface-subtle px-3.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {item.cta}
-              <ArrowRight className="size-3.5" aria-hidden="true" />
-            </Link>
           </div>
-        ))}
-      </CardContent>
-    </Card>
+
+          <Link
+            href={item.href}
+            className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-subtle px-3.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {item.cta}
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
+      ))}
+    </BentoPanel>
   );
 }

@@ -55,6 +55,11 @@ const {
 vi.mock("next/navigation", () => ({
   notFound: () => mockNotFound(),
   redirect: (url: string) => mockRedirect(url),
+  useRouter: () => ({
+    push: vi.fn(),
+    refresh: vi.fn(),
+    back: vi.fn(),
+  }),
 }));
 
 vi.mock("next/cache", () => ({
@@ -143,7 +148,7 @@ describe("07-full-functional-e2e-coverage: chaos & edge-case regressions", () =>
     expect(mockNotFound).toHaveBeenCalledTimes(1);
   });
 
-  it("falls back to charts view when /record/appointments/[id] receives an unknown ?category", async () => {
+  it("falls back to summary view when /record/appointments/[id] receives an unknown ?category", async () => {
     mockGetRole.mockResolvedValue("admin");
     mockGetAppointment.mockResolvedValue({
       data: {
@@ -152,6 +157,7 @@ describe("07-full-functional-e2e-coverage: chaos & edge-case regressions", () =>
         doctor_id: "doctor_1",
         appointment_date: new Date("2026-12-28T00:00:00.000Z"),
         time: "10:00 AM",
+        status: "SCHEDULED",
         note: "Test",
         patient: {
           first_name: "E2E",
@@ -172,7 +178,13 @@ describe("07-full-functional-e2e-coverage: chaos & edge-case regressions", () =>
       })
     );
 
-    expect(screen.getByTestId("chart-container")).toBeInTheDocument();
+    expect(
+      screen.getByRole("tablist", { name: /encounter workspace sections/i })
+    ).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /summary/i })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
   });
 
   it("rejects malformed payment id like '12abc' with notFound() and enforces patient ownership", async () => {

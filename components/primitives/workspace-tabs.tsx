@@ -61,6 +61,11 @@ export function WorkspaceTabs({
     }
   };
 
+  const firstEnabledId = tabs.find((t) => !t.disabled)?.id;
+  const rovingTabId = tabs.some((t) => t.id === activeTab && !t.disabled)
+    ? activeTab
+    : firstEnabledId;
+
   return (
     <div
       role="tablist"
@@ -72,6 +77,7 @@ export function WorkspaceTabs({
     >
       {tabs.map((tab, index) => {
         const isActive = tab.id === activeTab;
+        const isTabbable = tab.id === rovingTabId;
         const sharedClassName = cn(
           "relative inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap px-3.5 py-2.5 text-sm font-medium transition-colors duration-120 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:min-h-[40px]",
           isActive
@@ -120,7 +126,10 @@ export function WorkspaceTabs({
               role="tab"
               aria-selected={isActive}
               aria-disabled={tab.disabled || undefined}
-              tabIndex={isActive ? 0 : -1}
+              tabIndex={isTabbable ? 0 : -1}
+              onClick={(e) => {
+                if (tab.disabled) e.preventDefault();
+              }}
               onKeyDown={(e) => handleKeyDown(e, index)}
               className={sharedClassName}
             >
@@ -139,7 +148,7 @@ export function WorkspaceTabs({
             role="tab"
             aria-selected={isActive}
             disabled={tab.disabled}
-            tabIndex={isActive ? 0 : -1}
+            tabIndex={isTabbable ? 0 : -1}
             onClick={() => onTabChange?.(tab.id)}
             onKeyDown={(e) => handleKeyDown(e, index)}
             className={sharedClassName}

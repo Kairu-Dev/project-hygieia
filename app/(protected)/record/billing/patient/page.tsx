@@ -1,9 +1,14 @@
 /* eslint-disable */
 import { ViewAction } from '@/components/action-options';
 import { Pagination } from '@/components/pagination';
+import {
+  DataTableShell,
+  EmptyState,
+  PageHeader,
+  StatusBadge,
+} from '@/components/primitives';
 import SearchInput from '@/components/search-input';
 import { Table } from '@/components/tables/table';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SearchParamsProps } from '@/types';
 import { getPatientPaymentRecords } from '@/utils/services/payments';
@@ -59,7 +64,7 @@ const PatientBillingPage = async (props: SearchParamsProps) => {
     return (
       <tr
         key={`${item?.id || 'unknown'}-${patient?.id || 'unknown'}`}
-        className="border-b border-border/70 text-sm transition-colors hover:bg-muted/50 last:border-b-0"
+        className="border-b border-border/70 text-sm transition-colors hover:bg-surface-subtle/50 last:border-b-0"
       >
         <td className="whitespace-nowrap py-3 pr-3 font-clinical text-xs text-muted-foreground">
           #{item?.id}
@@ -80,7 +85,9 @@ const PatientBillingPage = async (props: SearchParamsProps) => {
           ₱{item?.amount_paid.toFixed(2)}
         </td>
         <td className="hidden py-3 pr-3 lg:table-cell">
-          <Badge variant={statusVariant}>{item?.status}</Badge>
+          <StatusBadge variant={statusVariant} dot>
+            {item?.status}
+          </StatusBadge>
         </td>
         <td className="py-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -98,34 +105,37 @@ const PatientBillingPage = async (props: SearchParamsProps) => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2">
-          <ReceiptText className="h-4 w-4 text-primary" aria-hidden="true" />
-          <span className="font-clinical text-lg font-semibold text-foreground">
-            {totalRecords}
-          </span>
-          <span className="text-sm text-muted-foreground">My Billing Records</span>
+      <PageHeader
+        title="My Billing History"
+        subtitle="Review your statements, payment receipts, and open balances in PHP."
+        badge={
+          <StatusBadge variant="scrub-patient" dot>
+            {totalRecords} records
+          </StatusBadge>
+        }
+      />
+
+      <DataTableShell
+        toolbar={<SearchInput />}
+        isEmpty={data.length === 0}
+        emptyState={
+          <EmptyState
+            icon={<ReceiptText className="size-6" />}
+            title="No billing records yet"
+            description="Your invoices and receipts will appear here after your visits."
+          />
+        }
+      >
+        <div className="px-4 py-2 sm:px-5">
+          <Table columns={columns} data={data} renderRow={renderRow} />
+          <Pagination
+            totalPages={totalPages}
+            currentPage={currentPage}
+            totalRecords={totalRecords}
+            limit={DATA_LIMIT}
+          />
         </div>
-
-        <SearchInput />
-      </div>
-
-      <div className="rounded-lg border border-border bg-card p-4 sm:p-5">
-        <div className="mb-4 border-b border-border pb-3">
-          <h1 className="text-base font-semibold text-foreground sm:text-lg">
-            My Billing History
-          </h1>
-        </div>
-
-        <Table columns={columns} data={data} renderRow={renderRow} />
-
-        <Pagination
-          totalPages={totalPages}
-          currentPage={currentPage}
-          totalRecords={totalRecords}
-          limit={DATA_LIMIT}
-        />
-      </div>
+      </DataTableShell>
     </div>
   );
 };

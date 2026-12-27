@@ -29,7 +29,8 @@ export function KpiStrip({
   return (
     <div
       className={cn(
-        "grid gap-3 overflow-hidden rounded-2xl border border-border bg-card p-1 sm:gap-0 sm:divide-x sm:divide-border sm:p-0",
+        "stat-card grid gap-3 overflow-hidden rounded-2xl border border-border bg-card p-1 sm:gap-0 sm:p-0",
+        columns === 4 ? "lg:divide-x lg:divide-border" : "sm:divide-x sm:divide-border",
         COLUMN_CLASSES[columns],
         className
       )}

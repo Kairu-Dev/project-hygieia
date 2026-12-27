@@ -338,6 +338,28 @@
     color-scheme: light !important;
   }
 
+  .dark {
+    color-scheme: light !important;
+    --background: oklch(1 0 0);
+    --surface-subtle: oklch(0.984 0.003 248);
+    --foreground: oklch(0.208 0.042 266);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.208 0.042 266);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.208 0.042 266);
+    --muted: oklch(0.945 0.006 255);
+    --muted-foreground: oklch(0.446 0.043 257);
+    --border: oklch(0.869 0.022 253);
+    --status-success-subtle: oklch(0.955 0.025 155);
+    --status-success-foreground: oklch(0.320 0.105 155);
+    --status-warning-subtle: oklch(0.960 0.030 80);
+    --status-warning-foreground: oklch(0.380 0.105 68);
+    --status-danger-subtle: oklch(0.955 0.028 25);
+    --status-danger-foreground: oklch(0.385 0.150 25);
+    --status-info-subtle: oklch(0.955 0.022 240);
+    --status-info-foreground: oklch(0.340 0.105 240);
+  }
+
   .print-hidden,
   nav,
   aside {
