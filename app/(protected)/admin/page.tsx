@@ -1,108 +1,99 @@
-
-import AvailableDoctors from '@/components/available-doctor';
-import { AppointmentChart } from '@/components/charts/appointment-chart';
-import { StatSummary } from '@/components/charts/stat-summary';
-import StatCard from '@/components/stat-card';
-import RecentAppointments from '@/components/tables/recent-appointments';
-import { Badge } from '@/components/ui/badge';
-import { getAdminDashboardStatistics } from '@/utils/services/admin';
-import { BriefcaseBusiness, BriefcaseMedical, User, Users } from 'lucide-react';
-import React from 'react';
+import Link from "next/link";
+import {
+  ArrowsLeftRight,
+  Buildings,
+  Gear,
+  Receipt,
+  Users,
+  WarningCircle,
+} from "@phosphor-icons/react/dist/ssr";
+import { KpiStrip, PageHeader, StatusBadge } from "@/components/primitives";
+import { Button } from "@/components/ui/button";
+import { HospitalCommandView } from "@/components/admin/hospital-command-view";
+import {
+  getAdminCommandData,
+  getAdminDashboardStatistics,
+} from "@/utils/services/admin";
 
 const AdminDashboard = async () => {
-  const {
-    availableDoctors,
-    last5Records,
-    appointmentCounts,
-    monthlyData,
-    totalPatient,
-    totalDoctors,
-    totalAppointments,
-  } = await getAdminDashboardStatistics();
-
-  const cardData = [
-    {
-      title: 'Patients',
-      value: totalPatient ?? 0,
-      icon: Users,
-      note: 'Registered patients',
-      link: '/record/patients',
-      iconClassName: 'bg-status-info-subtle text-status-info-foreground border-status-info/20',
-    },
-    {
-      title: 'Doctors',
-      value: totalDoctors ?? 0,
-      icon: User,
-      note: 'Active physicians',
-      link: '/record/doctors',
-      iconClassName: 'bg-primary/10 text-primary border-primary/20',
-    },
-    {
-      title: 'Appointments',
-      value: totalAppointments ?? 0,
-      icon: BriefcaseBusiness,
-      note: 'Total scheduled visits',
-      link: '/record/appointments',
-      iconClassName: 'bg-status-warning-subtle text-status-warning-foreground border-status-warning/20',
-    },
-    {
-      title: 'Consultations',
-      value: appointmentCounts?.COMPLETED ?? 0,
-      icon: BriefcaseMedical,
-      note: 'Completed consultations',
-      link: '/record/appointments',
-      iconClassName: 'bg-status-success-subtle text-status-success-foreground border-status-success/20',
-    },
-  ];
+  const [stats, command] = await Promise.all([
+    getAdminDashboardStatistics(),
+    getAdminCommandData(),
+  ]);
 
   return (
-    <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-      <div className="flex flex-col gap-6 xl:col-span-8">
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-                Hospital Overview
-              </h1>
-              <p className="text-sm text-muted-foreground">
-                Real-time clinic volume and provider availability
-              </p>
-            </div>
-            <Badge variant="outline" className="font-clinical px-2.5 py-1 text-xs">
-              {new Date().getFullYear()}
-            </Badge>
-          </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Hospital Command View"
+        subtitle="Department capacity, live triage exceptions, and staffing coverage across Hygieia"
+        badge={
+          <StatusBadge variant="scrub-admin" dot>
+            Operations Live
+          </StatusBadge>
+        }
+        actions={
+          <>
+            <Button variant="outline" size="sm" asChild>
+              <Link href="/system-settings?cat=keywords">
+                <Gear className="h-4 w-4" aria-hidden="true" />
+                System Settings
+              </Link>
+            </Button>
+            <Button size="sm" asChild>
+              <Link href="/record/doctors">Manage Providers</Link>
+            </Button>
+          </>
+        }
+      />
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {cardData.map((el) => (
-              <StatCard
-                key={el.title}
-                title={el.title}
-                value={el.value}
-                icon={el.icon}
-                iconClassName={el.iconClassName}
-                note={el.note}
-                link={el.link}
-              />
-            ))}
-          </div>
-        </section>
+      <KpiStrip
+        items={[
+          {
+            label: "Active Queue",
+            value: command.opsCounters.activeQueue,
+            meta: `${stats.totalDoctors ?? 0} physicians registered`,
+            icon: <Buildings className="h-4 w-4 text-scrub-admin" />,
+          },
+          {
+            label: "Emergency Cases",
+            value: command.opsCounters.emergencyActive,
+            meta: "Active high-acuity visits",
+            icon: <WarningCircle className="h-4 w-4 text-status-danger" />,
+          },
+          {
+            label: "Unpaid Invoices",
+            value: command.opsCounters.unpaidPayments,
+            meta: "Open balances awaiting settlement",
+            icon: <Receipt className="h-4 w-4 text-scrub-cashier" />,
+          },
+          {
+            label: "Pending Referrals",
+            value: command.opsCounters.pendingReferrals,
+            meta: `${stats.totalPatient ?? 0} total patients`,
+            icon: <ArrowsLeftRight className="h-4 w-4 text-status-info" />,
+          },
+        ]}
+      />
 
-        <div className="h-[380px] sm:h-[420px]">
-          <AppointmentChart data={monthlyData!} />
-        </div>
+      <HospitalCommandView
+        departmentLoad={command.departmentLoad}
+        exceptions={command.exceptions}
+        doctorsOnDuty={command.doctorsOnDuty}
+        staffByRole={command.staffByRole}
+      />
 
-        <RecentAppointments data={last5Records!} />
+      <div className="flex items-center justify-between rounded-xl border border-border bg-surface-subtle/50 px-5 py-3 text-xs text-muted-foreground">
+        <span className="inline-flex items-center gap-2">
+          <Users className="h-4 w-4" aria-hidden="true" />
+          Total completed consultations recorded: {stats.appointmentCounts?.COMPLETED ?? 0}
+        </span>
+        <Link
+          href="/record/users"
+          className="font-medium text-foreground hover:underline"
+        >
+          View All System Users →
+        </Link>
       </div>
-
-      <aside className="flex flex-col gap-6 xl:col-span-4">
-        <div className="h-[380px]">
-          <StatSummary data={appointmentCounts} total={totalAppointments!} />
-        </div>
-
-        {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-        <AvailableDoctors data={availableDoctors as any} />
-      </aside>
     </div>
   );
 };

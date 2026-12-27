@@ -189,35 +189,127 @@ export const PatientFormSchema = z.object({
         .or(z.literal("")),
     });
     
-    export const VitalSignsSchema = z.object({
-      patient_id: z.string(),
-      medical_id: z.string(),
-      body_temperature: z.coerce.number({
-        error: "Enter recorded body temperature",
-      }),
-      heartRate: z.string({ error: "Enter recorded heartbeat rate" }),
-      systolic: z.coerce.number({
-        error: "Enter recorded systolic blood pressure",
-      }),
-      diastolic: z.coerce.number({
-        error: "Enter recorded diastolic blood pressure",
-      }),
-      respiratory_rate: z.coerce.number().optional(),
-      oxygen_saturation: z.coerce.number().optional(),
-      weight: z.coerce.number({ error: "Enter recorded weight (Kg)" }),
-      height: z.coerce.number({ error: "Enter recorded height (Cm)" }),
-    });
-    
+    export const VitalSignsSchema = z
+      .object({
+        patient_id: z.string(),
+        medical_id: z.string(),
+        body_temperature: z.coerce
+          .number({
+            error: "Enter recorded body temperature",
+          })
+          .min(30, "Temperature must be at least 30°C")
+          .max(45, "Temperature must be at most 45°C"),
+        heartRate: z.string({ error: "Enter recorded heartbeat rate" }),
+        systolic: z.coerce
+          .number({
+            error: "Enter recorded systolic blood pressure",
+          })
+          .min(30, "Systolic BP must be at least 30 mmHg")
+          .max(260, "Systolic BP must be at most 260 mmHg"),
+        diastolic: z.coerce
+          .number({
+            error: "Enter recorded diastolic blood pressure",
+          })
+          .min(20, "Diastolic BP must be at least 20 mmHg")
+          .max(160, "Diastolic BP must be at most 160 mmHg"),
+        respiratory_rate: z.coerce
+          .number()
+          .min(4, "Respiratory rate must be at least 4 breaths/min")
+          .max(60, "Respiratory rate must be at most 60 breaths/min")
+          .optional(),
+        oxygen_saturation: z.coerce
+          .number()
+          .min(50, "SpO2 must be at least 50%")
+          .max(100, "SpO2 cannot exceed 100%")
+          .optional(),
+        weight: z.coerce
+          .number({ error: "Enter recorded weight (Kg)" })
+          .positive("Weight must be positive")
+          .max(500, "Weight must be at most 500 kg"),
+        height: z.coerce
+          .number({ error: "Enter recorded height (Cm)" })
+          .positive("Height must be positive")
+          .max(300, "Height must be at most 300 cm"),
+      })
+      .refine((data) => data.systolic > data.diastolic, {
+        message: "Systolic BP must be greater than diastolic BP",
+        path: ["systolic"],
+      });
+
     export const DiagnosisSchema = z.object({
       patient_id: z.string(),
       medical_id: z.string(),
       doctor_id: z.string(),
+      icd10_code: z.string().trim().max(20, "ICD-10 code is too long").optional(),
+      status: z.enum(["ACTIVE", "CHRONIC", "RESOLVED"]).optional(),
       symptoms: z.string({ error: "Symptoms required" }),
       diagnosis: z.string({ error: "Diagnosis required" }),
       notes: z.string().optional(),
       prescribed_medications: z.string().optional(),
       follow_up_plan: z.string().optional(),
     });
+
+    export const TriageOverrideSchema = z.object({
+      id: z.coerce.number().int().positive("Invalid appointment ID"),
+      priority_level: z.enum(["NORMAL", "URGENT", "EMERGENCY"]),
+      override_reason: z
+        .string()
+        .trim()
+        .min(5, "Provide a clinical reason (at least 5 characters)")
+        .max(500, "Reason must be at most 500 characters"),
+    });
+
+    export const BodyFindingSchema = z.object({
+      patient_id: z.string().trim().min(1, "Patient ID is required"),
+      diagnosis_id: z.coerce.number().int().positive().optional(),
+      label: z.string().trim().min(2, "Finding label is required").max(120),
+      body_region: z.string().trim().min(2, "Body region is required").max(80),
+      coord_x: z.coerce.number().finite().default(0),
+      coord_y: z.coerce.number().finite().default(0),
+      coord_z: z.coerce.number().finite().default(0),
+      severity: z.enum(["LOW", "MODERATE", "HIGH", "CRITICAL"]).default("MODERATE"),
+      status: z.enum(["ACTIVE", "CHRONIC", "RESOLVED"]).default("ACTIVE"),
+      notes: z.string().trim().max(1000).optional(),
+    });
+
+    export const PrescriptionSchema = z.object({
+      patient_id: z.string().trim().min(1, "Patient ID is required"),
+      doctor_id: z.string().trim().min(1, "Doctor ID is required"),
+      medical_id: z.coerce.number().int().positive("Medical record ID is required"),
+      drug_name: z.string().trim().min(2, "Medication name is required").max(120),
+      dosage: z.string().trim().min(1, "Dosage is required").max(80),
+      route: z.string().trim().max(60).optional(),
+      morning: z.boolean().default(false),
+      afternoon: z.boolean().default(false),
+      evening: z.boolean().default(false),
+      night: z.boolean().default(false),
+      prn: z.boolean().default(false),
+      duration_days: z.coerce.number().int().positive().max(365).optional(),
+      instructions: z.string().trim().max(500).optional(),
+      status: z.enum(["ACTIVE", "COMPLETED", "DISCONTINUED"]).default("ACTIVE"),
+    });
+
+    export const LabTestOrderSchema = z
+      .object({
+        record_id: z.coerce.number().int().positive("Medical record ID is required"),
+        service_id: z.coerce.number().int().positive("Lab service is required"),
+        test_date: z.coerce.date().optional(),
+        urgency: z.enum(["STAT", "URGENT", "ROUTINE"]).default("ROUTINE"),
+        notes: z.string().trim().max(1000).optional(),
+        unit: z.string().trim().max(40).optional(),
+        norm_min: z.coerce.number().finite().optional(),
+        norm_max: z.coerce.number().finite().optional(),
+      })
+      .refine(
+        (data) =>
+          data.norm_min === undefined ||
+          data.norm_max === undefined ||
+          data.norm_max > data.norm_min,
+        {
+          message: "Upper norm bound must be greater than lower norm bound",
+          path: ["norm_max"],
+        }
+      );
     
     const parseNumericString = (val: string) => {
       const trimmed = val.trim();

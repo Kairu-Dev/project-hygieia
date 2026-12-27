@@ -12,6 +12,7 @@ import { sendAppointmentEmail } from "@/lib/email-service";
 import { logServerError } from "@/lib/logger";
 import {
   AppointmentSchema,
+  TriageOverrideSchema,
   VitalSignsSchema,
 } from "@/lib/validation";
 import {
@@ -56,40 +57,54 @@ export async function appointmentAction(
 ): Promise<AppointmentActionResponse> {
   try {
     const authCtx = await requireAuth();
-    const isStaff = ["admin", "doctor", "nurse", "cashier"].includes(
-      authCtx.role
-    );
-
     const appointmentId = Number(id);
     if (!Number.isInteger(appointmentId) || appointmentId <= 0) {
       return { success: false, msg: "Invalid appointment ID." };
     }
 
-    if (!isStaff) {
-      if (authCtx.role !== "patient" || status !== "CANCELLED") {
+    if (status === "CHECKED_IN" || status === "NO_SHOW") {
+      if (!["admin", "doctor", "nurse"].includes(authCtx.role)) {
         return { success: false, msg: "Forbidden" };
       }
-
-      const existing = await db.appointment.findUnique({
-        where: { id: appointmentId },
-        select: { patient_id: true, status: true },
-      });
-
-      if (!existing || existing.patient_id !== authCtx.userId) {
+    } else if (status === "IN_CONSULTATION" || status === "COMPLETED") {
+      if (!["admin", "doctor"].includes(authCtx.role)) {
         return { success: false, msg: "Forbidden" };
       }
+    } else {
+      const isStaff = ["admin", "doctor", "nurse", "cashier"].includes(
+        authCtx.role
+      );
 
-      if (existing.status !== "PENDING") {
-        return {
-          success: false,
-          msg: "Only pending appointments can be cancelled by the patient.",
-        };
+      if (!isStaff) {
+        if (authCtx.role !== "patient" || status !== "CANCELLED") {
+          return { success: false, msg: "Forbidden" };
+        }
+
+        const existing = await db.appointment.findUnique({
+          where: { id: appointmentId },
+          select: { patient_id: true, status: true },
+        });
+
+        if (!existing || existing.patient_id !== authCtx.userId) {
+          return { success: false, msg: "Forbidden" };
+        }
+
+        if (existing.status !== "PENDING") {
+          return {
+            success: false,
+            msg: "Only pending appointments can be cancelled by the patient.",
+          };
+        }
       }
     }
 
     const updatedAppointment = await db.appointment.update({
       where: { id: appointmentId },
-      data: { status, reason },
+      data: {
+        status,
+        reason,
+        ...(status === "CHECKED_IN" ? { checked_in_at: new Date() } : {}),
+      },
       include: {
         patient: true,
         doctor: true,
@@ -116,6 +131,10 @@ export async function appointmentAction(
     }
 
     revalidatePath("/record/appointments");
+    revalidatePath(`/record/appointments/${appointmentId}`);
+    revalidatePath("/doctor");
+    revalidatePath("/nurse");
+    revalidatePath("/admin");
     revalidatePath("/patient");
 
     return {
@@ -132,6 +151,67 @@ export async function appointmentAction(
     return {
       success: false,
       msg: "Failed to update appointment status.",
+    };
+  }
+}
+
+export async function overrideAppointmentPriority(input: {
+  id: string | number;
+  priority_level: PriorityLevel;
+  override_reason: string;
+}): Promise<
+  | { success: true; msg: string; appointment: { id: number; priority_level: PriorityLevel; priority_override: boolean; override_reason: string | null } }
+  | { success: false; msg: string; correlationId?: string }
+> {
+  try {
+    await requireRole(["admin", "doctor", "nurse"]);
+
+    const parsed = TriageOverrideSchema.safeParse(input);
+    if (!parsed.success) {
+      return {
+        success: false,
+        msg: parsed.error.issues[0]?.message ?? "Invalid override payload.",
+      };
+    }
+
+    const updated = await db.appointment.update({
+      where: { id: parsed.data.id },
+      data: {
+        priority_level: parsed.data.priority_level,
+        priority_override: true,
+        override_reason: parsed.data.override_reason,
+      },
+      select: {
+        id: true,
+        priority_level: true,
+        priority_override: true,
+        override_reason: true,
+      },
+    });
+
+    revalidatePath("/doctor");
+    revalidatePath("/nurse");
+    revalidatePath("/admin");
+    revalidatePath(`/record/appointments/${parsed.data.id}`);
+
+    return {
+      success: true,
+      msg: `Triage priority updated to ${parsed.data.priority_level}.`,
+      appointment: updated,
+    };
+  } catch (error) {
+    if (isAuthorizationError(error)) {
+      return { success: false, msg: error.message };
+    }
+
+    const { correlationId } = logServerError(
+      "actions.appointment.overrideAppointmentPriority",
+      error
+    );
+    return {
+      success: false,
+      msg: "Failed to override triage priority.",
+      correlationId,
     };
   }
 }

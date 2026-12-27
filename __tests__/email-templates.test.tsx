@@ -5,6 +5,8 @@ import {
   CancelledAppointmentEmail,
   CompletedAppointmentEmail,
   DoctorWelcomeEmail,
+  HygieiaEmailShell,
+  PaymentReceiptEmail,
   ReferralEmail,
   ScheduledAppointmentEmail,
   StaffWelcomeEmail,
@@ -179,6 +181,50 @@ describe("transactional email templates", () => {
     expect(staffHtml).not.toMatch(/<strong>Password:<\/strong>/i);
     expect(staffHtml).toContain("Forgot Password");
     expect(staffHtml).toContain("https://hygieia.example.com/sign-in");
+  });
+
+  it("renders HygieiaEmailShell and PaymentReceiptEmail e-SOA receipt with semantic status badge", () => {
+    const shellHtml = renderToStaticMarkup(
+      <HygieiaEmailShell
+        previewText="Preview"
+        badgeLabel="Verified"
+        badgeTone="brand"
+        title="Shell Heading"
+      >
+        <p>Shell body content</p>
+      </HygieiaEmailShell>
+    );
+    expect(shellHtml).toContain("Hygieia");
+    expect(shellHtml).toContain("Verified");
+    expect(shellHtml).toContain("Shell Heading");
+    expect(shellHtml).toContain("Shell body content");
+    expect(shellHtml).not.toMatch(/medix|medix-final\.vercel\.app/i);
+
+    const receiptHtml = renderToStaticMarkup(
+      <PaymentReceiptEmail
+        patientName="Juan Dela Cruz"
+        receiptNumber="ESOA-2026-0042"
+        paymentDate={new Date("2026-12-27T10:00:00Z")}
+        amountPaid={2500}
+        paymentMethod="GCash"
+        status="PAID"
+        doctorName="Dr. Elena Reyes"
+        referenceNumber="PAY-998877"
+        items={[
+          { label: "Cardiology Consultation", amount: 1500 },
+          { label: "ECG Panel", amount: 1000 },
+        ]}
+      />
+    );
+    expect(receiptHtml).toContain("Electronic Statement of Account");
+    expect(receiptHtml).toContain("ESOA-2026-0042");
+    expect(receiptHtml).toContain("PAY-998877");
+    expect(receiptHtml).toContain("Dr. Elena Reyes");
+    expect(receiptHtml).not.toContain("Dr. Dr.");
+    expect(receiptHtml).toContain("Cardiology Consultation");
+    expect(receiptHtml).toContain("Paid · e-SOA");
+    expect(receiptHtml).toContain("https://hygieia.example.com/record/billing/patient");
+    expect(receiptHtml).not.toMatch(/medix|medix-final\.vercel\.app/i);
   });
 });
 

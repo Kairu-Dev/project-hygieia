@@ -33,6 +33,71 @@ export interface VitalSignSeriesResult {
   averageSpO2: string;
 }
 
+export interface StructuredLabRow {
+  id: number;
+  name: string;
+  result: string;
+  status: string;
+  unit: string | null;
+  normMin: number | null;
+  normMax: number | null;
+  urgency: string;
+  specimenStatus: string;
+  isFlagged: boolean;
+  testDate: string;
+  notes: string | null;
+}
+
+export interface StructuredPrescriptionItem {
+  id: number;
+  drugName: string;
+  dosage: string;
+  route: string | null;
+  morning: boolean;
+  afternoon: boolean;
+  evening: boolean;
+  night: boolean;
+  prn: boolean;
+  durationDays: number | null;
+  instructions: string | null;
+  status: string;
+  doctorName: string;
+}
+
+export interface BodyFindingItem {
+  id: string;
+  label: string;
+  bodyRegion: string;
+  severity: string;
+  status: string;
+  notes: string | null;
+  createdAt: string;
+}
+
+export interface DiagnosisSummaryItem {
+  id: number;
+  icd10Code: string | null;
+  status: string;
+  symptoms: string;
+  diagnosis: string;
+  notes: string | null;
+  followUpPlan: string | null;
+  doctorName: string;
+  createdAt: string;
+}
+
+export interface PatientInvoiceSummary {
+  id: number;
+  appointmentId: number;
+  billDate: string;
+  totalAmount: number;
+  amountPaid: number;
+  discount: number;
+  status: string;
+  paymentMethod: string;
+  soaNumber: string | null;
+}
+
 export interface PatientClinicalOverviewData {
   bpData: BPPoint[];
   averageBP: string;
@@ -42,6 +107,11 @@ export interface PatientClinicalOverviewData {
   averageSpO2: string;
   latestVital: (LatestVitalInput & { recordedAt: string }) | null;
   labs: LabIndicatorInput[];
+  structuredLabs?: StructuredLabRow[];
+  structuredPrescriptions?: StructuredPrescriptionItem[];
+  bodyFindings?: BodyFindingItem[];
+  diagnoses?: DiagnosisSummaryItem[];
+  invoices?: PatientInvoiceSummary[];
   prescriptionSources: string[];
   followUpNotes: string[];
   nextAppointment: {
@@ -196,8 +266,15 @@ export const getPatientClinicalOverview = async (
 
   const startOfToday = startOfDay(new Date());
 
-  const [recentVitalsDesc, recentLabs, recentRecords, upcomingAppointment] =
-    await Promise.all([
+  const [
+    recentVitalsDesc,
+    recentLabs,
+    recentRecords,
+    upcomingAppointment,
+    structuredRxRows,
+    bodyFindingRows,
+    invoiceRows,
+  ] = await Promise.all([
       db.vitalSigns.findMany({
         where: { patient_id: patientId },
         select: {
@@ -222,10 +299,16 @@ export const getPatientClinicalOverview = async (
           result: true,
           status: true,
           notes: true,
+          unit: true,
+          norm_min: true,
+          norm_max: true,
+          urgency: true,
+          specimen_status: true,
+          is_flagged: true,
           services: { select: { service_name: true } },
         },
         orderBy: { test_date: "desc" },
-        take: 10,
+        take: 15,
       }),
       db.medicalRecords.findMany({
         where: { patient_id: patientId },
@@ -235,20 +318,27 @@ export const getPatientClinicalOverview = async (
           treatment_plan: true,
           diagnosis: {
             select: {
+              id: true,
+              icd10_code: true,
+              status: true,
+              symptoms: true,
+              diagnosis: true,
+              notes: true,
               prescribed_medications: true,
               follow_up_plan: true,
+              created_at: true,
               doctor: { select: { name: true, specialization: true } },
             },
             orderBy: { created_at: "desc" },
           },
         },
         orderBy: { created_at: "desc" },
-        take: 5,
+        take: 8,
       }),
       db.appointment.findFirst({
         where: {
           patient_id: patientId,
-          status: { in: ["PENDING", "SCHEDULED"] },
+          status: { in: ["PENDING", "SCHEDULED", "CHECKED_IN", "IN_CONSULTATION"] },
           appointment_date: { gte: startOfToday },
         },
         select: {
@@ -260,6 +350,56 @@ export const getPatientClinicalOverview = async (
           doctor: { select: { name: true, specialization: true } },
         },
         orderBy: { appointment_date: "asc" },
+      }),
+      db.prescription.findMany({
+        where: { patient_id: patientId },
+        select: {
+          id: true,
+          drug_name: true,
+          dosage: true,
+          route: true,
+          morning: true,
+          afternoon: true,
+          evening: true,
+          night: true,
+          prn: true,
+          duration_days: true,
+          instructions: true,
+          status: true,
+          doctor: { select: { name: true } },
+        },
+        orderBy: { created_at: "desc" },
+        take: 12,
+      }),
+      db.bodyFinding.findMany({
+        where: { patient_id: patientId },
+        select: {
+          id: true,
+          label: true,
+          body_region: true,
+          severity: true,
+          status: true,
+          notes: true,
+          created_at: true,
+        },
+        orderBy: { created_at: "desc" },
+        take: 20,
+      }),
+      db.payment.findMany({
+        where: { patient_id: patientId },
+        select: {
+          id: true,
+          appointment_id: true,
+          bill_date: true,
+          total_amount: true,
+          amount_paid: true,
+          discount: true,
+          status: true,
+          payment_method: true,
+          soa_number: true,
+        },
+        orderBy: { bill_date: "desc" },
+        take: 15,
       }),
     ]);
 
@@ -290,8 +430,63 @@ export const getPatientClinicalOverview = async (
     notes: lab.notes,
   }));
 
+  const structuredLabs: StructuredLabRow[] = recentLabs.map((lab) => ({
+    id: lab.id,
+    name: lab.services?.service_name ?? "Lab Panel",
+    result: lab.result ?? "",
+    status: lab.status,
+    unit: lab.unit,
+    normMin: lab.norm_min,
+    normMax: lab.norm_max,
+    urgency: lab.urgency,
+    specimenStatus: lab.specimen_status,
+    isFlagged: lab.is_flagged,
+    testDate: format(new Date(lab.test_date), "MMM d, yyyy"),
+    notes: lab.notes,
+  }));
+
+  const structuredPrescriptions: StructuredPrescriptionItem[] =
+    structuredRxRows.map((rx) => ({
+      id: rx.id,
+      drugName: rx.drug_name,
+      dosage: rx.dosage,
+      route: rx.route,
+      morning: rx.morning,
+      afternoon: rx.afternoon,
+      evening: rx.evening,
+      night: rx.night,
+      prn: rx.prn,
+      durationDays: rx.duration_days,
+      instructions: rx.instructions,
+      status: rx.status,
+      doctorName: rx.doctor?.name ?? "Attending Physician",
+    }));
+
+  const bodyFindings: BodyFindingItem[] = bodyFindingRows.map((bf) => ({
+    id: bf.id,
+    label: bf.label,
+    bodyRegion: bf.body_region,
+    severity: bf.severity,
+    status: bf.status,
+    notes: bf.notes,
+    createdAt: format(new Date(bf.created_at), "MMM d, yyyy"),
+  }));
+
+  const invoices: PatientInvoiceSummary[] = invoiceRows.map((inv) => ({
+    id: inv.id,
+    appointmentId: inv.appointment_id,
+    billDate: format(new Date(inv.bill_date), "MMM d, yyyy"),
+    totalAmount: inv.total_amount,
+    amountPaid: inv.amount_paid,
+    discount: inv.discount,
+    status: inv.status,
+    paymentMethod: inv.payment_method,
+    soaNumber: inv.soa_number,
+  }));
+
   const prescriptionSources: string[] = [];
   const followUpNotes: string[] = [];
+  const diagnoses: DiagnosisSummaryItem[] = [];
 
   for (const record of recentRecords) {
     if (record.prescriptions?.trim()) {
@@ -301,6 +496,17 @@ export const getPatientClinicalOverview = async (
       followUpNotes.push(record.treatment_plan.trim());
     }
     for (const diag of record.diagnosis) {
+      diagnoses.push({
+        id: diag.id,
+        icd10Code: diag.icd10_code,
+        status: diag.status,
+        symptoms: diag.symptoms,
+        diagnosis: diag.diagnosis,
+        notes: diag.notes,
+        followUpPlan: diag.follow_up_plan,
+        doctorName: diag.doctor?.name ?? "Attending Physician",
+        createdAt: format(new Date(diag.created_at), "MMM d, yyyy"),
+      });
       if (diag.prescribed_medications?.trim()) {
         prescriptionSources.push(diag.prescribed_medications.trim());
       }
@@ -331,6 +537,11 @@ export const getPatientClinicalOverview = async (
     averageSpO2: series.averageSpO2,
     latestVital,
     labs,
+    structuredLabs,
+    structuredPrescriptions,
+    bodyFindings,
+    diagnoses,
+    invoices,
     prescriptionSources,
     followUpNotes: Array.from(new Set(followUpNotes)).slice(0, 4),
     nextAppointment,

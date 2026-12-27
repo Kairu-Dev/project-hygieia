@@ -2,16 +2,20 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ReferralStatus } from "@prisma/client";
-import { Inbox, RefreshCw, Send } from "lucide-react";
+import { Inbox, Plus, RefreshCw, Send } from "lucide-react";
 import { toast } from "sonner";
+import { PageHeader, WorkspaceTabs } from "@/components/primitives";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   getDoctorReferrals,
   type ReferralStatusUpdateNotes,
   updateReferralStatus,
 } from "@/utils/services/referral-utils";
+import {
+  CreateReferralDrawer,
+  type ReferralPatientPrefill,
+} from "./create-referral-drawer";
 import { ReferralDetailPanel } from "./referral-detail-panel";
 import { ReferralFilters } from "./referral-filters";
 import { ReferralKpiStrip } from "./referral-kpi-strip";
@@ -25,9 +29,15 @@ import {
 
 interface ReferralWorkspaceProps {
   doctorId: string;
+  initialPrefill?: ReferralPatientPrefill;
+  autoOpenCreate?: boolean;
 }
 
-export function ReferralWorkspace({ doctorId }: ReferralWorkspaceProps) {
+export function ReferralWorkspace({
+  doctorId,
+  initialPrefill,
+  autoOpenCreate = false,
+}: ReferralWorkspaceProps) {
   const [referrals, setReferrals] = useState<ReferralRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
@@ -36,6 +46,7 @@ export function ReferralWorkspace({ doctorId }: ReferralWorkspaceProps) {
     DEFAULT_REFERRAL_FILTERS
   );
   const [selected, setSelected] = useState<ReferralRecord | null>(null);
+  const [createOpen, setCreateOpen] = useState(autoOpenCreate);
 
   const fetchReferralsData = useCallback(async () => {
     try {
@@ -198,40 +209,70 @@ export function ReferralWorkspace({ doctorId }: ReferralWorkspaceProps) {
       <div className="space-y-4">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, idx) => (
-            <Skeleton key={idx} className="h-24 rounded-lg" />
+            <Skeleton key={idx} className="h-24 rounded-2xl" />
           ))}
         </div>
-        <Skeleton className="h-14 rounded-lg" />
-        <Skeleton className="h-64 rounded-lg" />
+        <Skeleton className="h-14 rounded-2xl" />
+        <Skeleton className="h-64 rounded-2xl" />
       </div>
     );
   }
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold tracking-tight text-foreground">
-            HERMES Referral Workspace
-          </h2>
-          <p className="text-xs text-muted-foreground">
-            Track incoming specialist consults and outgoing patient referrals
-          </p>
-        </div>
-
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={loadReferrals}
-          className="gap-1.5"
-        >
-          <RefreshCw className="size-3.5" aria-hidden="true" />
-          Refresh
-        </Button>
-      </div>
+      <PageHeader
+        title="HERMES Referral Workspace"
+        subtitle="Track incoming specialist consults and outgoing patient referrals"
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={loadReferrals}
+              className="gap-1.5"
+            >
+              <RefreshCw className="size-3.5" aria-hidden="true" />
+              Refresh
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => setCreateOpen(true)}
+              className="gap-1.5"
+            >
+              <Plus className="size-3.5" aria-hidden="true" />
+              Create Referral
+            </Button>
+          </>
+        }
+      />
 
       <ReferralKpiStrip counts={kpis} />
+
+      <WorkspaceTabs
+        ariaLabel="Referral direction"
+        activeTab={activeTab}
+        onTabChange={(tab) => {
+          if (tab === "inbox" || tab === "outbox") {
+            setActiveTab(tab);
+          }
+        }}
+        tabs={[
+          {
+            id: "inbox",
+            label: "Inbox (Received)",
+            count: filteredInbox.length,
+            icon: <Inbox className="size-4" />,
+          },
+          {
+            id: "outbox",
+            label: "Outbox (Sent)",
+            count: filteredOutbox.length,
+            icon: <Send className="size-4" />,
+          },
+        ]}
+      />
 
       <ReferralFilters
         filters={filters}
@@ -240,51 +281,23 @@ export function ReferralWorkspace({ doctorId }: ReferralWorkspaceProps) {
         onReset={handleResetFilters}
       />
 
-      <Tabs
-        value={activeTab}
-        onValueChange={(value) => {
-          if (value === "inbox" || value === "outbox") {
-            setActiveTab(value);
-          }
-        }}
-      >
-        <TabsList className="grid w-full max-w-md grid-cols-2">
-          <TabsTrigger value="inbox" className="gap-2">
-            <Inbox className="size-4" aria-hidden="true" />
-            Inbox (Received)
-            <span className="rounded-full bg-muted px-2 py-0.5 font-clinical text-xs">
-              {filteredInbox.length}
-            </span>
-          </TabsTrigger>
-          <TabsTrigger value="outbox" className="gap-2">
-            <Send className="size-4" aria-hidden="true" />
-            Outbox (Sent)
-            <span className="rounded-full bg-muted px-2 py-0.5 font-clinical text-xs">
-              {filteredOutbox.length}
-            </span>
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="inbox" className="mt-4">
-          <ReferralList
-            referrals={filteredInbox}
-            direction="inbox"
-            hasActiveFilters={hasActiveFilters}
-            onSelect={setSelected}
-            onResetFilters={handleResetFilters}
-          />
-        </TabsContent>
-
-        <TabsContent value="outbox" className="mt-4">
-          <ReferralList
-            referrals={filteredOutbox}
-            direction="outbox"
-            hasActiveFilters={hasActiveFilters}
-            onSelect={setSelected}
-            onResetFilters={handleResetFilters}
-          />
-        </TabsContent>
-      </Tabs>
+      {activeTab === "inbox" ? (
+        <ReferralList
+          referrals={filteredInbox}
+          direction="inbox"
+          hasActiveFilters={hasActiveFilters}
+          onSelect={setSelected}
+          onResetFilters={handleResetFilters}
+        />
+      ) : (
+        <ReferralList
+          referrals={filteredOutbox}
+          direction="outbox"
+          hasActiveFilters={hasActiveFilters}
+          onSelect={setSelected}
+          onResetFilters={handleResetFilters}
+        />
+      )}
 
       <ReferralDetailPanel
         key={selected?.id ?? "closed"}
@@ -293,6 +306,14 @@ export function ReferralWorkspace({ doctorId }: ReferralWorkspaceProps) {
         isUpdating={updating}
         onClose={() => setSelected(null)}
         onUpdateStatus={handleStatusUpdate}
+      />
+
+      <CreateReferralDrawer
+        open={createOpen}
+        doctorId={doctorId}
+        prefill={initialPrefill}
+        onOpenChange={setCreateOpen}
+        onCreated={loadReferrals}
       />
     </div>
   );

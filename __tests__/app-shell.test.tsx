@@ -175,4 +175,41 @@ describe("AppShell adaptive layout, dark clinical rail, and module breadcrumbs",
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
+
+  it("resets CommandPalette query on Ctrl+K toggle-close and keeps options non-tabbable", () => {
+    mockPathname = "/doctor";
+    render(
+      <AppShell role="doctor">
+        <div>Doctor Home</div>
+      </AppShell>
+    );
+
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    const searchInput = within(screen.getByRole("dialog")).getByLabelText("Search commands");
+    const firstOption = within(screen.getByRole("dialog")).getAllByRole("option")[0];
+    expect(firstOption).toHaveAttribute("tabindex", "-1");
+
+    fireEvent.change(searchInput, { target: { value: "Referrals" } });
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    expect(within(screen.getByRole("dialog")).getByLabelText("Search commands")).toHaveValue("");
+  });
+
+  it("fails closed to patient shell for unknown or empty roles", () => {
+    mockPathname = "/patient";
+    render(
+      <AppShell role="unknown_role">
+        <div>Fallback Content</div>
+      </AppShell>
+    );
+
+    expect(
+      screen.queryByRole("complementary", { name: /Primary navigation/i })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("navigation", { name: /Patient navigation/i })
+    ).toBeInTheDocument();
+  });
 });

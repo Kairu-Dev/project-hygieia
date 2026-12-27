@@ -6,12 +6,18 @@ const {
   findManyLabs,
   findManyRecords,
   findFirstAppointment,
+  findManyPrescriptions,
+  findManyBodyFindings,
+  findManyPayments,
 } = vi.hoisted(() => ({
   requirePatientOwnershipMock: vi.fn(),
   findManyVitals: vi.fn(),
   findManyLabs: vi.fn(),
   findManyRecords: vi.fn(),
   findFirstAppointment: vi.fn(),
+  findManyPrescriptions: vi.fn(),
+  findManyBodyFindings: vi.fn(),
+  findManyPayments: vi.fn(),
 }));
 
 vi.mock("@/lib/auth-guard", () => ({
@@ -24,6 +30,9 @@ vi.mock("@/lib/db", () => ({
     labTest: { findMany: findManyLabs },
     medicalRecords: { findMany: findManyRecords },
     appointment: { findFirst: findFirstAppointment },
+    prescription: { findMany: findManyPrescriptions },
+    bodyFinding: { findMany: findManyBodyFindings },
+    payment: { findMany: findManyPayments },
   },
 }));
 
@@ -35,6 +44,9 @@ import {
 describe("medical service vitals and clinical overview", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    findManyPrescriptions.mockResolvedValue([]);
+    findManyBodyFindings.mockResolvedValue([]);
+    findManyPayments.mockResolvedValue([]);
   });
 
   it("formats BP in mmHg (never mg/dL) and includes SpO2 series", async () => {
@@ -110,6 +122,8 @@ describe("medical service vitals and clinical overview", () => {
         treatment_plan: "Low sodium diet",
         diagnosis: [
           {
+            id: 1,
+            created_at: new Date("2026-04-01T00:00:00Z"),
             prescribed_medications: "Lisinopril 10mg once daily",
             follow_up_plan: "Return in 4 weeks",
             doctor: { name: "Dr. Elena Cruz", specialization: "Cardiology" },

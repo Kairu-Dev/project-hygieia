@@ -1,5 +1,10 @@
+import {
+  DataTableShell,
+  EmptyState,
+  PageHeader,
+  StatusBadge,
+} from '@/components/primitives';
 import { Table } from '@/components/tables/table';
-import { Badge } from '@/components/ui/badge';
 import { clerkClient } from '@clerk/nextjs/server';
 import { format } from 'date-fns';
 import { BriefcaseBusiness } from 'lucide-react';
@@ -32,7 +37,7 @@ const UserPage = async () => {
   const renderRow = (item: UserProps) => (
     <tr
       key={item.id}
-      className="border-b border-border/70 text-sm transition-colors hover:bg-muted/50 last:border-b-0"
+      className="border-b border-border/70 text-sm transition-colors hover:bg-surface-subtle/50 last:border-b-0"
     >
       <td className="hidden py-3 pr-3 font-clinical text-xs text-muted-foreground lg:table-cell">
         {item?.id}
@@ -47,7 +52,9 @@ const UserPage = async () => {
         {item?.publicMetadata?.role}
       </td>
       <td className="py-3 pr-3">
-        <Badge variant="success">Active</Badge>
+        <StatusBadge variant="success" dot>
+          Active
+        </StatusBadge>
       </td>
       <td className="hidden whitespace-nowrap py-3 pr-3 font-clinical text-xs text-muted-foreground xl:table-cell">
         {item?.lastSignInAt ? format(item.lastSignInAt, 'yyyy-MM-dd HH:mm') : '—'}
@@ -57,23 +64,30 @@ const UserPage = async () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2">
-          <BriefcaseBusiness className="h-4 w-4 text-primary" aria-hidden="true" />
-          <span className="font-clinical text-lg font-semibold text-foreground">{totalCount}</span>
-          <span className="text-sm text-muted-foreground">Total Users</span>
-        </div>
-      </div>
+      <PageHeader
+        title="User Management"
+        subtitle="Clerk directory accounts, assigned roles, and recent sign-in activity."
+        badge={
+          <StatusBadge variant="scrub-admin" dot>
+            {totalCount} users
+          </StatusBadge>
+        }
+      />
 
-      <div className="rounded-lg border border-border bg-card p-4 sm:p-5">
-        <div className="mb-4 border-b border-border pb-3">
-          <h1 className="text-base font-semibold text-foreground sm:text-lg">
-            User Management
-          </h1>
+      <DataTableShell
+        isEmpty={data.length === 0}
+        emptyState={
+          <EmptyState
+            icon={<BriefcaseBusiness className="size-6" />}
+            title="No users found"
+            description="Authenticated accounts will appear here once provisioned."
+          />
+        }
+      >
+        <div className="px-4 py-2 sm:px-5">
+          <Table columns={columns} data={data} renderRow={renderRow} />
         </div>
-
-        <Table columns={columns} data={data} renderRow={renderRow} />
-      </div>
+      </DataTableShell>
     </div>
   );
 };

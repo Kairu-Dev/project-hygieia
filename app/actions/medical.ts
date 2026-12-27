@@ -5,13 +5,17 @@ import { isAuthorizationError, requireRole } from "@/lib/auth-guard";
 import db from "@/lib/db";
 import { logServerError } from "@/lib/logger";
 import {
+  BodyFindingSchema,
   DiagnosisSchema,
+  LabTestOrderSchema,
   PatientBillSchema,
   PaymentSchema,
+  PrescriptionSchema,
 } from "@/lib/validation";
+import { revalidatePath } from "next/cache";
 
 export const addDiagnosis = async (
-  data: DiagnosisFormData,
+  data: DiagnosisFormData & { icd10_code?: string; status?: "ACTIVE" | "CHRONIC" | "RESOLVED" },
   appointmentId: string
 ) => {
   try {
@@ -219,5 +223,167 @@ export async function generateBill(data: unknown) {
 
     logServerError("actions.medical.generateBill", error);
     return { success: false, error: true, msg: "Internal Server Error" };
+  }
+}
+
+export async function addBodyFinding(data: unknown) {
+  try {
+    const ctx = await requireRole(["admin", "doctor", "nurse"]);
+
+    const parsed = BodyFindingSchema.safeParse(data);
+    if (!parsed.success) {
+      return {
+        success: false as const,
+        msg: parsed.error.issues[0]?.message ?? "Invalid body finding data",
+      };
+    }
+
+    const finding = await db.bodyFinding.create({
+      data: {
+        ...parsed.data,
+        author_id: ctx.userId,
+      },
+    });
+
+    revalidatePath(`/patient/${parsed.data.patient_id}`);
+    return {
+      success: true as const,
+      msg: "Body finding recorded.",
+      finding,
+    };
+  } catch (error) {
+    if (isAuthorizationError(error)) {
+      return { success: false as const, msg: error.message };
+    }
+    const { correlationId } = logServerError("actions.medical.addBodyFinding", error);
+    return {
+      success: false as const,
+      msg: "Failed to record body finding.",
+      correlationId,
+    };
+  }
+}
+
+export async function resolveBodyFinding(findingId: string) {
+  try {
+    await requireRole(["admin", "doctor", "nurse"]);
+
+    if (!findingId || !findingId.trim()) {
+      return { success: false as const, msg: "Invalid finding ID." };
+    }
+
+    const updated = await db.bodyFinding.update({
+      where: { id: findingId.trim() },
+      data: { status: "RESOLVED" },
+    });
+
+    revalidatePath(`/patient/${updated.patient_id}`);
+    return {
+      success: true as const,
+      msg: "Finding marked resolved.",
+      finding: updated,
+    };
+  } catch (error) {
+    if (isAuthorizationError(error)) {
+      return { success: false as const, msg: error.message };
+    }
+    const { correlationId } = logServerError("actions.medical.resolveBodyFinding", error);
+    return {
+      success: false as const,
+      msg: "Failed to resolve body finding.",
+      correlationId,
+    };
+  }
+}
+
+export async function addPrescription(data: unknown) {
+  try {
+    await requireRole(["admin", "doctor"]);
+
+    const parsed = PrescriptionSchema.safeParse(data);
+    if (!parsed.success) {
+      return {
+        success: false as const,
+        msg: parsed.error.issues[0]?.message ?? "Invalid prescription data",
+      };
+    }
+
+    const prescription = await db.prescription.create({
+      data: parsed.data,
+    });
+
+    revalidatePath(`/patient/${parsed.data.patient_id}`);
+    return {
+      success: true as const,
+      msg: "Prescription added.",
+      prescription,
+    };
+  } catch (error) {
+    if (isAuthorizationError(error)) {
+      return { success: false as const, msg: error.message };
+    }
+    const { correlationId } = logServerError("actions.medical.addPrescription", error);
+    return {
+      success: false as const,
+      msg: "Failed to add prescription.",
+      correlationId,
+    };
+  }
+}
+
+export async function orderLabTest(data: unknown) {
+  try {
+    const ctx = await requireRole(["admin", "doctor", "nurse"]);
+
+    const parsed = LabTestOrderSchema.safeParse(data);
+    if (!parsed.success) {
+      return {
+        success: false as const,
+        msg: parsed.error.issues[0]?.message ?? "Invalid lab order data",
+      };
+    }
+
+    const record = await db.medicalRecords.findUnique({
+      where: { id: parsed.data.record_id },
+      select: { id: true, patient_id: true, appointment_id: true },
+    });
+
+    if (!record) {
+      return { success: false as const, msg: "Medical record not found." };
+    }
+
+    const labTest = await db.labTest.create({
+      data: {
+        record_id: parsed.data.record_id,
+        service_id: parsed.data.service_id,
+        test_date: parsed.data.test_date ?? new Date(),
+        status: "PENDING",
+        urgency: parsed.data.urgency,
+        specimen_status: "PENDING_COLLECTION",
+        ordered_by_id: ctx.userId,
+        notes: parsed.data.notes,
+        unit: parsed.data.unit,
+        norm_min: parsed.data.norm_min,
+        norm_max: parsed.data.norm_max,
+      },
+    });
+
+    revalidatePath(`/patient/${record.patient_id}`);
+    revalidatePath(`/record/appointments/${record.appointment_id}`);
+    return {
+      success: true as const,
+      msg: "Lab test ordered.",
+      labTest,
+    };
+  } catch (error) {
+    if (isAuthorizationError(error)) {
+      return { success: false as const, msg: error.message };
+    }
+    const { correlationId } = logServerError("actions.medical.orderLabTest", error);
+    return {
+      success: false as const,
+      msg: "Failed to order lab test.",
+      correlationId,
+    };
   }
 }

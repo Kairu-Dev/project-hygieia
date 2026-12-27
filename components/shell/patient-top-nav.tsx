@@ -58,10 +58,7 @@ export function PatientTopNav({ pathname }: PatientTopNavProps) {
         >
           {navItems.map((item) => {
             const Icon = item.icon;
-            const active =
-              item.href === "/patient"
-                ? pathname === "/patient" || pathname === "/"
-                : isNavItemActive(item.href, pathname, "patient");
+            const active = isNavItemActive(item.href, pathname, "patient");
 
             return (
               <Link

@@ -8,6 +8,11 @@ vi.mock("@clerk/nextjs/server", () => ({
 
 vi.mock("next/navigation", () => ({
   redirect: vi.fn(),
+  useRouter: () => ({
+    push: vi.fn(),
+    refresh: vi.fn(),
+    back: vi.fn(),
+  }),
 }));
 
 vi.mock("@/utils/services/admin", () => ({
@@ -19,6 +24,23 @@ vi.mock("@/utils/services/admin", () => ({
     totalPatient: 120,
     totalDoctors: 14,
     totalAppointments: 13,
+  }),
+  getAdminCommandData: vi.fn().mockResolvedValue({
+    departmentLoad: [],
+    exceptions: [],
+    doctorsOnDuty: [],
+    staffByRole: {
+      NURSE: [],
+      LAB_TECHNICIAN: [],
+      CASHIER: [],
+      ADMIN: [],
+    },
+    opsCounters: {
+      activeQueue: 5,
+      emergencyActive: 1,
+      unpaidPayments: 3,
+      pendingReferrals: 2,
+    },
   }),
 }));
 
@@ -32,6 +54,11 @@ vi.mock("@/utils/services/doctor", () => ({
     monthlyData: [],
     last5Records: [],
   }),
+  getDoctorShiftCockpitData: vi.fn().mockResolvedValue({
+    queue: [],
+    todaySchedule: [],
+    pendingReferrals: [],
+  }),
 }));
 
 vi.mock("@/utils/services/staff", () => ({
@@ -43,6 +70,11 @@ vi.mock("@/utils/services/staff", () => ({
     monthlyData: [],
     last5Records: [],
     availableNurses: [],
+  }),
+  getNurseIntakeStationData: vi.fn().mockResolvedValue({
+    waitingQueue: [],
+    recentVitalsCount: 4,
+    onDutyDoctors: [],
   }),
 }));
 
@@ -79,48 +111,48 @@ import NurseDashboard from "@/app/(protected)/nurse/page";
 import PatientDashboard from "@/app/(protected)/patient/page";
 
 describe("Role dashboards", () => {
-  it("renders AdminDashboard with valid /record/* KPI links", async () => {
+  it("renders AdminDashboard with valid /record/* links and live KPI strip", async () => {
     render(await AdminDashboard());
-    expect(screen.getByText("Hospital Overview")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /see details for patients/i })).toHaveAttribute(
-      "href",
-      "/record/patients"
-    );
-    expect(screen.getByRole("link", { name: /see details for doctors/i })).toHaveAttribute(
+    expect(screen.getByText("Hospital Command View")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /manage providers/i })).toHaveAttribute(
       "href",
       "/record/doctors"
     );
-    expect(screen.getByRole("link", { name: /see details for appointments/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /system settings/i })).toHaveAttribute(
       "href",
-      "/record/appointments"
+      "/system-settings?cat=keywords"
+    );
+    expect(screen.getByRole("link", { name: /view all system users/i })).toHaveAttribute(
+      "href",
+      "/record/users"
     );
     expect(screen.queryByRole("link", { name: /manage-/i })).not.toBeInTheDocument();
   });
 
-  it("renders DoctorDashboard with personalized greeting and profile link", async () => {
+  it("renders DoctorDashboard with Shift Cockpit heading and profile link", async () => {
     render(await DoctorDashboard());
-    expect(screen.getByText("Welcome, Dr. Elena")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "View Profile" })).toHaveAttribute(
+    expect(screen.getByText("Shift Cockpit · Dr. Elena")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "My Profile" })).toHaveAttribute(
       "href",
       "/record/doctors/u1"
     );
-    expect(screen.getByRole("link", { name: /see details for nurses/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /hermes referrals/i })).toHaveAttribute(
       "href",
-      "/record/staffs"
+      "/doctor/referral-management"
     );
   });
 
   it("renders NurseDashboard without broken /manage-* links or invalid Button asChild", async () => {
     render(await NurseDashboard());
-    expect(screen.getByText("Welcome, Nurse Elena")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /see details for appointments/i })).toHaveAttribute(
+    expect(screen.getByText("Intake & Vitals Station · Nurse Elena")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /assisted booking/i })).toHaveAttribute(
       "href",
       "/record/appointments"
     );
-    expect(screen.getByTestId("available-nurses")).toBeInTheDocument();
+    expect(screen.getByText("Waiting Room & Quick Vitals")).toBeInTheDocument();
   });
 
-  it("renders PatientDashboard 3-tier layout with critical vitals, next visit, care checklist, and longitudinal trends", async () => {
+  it("renders PatientDashboard calm daylight view with critical vitals, next visit, and care checklist", async () => {
     getPatientDashboardStatisticsMock.mockResolvedValue({
       data: {
         id: "u1",
@@ -157,18 +189,16 @@ describe("Role dashboards", () => {
     });
 
     render(await PatientDashboard());
-    expect(screen.getByText("Welcome, Mateo")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "View Profile" })).toHaveAttribute(
+    expect(screen.getByText("Hello, Mateo")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /health summary/i })).toHaveAttribute(
       "href",
       "/patient/self"
     );
     expect(screen.getByText("Dr. Elena")).toBeInTheDocument();
-    expect(screen.getByText("122/78 mmHg")).toBeInTheDocument();
+    expect(screen.getByText("122/78")).toBeInTheDocument();
+    expect(screen.getByText("mmHg")).toBeInTheDocument();
     expect(screen.getByText("98%")).toBeInTheDocument();
-    expect(screen.getByText(/Care Strategy Checklist/i)).toBeInTheDocument();
     expect(screen.getByText(/2 unpaid bill/i)).toBeInTheDocument();
-    expect(screen.getByTestId("appointment-chart")).toBeInTheDocument();
-    expect(screen.getByTestId("patient-ratings")).toBeInTheDocument();
   });
 
   it("renders PatientDashboard gracefully when a new patient has zero visits and zero vitals", async () => {
@@ -187,8 +217,8 @@ describe("Role dashboards", () => {
     });
 
     render(await PatientDashboard());
-    expect(screen.getByText("Welcome, Newbie")).toBeInTheDocument();
-    expect(screen.getByText(/No upcoming visit scheduled/i)).toBeInTheDocument();
+    expect(screen.getByText("Hello, Newbie")).toBeInTheDocument();
+    expect(screen.getByText(/No upcoming visit booked yet/i)).toBeInTheDocument();
     expect(screen.queryByText(/NaN/i)).not.toBeInTheDocument();
   });
 });

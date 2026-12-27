@@ -250,3 +250,157 @@ export async function getAllDoctors({
     return { success: false, message: "Internal Server Error", status: 500 };
   }
 }
+
+export async function getDoctorShiftCockpitData(doctorId: string) {
+  try {
+    const now = new Date();
+    const startOfToday = new Date(now);
+    startOfToday.setHours(0, 0, 0, 0);
+    const endOfToday = new Date(now);
+    endOfToday.setHours(23, 59, 59, 999);
+
+    const [queueAppointments, todayAppointments, pendingReferrals] =
+      await Promise.all([
+        db.appointment.findMany({
+          where: {
+            doctor_id: doctorId,
+            status: {
+              in: ["PENDING", "SCHEDULED", "CHECKED_IN", "IN_CONSULTATION"],
+            },
+          },
+          include: {
+            patient: {
+              select: {
+                id: true,
+                first_name: true,
+                last_name: true,
+                gender: true,
+                date_of_birth: true,
+                blood_group: true,
+                allergies: true,
+                medical_conditions: true,
+                phone: true,
+                img: true,
+                colorCode: true,
+              },
+            },
+            priorityAssessment: {
+              select: {
+                condition: true,
+                priority_score: true,
+                priority_level: true,
+                notes: true,
+                manual_override: true,
+              },
+            },
+            medical: {
+              select: {
+                id: true,
+                vital_signs: {
+                  select: {
+                    systolic: true,
+                    diastolic: true,
+                    heartRate: true,
+                    oxygen_saturation: true,
+                    body_temperature: true,
+                    created_at: true,
+                  },
+                  orderBy: { created_at: "desc" },
+                  take: 1,
+                },
+              },
+              take: 1,
+            },
+          },
+          orderBy: [
+            { priority_score: "desc" },
+            { appointment_date: "asc" },
+          ],
+          take: 25,
+        }),
+        db.appointment.findMany({
+          where: {
+            doctor_id: doctorId,
+            appointment_date: { gte: startOfToday, lte: endOfToday },
+          },
+          include: {
+            patient: {
+              select: {
+                id: true,
+                first_name: true,
+                last_name: true,
+                gender: true,
+                img: true,
+                colorCode: true,
+              },
+            },
+          },
+          orderBy: { time: "asc" },
+        }),
+        db.referral.findMany({
+          where: {
+            OR: [
+              { referred_to_doctor_id: doctorId },
+              { referring_doctor_id: doctorId },
+            ],
+            status: "PENDING",
+          },
+          include: {
+            patient: {
+              select: {
+                id: true,
+                first_name: true,
+                last_name: true,
+                gender: true,
+                img: true,
+                colorCode: true,
+              },
+            },
+            referring_doctor: {
+              select: { id: true, name: true, specialization: true },
+            },
+            referred_to_doctor: {
+              select: { id: true, name: true, specialization: true },
+            },
+          },
+          orderBy: { created_at: "desc" },
+          take: 6,
+        }),
+      ]);
+
+    const priorityRank: Record<string, number> = {
+      EMERGENCY: 3,
+      URGENT: 2,
+      NORMAL: 1,
+    };
+
+    const sortedQueue = [...queueAppointments].sort((a, b) => {
+      const pDiff =
+        (priorityRank[b.priority_level] ?? 0) -
+        (priorityRank[a.priority_level] ?? 0);
+      if (pDiff !== 0) return pDiff;
+      if ((b.priority_score ?? 0) !== (a.priority_score ?? 0)) {
+        return (b.priority_score ?? 0) - (a.priority_score ?? 0);
+      }
+      return (
+        new Date(a.appointment_date).getTime() -
+        new Date(b.appointment_date).getTime()
+      );
+    });
+
+    return {
+      success: true as const,
+      queue: sortedQueue,
+      todaySchedule: todayAppointments,
+      pendingReferrals,
+    };
+  } catch (error) {
+    logServerError("services.doctor.getDoctorShiftCockpitData", error);
+    return {
+      success: false as const,
+      queue: [],
+      todaySchedule: [],
+      pendingReferrals: [],
+    };
+  }
+}
