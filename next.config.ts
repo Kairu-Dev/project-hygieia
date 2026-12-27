@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   agentRules: false,
   experimental: {
     agentUpgrade: false,
+    optimizePackageImports: ["@phosphor-icons/react"],
   },
 };
 

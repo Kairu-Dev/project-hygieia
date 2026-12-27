@@ -13,6 +13,7 @@ import {
   requirePatientOwnershipOrRoles,
   requireRole,
 } from "@/lib/auth-guard";
+import { checkRole } from "@/utils/roles";
 import { logServerError } from "@/lib/logger";
 
 describe("lib/auth-guard", () => {
@@ -44,6 +45,16 @@ describe("lib/auth-guard", () => {
 
     const ctx = await requireRole(["admin"]);
     expect(ctx).toEqual({ userId: "user_admin", role: "admin" });
+  });
+
+  it("normalizes mixed-case role metadata in checkRole", async () => {
+    mockAuth.mockResolvedValue({
+      userId: "user_medtech",
+      sessionClaims: { metadata: { role: "Lab_Technician" } },
+    });
+
+    await expect(checkRole("LAB_TECHNICIAN")).resolves.toBe(true);
+    await expect(checkRole("CASHIER")).resolves.toBe(false);
   });
 
   it("throws 403 when role is not allowed", async () => {

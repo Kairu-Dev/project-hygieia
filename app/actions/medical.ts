@@ -123,7 +123,7 @@ export async function addNewBill(data: unknown) {
               appointment_id: appointmentId,
               patient_id: info.patient_id,
               bill_date: new Date(),
-              payment_date: new Date(),
+              payment_date: null,
               discount: 0.0,
               amount_paid: 0.0,
               total_amount: 0.0,

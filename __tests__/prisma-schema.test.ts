@@ -58,7 +58,32 @@ describe("prisma/schema.prisma cleanup and indexing", () => {
     ["AuditLog", "@@index([user_id, created_at])"],
     ["AuditLog", "@@index([model, record_id])"],
     ["Keyword", "@@index([groupId, isActive])"],
+    ["LabTest", "@@index([status, urgency])"],
+    ["LabTest", "@@index([verified_by_id])"],
+    ["PaymentTender", "@@index([payment_id])"],
+    ["BodyFinding", "@@index([patient_id, status])"],
+    ["BodyFinding", "@@index([diagnosis_id])"],
+    ["Prescription", "@@index([patient_id, status])"],
+    ["Prescription", "@@index([medical_id])"],
+    ["Prescription", "@@index([doctor_id])"],
+    ["Immunization", "@@index([patient_id, administered_at])"],
   ])("defines required index on %s: %s", (model, indexDecl) => {
     expect(getModelBlock(model)).toContain(indexDecl);
+  });
+
+  it("includes Phase 3A clinical enums, nullable fields, and statutory e-SOA fields", () => {
+    expect(schema).toContain("CHECKED_IN");
+    expect(schema).toContain("IN_CONSULTATION");
+    expect(schema).toContain("NO_SHOW");
+    expect(schema).toContain("GCASH");
+    expect(schema).toContain("MAYA");
+    expect(schema).toContain("BANK_TRANSFER");
+    expect(getModelBlock("LabTest")).toMatch(/result\s+String\?/);
+    expect(getModelBlock("Payment")).toMatch(/payment_date\s+DateTime\?/);
+    expect(getModelBlock("Payment")).toContain("soa_number");
+    expect(getModelBlock("Payment")).toContain("discount_type");
+    expect(getModelBlock("Referral")).toContain("share_token");
+    expect(getModelBlock("Referral")).toContain("patient_consent_at");
+    expect(getModelBlock("Diagnosis")).toContain("icd10_code");
   });
 });

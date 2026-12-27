@@ -166,7 +166,9 @@ export default async function PaymentDetailsPage({ params, searchParams }: Payme
               <div>
                 <p className="text-xs text-muted-foreground">Payment Date</p>
                 <p className="font-clinical text-sm font-medium text-foreground">
-                  {format(payment.payment_date, "MMMM dd, yyyy")}
+                  {payment.payment_date
+                    ? format(payment.payment_date, "MMMM dd, yyyy")
+                    : "Unpaid"}
                 </p>
               </div>
               <div>

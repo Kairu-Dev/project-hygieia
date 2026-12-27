@@ -37,6 +37,22 @@ describe("routeAccess", () => {
     expect(matchRouteRoles("/doctor/appointments")).toEqual(["doctor"]);
   });
 
+  it("restricts /lab_technician to lab_technician and admin", () => {
+    expect(matchRouteRoles("/lab_technician")).toEqual([
+      "lab_technician",
+      "admin",
+    ]);
+    expect(matchRouteRoles("/lab_technician/orders")).toEqual([
+      "lab_technician",
+      "admin",
+    ]);
+  });
+
+  it("restricts /cashier to cashier and admin", () => {
+    expect(matchRouteRoles("/cashier")).toEqual(["cashier", "admin"]);
+    expect(matchRouteRoles("/cashier/terminal")).toEqual(["cashier", "admin"]);
+  });
+
   it("restricts /staff routes to nurse, lab_technician, and cashier", () => {
     expect(matchRouteRoles("/staff")).toEqual([
       "nurse",
@@ -93,13 +109,13 @@ describe("getRoleHomePath", () => {
     expect(getRoleHomePath("doctor")).toBe("/doctor");
     expect(getRoleHomePath("nurse")).toBe("/nurse");
     expect(getRoleHomePath("patient")).toBe("/patient");
-    expect(getRoleHomePath("lab_technician")).toBe("/record/medical-records");
-    expect(getRoleHomePath("cashier")).toBe("/record/billing");
+    expect(getRoleHomePath("lab_technician")).toBe("/lab_technician");
+    expect(getRoleHomePath("cashier")).toBe("/cashier");
   });
 
   it("handles case-insensitivity and safe fallbacks", () => {
-    expect(getRoleHomePath("LAB_TECHNICIAN")).toBe("/record/medical-records");
-    expect(getRoleHomePath("Cashier")).toBe("/record/billing");
+    expect(getRoleHomePath("LAB_TECHNICIAN")).toBe("/lab_technician");
+    expect(getRoleHomePath("Cashier")).toBe("/cashier");
     expect(getRoleHomePath("sign-in")).toBe("/sign-in");
     expect(getRoleHomePath(null)).toBe("/sign-in");
     expect(getRoleHomePath(undefined)).toBe("/sign-in");

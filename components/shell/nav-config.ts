@@ -1,19 +1,20 @@
 import {
-  Activity,
-  BrainCircuit,
-  CalendarClock,
+  Brain,
+  CalendarBlank,
   FileText,
-  LayoutDashboard,
-  type LucideIcon,
+  Flask,
+  GearSix,
+  House,
+  type Icon as PhosphorIcon,
+  Pulse,
   Receipt,
-  Send,
-  Settings,
+  ShareNetwork,
   Stethoscope,
   User,
-  UserRound,
   Users,
-  UsersRound,
-} from "lucide-react";
+  UsersThree,
+  Wallet,
+} from "@phosphor-icons/react";
 
 export type SubordinateModule =
   | "TRIAGE"
@@ -28,8 +29,14 @@ export interface NavItem {
   href: string;
   module: SubordinateModule;
   access: readonly string[];
-  icon: LucideIcon;
+  icon: PhosphorIcon;
   mobilePrimary?: boolean;
+}
+
+export interface PatientNavItem {
+  name: string;
+  href: string;
+  icon: PhosphorIcon;
 }
 
 export interface NavGroup {
@@ -40,20 +47,90 @@ export interface NavGroup {
 }
 
 export interface ResolvedBreadcrumb {
-  module: SubordinateModule;
+  module: SubordinateModule | null;
   title: string;
-  trail: [string, SubordinateModule, string];
+  trail: string[];
 }
 
-const ACCESS_LEVELS_ALL = [
-  "admin",
-  "doctor",
-  "nurse",
-  "lab_technician",
-  "cashier",
-  "physical_therapist",
-  "patient",
-] as const;
+export interface RoleScrubMeta {
+  key: "doctor" | "nurse" | "medtech" | "admin" | "cashier" | "patient";
+  label: string;
+  barClass: string;
+  activeBarClass: string;
+  badgeClass: string;
+  ringClass: string;
+}
+
+const ROLE_SCRUB_MAP: Record<string, RoleScrubMeta> = {
+  doctor: {
+    key: "doctor",
+    label: "Doctor",
+    barClass: "bg-scrub-doctor",
+    activeBarClass: "bg-scrub-doctor",
+    badgeClass: "bg-scrub-doctor/15 text-scrub-doctor border-scrub-doctor/30",
+    ringClass: "ring-2 ring-scrub-doctor",
+  },
+  nurse: {
+    key: "nurse",
+    label: "Nurse",
+    barClass: "bg-scrub-nurse",
+    activeBarClass: "bg-scrub-nurse",
+    badgeClass: "bg-scrub-nurse/15 text-scrub-nurse border-scrub-nurse/30",
+    ringClass: "ring-2 ring-scrub-nurse",
+  },
+  lab_technician: {
+    key: "medtech",
+    label: "Lab / MedTech",
+    barClass: "bg-scrub-medtech",
+    activeBarClass: "bg-scrub-medtech",
+    badgeClass: "bg-scrub-medtech/15 text-scrub-medtech border-scrub-medtech/30",
+    ringClass: "ring-2 ring-scrub-medtech",
+  },
+  admin: {
+    key: "admin",
+    label: "Admin",
+    barClass: "bg-scrub-admin",
+    activeBarClass: "bg-scrub-admin",
+    badgeClass: "bg-scrub-admin/15 text-scrub-admin border-scrub-admin/30",
+    ringClass: "ring-2 ring-scrub-admin",
+  },
+  cashier: {
+    key: "cashier",
+    label: "Cashier",
+    barClass: "bg-scrub-cashier",
+    activeBarClass: "bg-scrub-cashier",
+    badgeClass: "bg-scrub-cashier/15 text-scrub-cashier border-scrub-cashier/30",
+    ringClass: "ring-2 ring-scrub-cashier",
+  },
+  patient: {
+    key: "patient",
+    label: "Patient",
+    barClass: "bg-scrub-patient",
+    activeBarClass: "bg-scrub-patient",
+    badgeClass:
+      "bg-scrub-patient-surface text-scrub-patient-text border-scrub-patient/25",
+    ringClass: "ring-2 ring-scrub-patient",
+  },
+};
+
+export function getRoleScrubMeta(role: string): RoleScrubMeta {
+  const normalized = role.trim().toLowerCase();
+  if (normalized === "physical_therapist") {
+    return ROLE_SCRUB_MAP.doctor;
+  }
+  return ROLE_SCRUB_MAP[normalized] ?? ROLE_SCRUB_MAP.cashier;
+}
+
+const PATIENT_NAV_ITEMS: readonly PatientNavItem[] = [
+  { name: "Home", href: "/patient", icon: House },
+  { name: "Appointments", href: "/record/appointments", icon: CalendarBlank },
+  { name: "My Health", href: "/patient/self", icon: FileText },
+  { name: "Billing", href: "/record/billing/patient", icon: Receipt },
+];
+
+export function getPatientNav(): PatientNavItem[] {
+  return [...PATIENT_NAV_ITEMS];
+}
 
 const RAW_NAV_GROUPS: readonly NavGroup[] = [
   {
@@ -65,23 +142,32 @@ const RAW_NAV_GROUPS: readonly NavGroup[] = [
         name: "Dashboard",
         href: "/",
         module: "TRIAGE",
-        access: ACCESS_LEVELS_ALL,
-        icon: LayoutDashboard,
+        access: ["admin", "doctor", "nurse", "physical_therapist"],
+        icon: House,
+        mobilePrimary: true,
+      },
+      {
+        name: "Lab Workspace",
+        href: "/lab_technician",
+        module: "TRIAGE",
+        access: ["lab_technician"],
+        icon: Flask,
+        mobilePrimary: true,
+      },
+      {
+        name: "Cashier Desk",
+        href: "/cashier",
+        module: "TRIAGE",
+        access: ["cashier"],
+        icon: Wallet,
         mobilePrimary: true,
       },
       {
         name: "Appointments",
         href: "/record/appointments",
         module: "TRIAGE",
-        access: [
-          "admin",
-          "doctor",
-          "nurse",
-          "lab_technician",
-          "cashier",
-          "patient",
-        ],
-        icon: CalendarClock,
+        access: ["admin", "doctor", "nurse", "lab_technician", "cashier"],
+        icon: CalendarBlank,
         mobilePrimary: true,
       },
     ],
@@ -96,7 +182,7 @@ const RAW_NAV_GROUPS: readonly NavGroup[] = [
         href: "/record/patients",
         module: "ASCLEPIUS",
         access: ["admin", "doctor", "nurse"],
-        icon: UsersRound,
+        icon: UsersThree,
         mobilePrimary: true,
       },
       {
@@ -104,23 +190,8 @@ const RAW_NAV_GROUPS: readonly NavGroup[] = [
         href: "/record/medical-records",
         module: "ASCLEPIUS",
         access: ["admin", "doctor", "nurse", "lab_technician"],
-        icon: Activity,
+        icon: Pulse,
         mobilePrimary: true,
-      },
-      {
-        name: "Profile",
-        href: "/patient/self",
-        module: "ASCLEPIUS",
-        access: ["patient"],
-        icon: User,
-        mobilePrimary: true,
-      },
-      {
-        name: "Records",
-        href: "/patient/self?category=medical-history",
-        module: "ASCLEPIUS",
-        access: ["patient"],
-        icon: FileText,
       },
     ],
   },
@@ -134,7 +205,7 @@ const RAW_NAV_GROUPS: readonly NavGroup[] = [
         href: "/doctor/referral-management",
         module: "HERMES",
         access: ["doctor"],
-        icon: Send,
+        icon: ShareNetwork,
       },
     ],
   },
@@ -150,14 +221,6 @@ const RAW_NAV_GROUPS: readonly NavGroup[] = [
         access: ["admin", "cashier"],
         icon: Receipt,
       },
-      {
-        name: "Billing",
-        href: "/record/billing/patient",
-        module: "THEIA",
-        access: ["patient"],
-        icon: Receipt,
-        mobilePrimary: true,
-      },
     ],
   },
   {
@@ -170,7 +233,7 @@ const RAW_NAV_GROUPS: readonly NavGroup[] = [
         href: "/system-settings?cat=keywords",
         module: "ATHENA",
         access: ["admin", "doctor"],
-        icon: BrainCircuit,
+        icon: Brain,
       },
     ],
   },
@@ -198,21 +261,24 @@ const RAW_NAV_GROUPS: readonly NavGroup[] = [
         href: "/record/staffs",
         module: "AEGIS",
         access: ["admin", "doctor"],
-        icon: UserRound,
+        icon: User,
       },
       {
         name: "Settings",
         href: "/system-settings",
         module: "AEGIS",
         access: ["admin"],
-        icon: Settings,
+        icon: GearSix,
       },
     ],
   },
 ];
 
 export function getNavForRole(role: string): NavGroup[] {
-  const normalizedRole = role.toLowerCase();
+  const normalizedRole = role.trim().toLowerCase();
+  if (normalizedRole === "patient") {
+    return [];
+  }
   return RAW_NAV_GROUPS.map((group) => ({
     ...group,
     items: group.items.filter((item) => item.access.includes(normalizedRole)),
@@ -260,7 +326,7 @@ export function isNavItemActive(
     return false;
   }
   if (href === "/") {
-    const roleRoot = role ? `/${role.toLowerCase()}` : null;
+    const roleRoot = role ? `/${role.trim().toLowerCase()}` : null;
     return pathname === "/" || (roleRoot !== null && pathname === roleRoot);
   }
   return pathname === href || pathname.startsWith(`${href}/`);
@@ -285,10 +351,52 @@ const ROLE_ROOTS = new Set([
   "/cashier",
 ]);
 
+function resolvePatientTitle(pathname: string | null): string {
+  if (!pathname || pathname === "/" || pathname === "/patient") {
+    return "Home";
+  }
+  if (pathname === "/patient/self") return "My Health";
+  if (pathname.startsWith("/patient/registration")) return "Registration";
+  if (pathname.startsWith("/record/appointments/")) return "Appointment Detail";
+  if (pathname.startsWith("/record/appointments")) return "Appointments";
+  if (pathname.startsWith("/record/billing/patient")) return "Billing";
+  if (pathname.startsWith("/record/payments/") || pathname.startsWith("/payment/")) {
+    return "Payment Detail";
+  }
+  const segments = pathname.split("/").filter(Boolean);
+  return formatSegment(segments[segments.length - 1] ?? "Home");
+}
+
 export function resolveBreadcrumb(
   pathname: string | null,
   role?: string
 ): ResolvedBreadcrumb {
+  const normalizedRole = role?.trim().toLowerCase();
+  if (normalizedRole === "patient") {
+    const title = resolvePatientTitle(pathname);
+    return {
+      module: null,
+      title,
+      trail: [title],
+    };
+  }
+
+  if (pathname === "/lab_technician") {
+    return {
+      module: "TRIAGE",
+      title: "Lab Workspace",
+      trail: ["HYGIEIA", "TRIAGE", "Lab Workspace"],
+    };
+  }
+
+  if (pathname === "/cashier") {
+    return {
+      module: "TRIAGE",
+      title: "Cashier Desk",
+      trail: ["HYGIEIA", "TRIAGE", "Cashier Desk"],
+    };
+  }
+
   if (!pathname || pathname === "/" || ROLE_ROOTS.has(pathname)) {
     return {
       module: "TRIAGE",
@@ -337,7 +445,10 @@ export function resolveBreadcrumb(
     };
   }
 
-  if (/^\/record\/payments\/[^/]+$/.test(pathname) || pathname.startsWith("/payment/")) {
+  if (
+    /^\/record\/payments\/[^/]+$/.test(pathname) ||
+    pathname.startsWith("/payment/")
+  ) {
     return {
       module: "THEIA",
       title: "Payment Detail",
@@ -345,7 +456,9 @@ export function resolveBreadcrumb(
     };
   }
 
-  const candidateGroups = role ? getNavForRole(role) : [...RAW_NAV_GROUPS];
+  const candidateGroups = normalizedRole
+    ? getNavForRole(normalizedRole)
+    : [...RAW_NAV_GROUPS];
   const allItems = candidateGroups
     .flatMap((group) => group.items)
     .filter((item) => item.href !== "/" && !item.href.includes("?"))

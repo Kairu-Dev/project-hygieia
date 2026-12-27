@@ -4,9 +4,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 let mockPathname = "/record/appointments";
 const signOutMock = vi.fn();
+const pushMock = vi.fn();
+const setThemeMock = vi.fn();
+let mockThemeState = { theme: "light", resolvedTheme: "light" };
 
 vi.mock("next/navigation", () => ({
   usePathname: () => mockPathname,
+  useRouter: () => ({ push: pushMock }),
 }));
 
 vi.mock("next/link", () => ({
@@ -36,7 +40,7 @@ vi.mock("@clerk/nextjs", () => ({
 }));
 
 vi.mock("next-themes", () => ({
-  useTheme: () => ({ theme: "light", setTheme: vi.fn() }),
+  useTheme: () => ({ ...mockThemeState, setTheme: setThemeMock }),
 }));
 
 import { AppShell } from "@/components/shell/app-shell";
@@ -45,6 +49,7 @@ describe("AppShell adaptive layout, dark clinical rail, and module breadcrumbs",
   beforeEach(() => {
     vi.clearAllMocks();
     mockPathname = "/record/appointments";
+    mockThemeState = { theme: "light", resolvedTheme: "light" };
     window.localStorage.clear();
   });
 
@@ -101,5 +106,73 @@ describe("AppShell adaptive layout, dark clinical rail, and module breadcrumbs",
     const sheet = screen.getByRole("dialog");
     expect(within(sheet).getByText("AEGIS")).toBeInTheDocument();
     expect(within(sheet).getByText("THEIA")).toBeInTheDocument();
+  });
+
+  it("renders calm daylight top pill nav with zero dark sidebar or Greek codenames for patients", () => {
+    mockPathname = "/patient";
+    render(
+      <AppShell role="patient">
+        <div>Patient Home</div>
+      </AppShell>
+    );
+
+    expect(
+      screen.queryByRole("complementary", { name: /Primary navigation/i })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("navigation", { name: /Patient navigation/i })
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("Home").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Appointments").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("My Health").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Billing").length).toBeGreaterThan(0);
+    expect(screen.queryByText("TRIAGE")).not.toBeInTheDocument();
+    expect(screen.queryByText("ASCLEPIUS")).not.toBeInTheDocument();
+    expect(screen.queryByText("THEIA")).not.toBeInTheDocument();
+  });
+
+  it("opens staff-only Command Palette with Ctrl+K and ignores Ctrl+K for patients", () => {
+    mockPathname = "/doctor";
+    const { unmount } = render(
+      <AppShell role="doctor">
+        <div>Doctor Home</div>
+      </AppShell>
+    );
+
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    const dialog = screen.getByRole("dialog");
+    const searchInput = within(dialog).getByLabelText("Search commands");
+    expect(searchInput).toBeInTheDocument();
+    expect(within(dialog).getByText("Referrals")).toBeInTheDocument();
+    expect(within(dialog).queryByText("Users")).not.toBeInTheDocument();
+
+    fireEvent.change(searchInput, { target: { value: "Referrals" } });
+    fireEvent.keyDown(searchInput, { key: "Enter" });
+    expect(pushMock).toHaveBeenCalledWith("/doctor/referral-management");
+
+    unmount();
+
+    mockThemeState = { theme: "system", resolvedTheme: "dark" };
+    mockPathname = "/doctor";
+    const { unmount: unmountDark } = render(
+      <AppShell role="doctor">
+        <div>Doctor Home</div>
+      </AppShell>
+    );
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    const darkDialog = screen.getByRole("dialog");
+    expect(within(darkDialog).getByText("Switch to Light Mode")).toBeInTheDocument();
+    fireEvent.click(within(darkDialog).getByText("Switch to Light Mode"));
+    expect(setThemeMock).toHaveBeenCalledWith("light");
+    unmountDark();
+
+    mockPathname = "/patient";
+    render(
+      <AppShell role="patient">
+        <div>Patient Home</div>
+      </AppShell>
+    );
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });

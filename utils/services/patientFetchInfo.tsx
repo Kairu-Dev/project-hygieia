@@ -3,7 +3,14 @@ import { logServerError } from "@/lib/logger";
 import { getMonth, format, startOfDay, startOfYear, endOfMonth } from "date-fns";
 import { daysOfWeek } from "..";
 
-type AppointmentStatus = "PENDING" | "SCHEDULED" | "COMPLETED" | "CANCELLED";
+type AppointmentStatus =
+  | "PENDING"
+  | "SCHEDULED"
+  | "CHECKED_IN"
+  | "IN_CONSULTATION"
+  | "COMPLETED"
+  | "CANCELLED"
+  | "NO_SHOW";
 
 interface Appointment {
   status: AppointmentStatus;
@@ -11,7 +18,15 @@ interface Appointment {
 }
 
 function isValidStatus(status: string): status is AppointmentStatus {
-  return ["PENDING", "SCHEDULED", "COMPLETED", "CANCELLED"].includes(status);
+  return [
+    "PENDING",
+    "SCHEDULED",
+    "CHECKED_IN",
+    "IN_CONSULTATION",
+    "COMPLETED",
+    "CANCELLED",
+    "NO_SHOW",
+  ].includes(status);
 }
 
 const initializeMonthlyData = () => {
@@ -60,8 +75,11 @@ export const processAppointments = async (appointments: Appointment[]) => {
     {
       PENDING: 0,
       SCHEDULED: 0,
+      CHECKED_IN: 0,
+      IN_CONSULTATION: 0,
       COMPLETED: 0,
       CANCELLED: 0,
+      NO_SHOW: 0,
     }
   );
 

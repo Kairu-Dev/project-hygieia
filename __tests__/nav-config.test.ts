@@ -54,7 +54,7 @@ describe("nav-config HYGIEIA subordinate modules, role visibility, and breadcrum
     expect(names).not.toContain("Doctors");
   });
 
-  it("includes Prisma enum roles lab_technician and cashier in navigation", () => {
+  it("includes Prisma enum roles lab_technician and cashier with dedicated workspaces", () => {
     const labNames = getNavForRole("lab_technician").flatMap((g) =>
       g.items.map((i) => i.name)
     );
@@ -62,10 +62,8 @@ describe("nav-config HYGIEIA subordinate modules, role visibility, and breadcrum
       g.items.map((i) => i.name)
     );
 
-    expect(labNames).toContain("Dashboard");
-    expect(labNames).toContain("Medical Records");
-    expect(cashierNames).toContain("Dashboard");
-    expect(cashierNames).toContain("Billing Overview");
+    expect(labNames).toEqual(["Lab Workspace", "Appointments", "Medical Records"]);
+    expect(cashierNames).toEqual(["Cashier Desk", "Appointments", "Billing Overview"]);
   });
 
   it("groups Nurse-scoped links strictly under TRIAGE and ASCLEPIUS", () => {
@@ -82,23 +80,21 @@ describe("nav-config HYGIEIA subordinate modules, role visibility, and breadcrum
     ]);
   });
 
-  it("groups Patient-scoped links under TRIAGE, ASCLEPIUS, and THEIA", () => {
-    const groups = getNavForRole("patient");
-    const moduleIds = groups.map((g) => g.module);
-    const names = groups.flatMap((g) => g.items.map((i) => i.name));
+  it("returns zero staff subordinate module groups for patient role", () => {
+    expect(getNavForRole("patient")).toEqual([]);
+  });
 
-    expect(moduleIds).toEqual<SubordinateModule[]>([
-      "TRIAGE",
-      "ASCLEPIUS",
-      "THEIA",
-    ]);
-    expect(names).toEqual([
-      "Dashboard",
-      "Appointments",
-      "Profile",
-      "Records",
-      "Billing",
-    ]);
+  it("resolves plain-English breadcrumbs with zero Greek codenames for patients", () => {
+    expect(resolveBreadcrumb("/record/appointments", "patient")).toEqual({
+      module: null,
+      title: "Appointments",
+      trail: ["Appointments"],
+    });
+    expect(resolveBreadcrumb("/record/billing/patient", "patient")).toEqual({
+      module: null,
+      title: "Billing",
+      trail: ["Billing"],
+    });
   });
 
   it("caps primary mobile bottom navigation at 4 items and groups overflow by subordinate module", () => {

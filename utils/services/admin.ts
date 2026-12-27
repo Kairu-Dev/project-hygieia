@@ -83,8 +83,11 @@ export async function getAdminDashboardStatistics() {
     const appointmentCounts = {
       PENDING: 0,
       SCHEDULED: 0,
+      CHECKED_IN: 0,
+      IN_CONSULTATION: 0,
       COMPLETED: 0,
       CANCELLED: 0,
+      NO_SHOW: 0,
     };
     let totalAppointments = 0;
 

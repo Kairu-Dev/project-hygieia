@@ -4,9 +4,13 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
+  --font-display: var(--font-display), var(--font-sans), system-ui, sans-serif;
   --font-sans: var(--font-sans), system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
 
+  --radius-bento: 1rem;
+  --radius-chip: 0.75rem;
+  --radius-control: 0.5rem;
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
@@ -46,36 +50,46 @@
   --color-status-info-foreground: var(--status-info-foreground);
 
   --color-rail-background: var(--rail-background);
+  --color-rail-surface: var(--rail-surface);
   --color-rail-foreground: var(--rail-foreground);
   --color-rail-muted: var(--rail-muted);
   --color-rail-border: var(--rail-border);
   --color-rail-accent: var(--rail-accent);
   --color-rail-active-bg: var(--rail-active-bg);
   --color-rail-active-fg: var(--rail-active-fg);
+
+  --color-scrub-doctor: var(--scrub-doctor);
+  --color-scrub-nurse: var(--scrub-nurse);
+  --color-scrub-medtech: var(--scrub-medtech);
+  --color-scrub-admin: var(--scrub-admin);
+  --color-scrub-cashier: var(--scrub-cashier);
+  --color-scrub-patient: var(--scrub-patient);
+  --color-scrub-patient-surface: var(--scrub-patient-surface);
+  --color-scrub-patient-text: var(--scrub-patient-text);
 }
 
 :root {
   color-scheme: light;
-  --background: oklch(0.985 0.004 255);
-  --surface-subtle: oklch(0.962 0.006 255);
-  --foreground: oklch(0.195 0.015 255);
-  --card: oklch(0.996 0.002 255);
-  --card-foreground: oklch(0.195 0.015 255);
-  --popover: oklch(0.996 0.002 255);
-  --popover-foreground: oklch(0.195 0.015 255);
-  --primary: oklch(0.495 0.165 255);
-  --primary-foreground: oklch(0.985 0.004 255);
+  --background: oklch(0.968 0.007 248);
+  --surface-subtle: oklch(0.984 0.003 248);
+  --foreground: oklch(0.208 0.042 266);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.208 0.042 266);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.208 0.042 266);
+  --primary: oklch(0.488 0.217 264);
+  --primary-foreground: oklch(0.984 0.003 248);
   --secondary: oklch(0.935 0.008 255);
   --secondary-foreground: oklch(0.240 0.015 255);
   --muted: oklch(0.945 0.006 255);
-  --muted-foreground: oklch(0.475 0.015 255);
+  --muted-foreground: oklch(0.446 0.043 257);
   --accent: oklch(0.935 0.012 255);
-  --accent-foreground: oklch(0.215 0.018 255);
+  --accent-foreground: oklch(0.208 0.042 266);
   --destructive: oklch(0.545 0.195 25);
-  --destructive-foreground: oklch(0.985 0.004 255);
-  --border: oklch(0.895 0.008 255);
-  --input: oklch(0.865 0.010 255);
-  --ring: oklch(0.550 0.160 255);
+  --destructive-foreground: oklch(0.984 0.003 248);
+  --border: oklch(0.929 0.013 255);
+  --input: oklch(0.869 0.022 253);
+  --ring: oklch(0.488 0.217 264);
   --radius: 0.5rem;
 
   --status-success: oklch(0.510 0.140 155);
@@ -91,37 +105,47 @@
   --status-info-subtle: oklch(0.955 0.022 240);
   --status-info-foreground: oklch(0.340 0.105 240);
 
-  --rail-background: oklch(0.195 0.014 255);
-  --rail-foreground: oklch(0.945 0.006 255);
-  --rail-muted: oklch(0.685 0.012 255);
-  --rail-border: oklch(0.285 0.014 255);
-  --rail-accent: oklch(0.265 0.016 255);
-  --rail-active-bg: oklch(0.275 0.045 255);
-  --rail-active-fg: oklch(0.750 0.135 255);
+  --rail-background: oklch(0.228 0.016 258);
+  --rail-surface: oklch(0.270 0.020 262);
+  --rail-foreground: oklch(0.968 0.007 248);
+  --rail-muted: oklch(0.704 0.040 257);
+  --rail-border: oklch(0.325 0.025 262);
+  --rail-accent: oklch(0.295 0.024 262);
+  --rail-active-bg: oklch(0.295 0.030 262);
+  --rail-active-fg: oklch(0.968 0.007 248);
+
+  --scrub-doctor: oklch(0.511 0.096 186);
+  --scrub-nurse: oklch(0.588 0.158 242);
+  --scrub-medtech: oklch(0.410 0.159 10);
+  --scrub-admin: oklch(0.379 0.146 266);
+  --scrub-cashier: oklch(0.446 0.043 257);
+  --scrub-patient: oklch(0.525 0.223 4);
+  --scrub-patient-surface: oklch(0.969 0.015 12);
+  --scrub-patient-text: oklch(0.455 0.188 13);
 }
 
 .dark {
   color-scheme: dark;
-  --background: oklch(0.155 0.010 255);
-  --surface-subtle: oklch(0.185 0.011 255);
-  --foreground: oklch(0.945 0.006 255);
-  --card: oklch(0.205 0.012 255);
-  --card-foreground: oklch(0.945 0.006 255);
-  --popover: oklch(0.205 0.012 255);
-  --popover-foreground: oklch(0.945 0.006 255);
-  --primary: oklch(0.665 0.150 255);
-  --primary-foreground: oklch(0.155 0.012 255);
-  --secondary: oklch(0.245 0.012 255);
+  --background: oklch(0.165 0.020 255);
+  --surface-subtle: oklch(0.208 0.042 266);
+  --foreground: oklch(0.968 0.007 248);
+  --card: oklch(0.228 0.016 258);
+  --card-foreground: oklch(0.968 0.007 248);
+  --popover: oklch(0.228 0.016 258);
+  --popover-foreground: oklch(0.968 0.007 248);
+  --primary: oklch(0.707 0.149 255);
+  --primary-foreground: oklch(0.165 0.020 255);
+  --secondary: oklch(0.270 0.020 262);
   --secondary-foreground: oklch(0.920 0.006 255);
-  --muted: oklch(0.230 0.011 255);
-  --muted-foreground: oklch(0.685 0.012 255);
-  --accent: oklch(0.255 0.016 255);
-  --accent-foreground: oklch(0.945 0.006 255);
+  --muted: oklch(0.255 0.018 260);
+  --muted-foreground: oklch(0.704 0.040 257);
+  --accent: oklch(0.285 0.022 262);
+  --accent-foreground: oklch(0.968 0.007 248);
   --destructive: oklch(0.675 0.180 25);
-  --destructive-foreground: oklch(0.155 0.012 255);
-  --border: oklch(0.285 0.012 255);
-  --input: oklch(0.320 0.014 255);
-  --ring: oklch(0.680 0.145 255);
+  --destructive-foreground: oklch(0.165 0.020 255);
+  --border: oklch(0.325 0.025 262);
+  --input: oklch(0.380 0.028 262);
+  --ring: oklch(0.707 0.149 255);
 
   --status-success: oklch(0.690 0.140 155);
   --status-success-subtle: oklch(0.240 0.045 155);
@@ -136,13 +160,23 @@
   --status-info-subtle: oklch(0.245 0.045 240);
   --status-info-foreground: oklch(0.855 0.095 240);
 
-  --rail-background: oklch(0.135 0.010 255);
-  --rail-foreground: oklch(0.945 0.006 255);
-  --rail-muted: oklch(0.665 0.012 255);
-  --rail-border: oklch(0.245 0.012 255);
-  --rail-accent: oklch(0.215 0.014 255);
-  --rail-active-bg: oklch(0.245 0.045 255);
-  --rail-active-fg: oklch(0.750 0.135 255);
+  --rail-background: oklch(0.185 0.015 258);
+  --rail-surface: oklch(0.238 0.018 262);
+  --rail-foreground: oklch(0.968 0.007 248);
+  --rail-muted: oklch(0.704 0.040 257);
+  --rail-border: oklch(0.295 0.022 262);
+  --rail-accent: oklch(0.270 0.022 262);
+  --rail-active-bg: oklch(0.270 0.026 262);
+  --rail-active-fg: oklch(0.968 0.007 248);
+
+  --scrub-doctor: oklch(0.620 0.110 186);
+  --scrub-nurse: oklch(0.680 0.150 242);
+  --scrub-medtech: oklch(0.575 0.175 10);
+  --scrub-admin: oklch(0.610 0.160 266);
+  --scrub-cashier: oklch(0.650 0.040 257);
+  --scrub-patient: oklch(0.690 0.195 4);
+  --scrub-patient-surface: oklch(0.260 0.060 8);
+  --scrub-patient-text: oklch(0.880 0.080 12);
 }
 
 @layer base {
@@ -153,6 +187,12 @@
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "cv01" 1, "ss01" 1;
+  }
+
+  h1,
+  h2,
+  .font-display {
+    font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -173,12 +213,16 @@
     font-variant-numeric: tabular-nums;
   }
 
+  .bento-panel {
+    @apply h-fit rounded-2xl border border-border bg-card;
+  }
+
   .header {
-    @apply text-2xl font-semibold tracking-tight md:text-3xl;
+    @apply font-display text-2xl font-semibold tracking-tight md:text-3xl;
   }
 
   .sub-header {
-    @apply text-lg font-semibold tracking-tight md:text-xl;
+    @apply font-display text-lg font-semibold tracking-tight md:text-xl;
   }
 
   .container {
@@ -210,15 +254,15 @@
   }
 
   .stat-card {
-    @apply flex flex-1 flex-col gap-4 rounded-lg border border-border bg-card p-5;
+    @apply flex flex-1 flex-col gap-4 rounded-2xl border border-border bg-card p-5;
   }
 
   .status-badge {
-    @apply inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium;
+    @apply inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap;
   }
 
   .data-table {
-    @apply z-10 w-full overflow-hidden rounded-lg border border-border bg-card;
+    @apply z-10 w-full overflow-hidden rounded-2xl border border-border bg-card;
   }
 
   .table-actions {
@@ -253,7 +297,7 @@
 .react-datepicker__current-month,
 .react-datepicker__day-name,
 .react-datepicker__day,
-.react-datepicker-time__header {
+.react-datepicker__time__header {
   background-color: var(--popover);
   border-color: var(--border);
   color: var(--popover-foreground);
@@ -284,4 +328,36 @@
 
 .PhoneInputInput::placeholder {
   color: color-mix(in oklch, var(--muted-foreground) 55%, transparent);
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    color-scheme: light !important;
+  }
+
+  .print-hidden,
+  nav,
+  aside {
+    display: none !important;
+  }
+
+  main,
+  .print-expand {
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  .bento-panel,
+  .data-table,
+  .stat-card {
+    box-shadow: none !important;
+    border-color: #cbd5e1 !important;
+    break-inside: avoid;
+  }
 }

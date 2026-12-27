@@ -41,15 +41,51 @@ enum Gender {
 enum AppointmentStatus {
   PENDING
   SCHEDULED
+  CHECKED_IN
+  IN_CONSULTATION
   CANCELLED
   COMPLETED
+  NO_SHOW
 }
-
-
 
 enum PaymentMethod {
   CASH
   CARD
+  GCASH
+  MAYA
+  BANK_TRANSFER
+}
+
+enum ProblemStatus {
+  ACTIVE
+  CHRONIC
+  RESOLVED
+}
+
+enum LabUrgency {
+  STAT
+  URGENT
+  ROUTINE
+}
+
+enum DiscountType {
+  NONE
+  SENIOR_CITIZEN
+  PWD
+  CLINIC
+}
+
+enum BodyFindingSeverity {
+  LOW
+  MODERATE
+  HIGH
+  CRITICAL
+}
+
+enum PrescriptionStatus {
+  ACTIVE
+  COMPLETED
+  DISCONTINUED
 }
 
 enum PaymentStatus {
@@ -147,7 +183,15 @@ model Referral {
   // Relation to medical record (if needed)
   related_medical_record_id Int?
   related_medical_record    MedicalRecords? @relation(fields: [related_medical_record_id], references: [id])
-  
+
+  // Consent-gated portable referral sharing
+  pinned_lab_ids            Int[]           @default([])
+  pinned_finding_ids        String[]        @default([])
+  share_token               String?         @unique
+  share_pin_hash            String?
+  share_expires_at          DateTime?
+  patient_consent_at        DateTime?
+
   @@index([patient_id])
   @@index([referring_doctor_id])
   @@index([referred_to_doctor_id])
@@ -185,6 +229,10 @@ model Patient {
   payments                 Payment[]
   ratings                  Rating[]
   priorityAssessments      PriorityAssessment[]
+  diagnoses                Diagnosis[]
+  bodyFindings             BodyFinding[]
+  prescriptions            Prescription[]
+  immunizations            Immunization[]
 
   created_at               DateTime @default(now())
   updated_at               DateTime @updatedAt
@@ -211,7 +259,8 @@ model Doctor {
   working_days          WorkingDays[]
   appointments          Appointment[]
   ratings               Rating[]
-  diagnosis             Diagnosis[] 
+  diagnosis             Diagnosis[]
+  prescriptions         Prescription[]
 
   created_at            DateTime @default(now())
   updated_at            DateTime @updatedAt
@@ -258,6 +307,7 @@ model Staff {
     
   // New relation to track appointments booked by this staff member
   bookedAppointments Appointment[]
+  verifiedLabTests   LabTest[] @relation("VerifiedLabTests")
 }
 
 model Appointment {
@@ -275,7 +325,9 @@ model Appointment {
   priority_level    PriorityLevel @default(NORMAL)
   priority_score    Int @default(0)       // 0-100 score
   priority_override Boolean @default(false)   // Indicates if priority was manually set
-  
+  override_reason   String?
+  checked_in_at     DateTime?
+
   patient           Patient  @relation(fields: [patient_id], references: [id], onDelete: Cascade)
   doctor            Doctor   @relation(fields: [doctor_id], references: [id], onDelete: Cascade)
   bookedByStaff     Staff?   @relation(fields: [booked_by], references: [id])
@@ -329,25 +381,49 @@ model Payment {
   bill_id         Int?
   patient_id      String
   appointment_id  Int @unique
-  bill_date       DateTime
-  payment_date    DateTime
-  discount        Float
-  total_amount    Float
-  amount_paid     Float
+  bill_date          DateTime
+  payment_date       DateTime?
+  discount           Float
+  total_amount       Float
+  amount_paid        Float
 
-  payment_method  PaymentMethod @default(CASH)
-  status          PaymentStatus @default(UNPAID)
-  receipt_number  Int @default(autoincrement())
+  payment_method     PaymentMethod @default(CASH)
+  status             PaymentStatus @default(UNPAID)
+  receipt_number     Int @default(autoincrement())
 
-  appointment     Appointment @relation(fields: [appointment_id], references: [id], onDelete: Cascade)
-  patient         Patient  @relation(fields: [patient_id], references: [id], onDelete: Cascade)
-  bills           PatientBills[]
+  // Statutory Philippine e-SOA fields
+  soa_number         String? @unique
+  discount_type      DiscountType @default(NONE)
+  osca_pwd_id        String?
+  vat_exempt_amount  Float @default(0)
+  philhealth_amount  Float @default(0)
+  hmo_provider       String?
+  hmo_loa_number     String?
+  hmo_covered_amount Float @default(0)
 
-  created_at      DateTime @default(now())
+  appointment        Appointment @relation(fields: [appointment_id], references: [id], onDelete: Cascade)
+  patient            Patient  @relation(fields: [patient_id], references: [id], onDelete: Cascade)
+  bills              PatientBills[]
+  tenders            PaymentTender[]
+
+  created_at         DateTime @default(now())
   updated_at      DateTime @updatedAt
 
   @@index([patient_id])
   @@index([status, bill_date])
+}
+
+model PaymentTender {
+  id           Int           @id @default(autoincrement())
+  payment_id   Int
+  payment      Payment       @relation(fields: [payment_id], references: [id], onDelete: Cascade)
+  method       PaymentMethod
+  amount       Float
+  reference_no String?
+  paid_at      DateTime      @default(now())
+  created_at   DateTime      @default(now())
+
+  @@index([payment_id])
 }
 
 model PatientBills {
@@ -369,22 +445,34 @@ model PatientBills {
 }
 
 model LabTest {
-  id            Int   @id @default(autoincrement())
-  record_id     Int
-  test_date     DateTime
-  result        String
-  status        String
-  notes         String?
-  service_id    Int
-  services      Services @relation(fields: [service_id], references: [id])
+  id              Int        @id @default(autoincrement())
+  record_id       Int
+  test_date       DateTime
+  result          String?
+  status          String
+  notes           String?
+  unit            String?
+  norm_min        Float?
+  norm_max        Float?
+  urgency         LabUrgency @default(ROUTINE)
+  specimen_status String     @default("PENDING_COLLECTION")
+  ordered_by_id   String?
+  verified_by_id  String?
+  verified_by     Staff?     @relation("VerifiedLabTests", fields: [verified_by_id], references: [id])
+  verified_at     DateTime?
+  is_flagged      Boolean    @default(false)
+  service_id      Int
+  services        Services   @relation(fields: [service_id], references: [id])
 
-  medical_record MedicalRecords  @relation(fields: [record_id], references: [id], onDelete: Cascade)
+  medical_record  MedicalRecords @relation(fields: [record_id], references: [id], onDelete: Cascade)
 
-  created_at    DateTime @default(now())
-  updated_at    DateTime @updatedAt
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
 
   @@index([record_id])
   @@index([service_id])
+  @@index([status, urgency])
+  @@index([verified_by_id])
 }
 
 model MedicalRecords {
@@ -403,6 +491,7 @@ model MedicalRecords {
  
   vital_signs     VitalSigns[]
   diagnosis       Diagnosis[]
+  prescriptionsList Prescription[]
 
   created_at      DateTime @default(now())
   updated_at      DateTime @updatedAt
@@ -436,25 +525,92 @@ model VitalSigns {
 }
 
 model Diagnosis {
-  id              Int      @id @default(autoincrement())
-  patient_id      String
-  medical_id      Int
-  doctor_id       String
-  doctor          Doctor    @relation(fields: [doctor_id], references: [id])
-  symptoms        String    
-  diagnosis       String    
-  notes           String?   
-  prescribed_medications String?   
-  follow_up_plan   String?
+  id                     Int           @id @default(autoincrement())
+  patient_id             String
+  patient                Patient       @relation(fields: [patient_id], references: [id], onDelete: Cascade)
+  medical_id             Int
+  doctor_id              String
+  doctor                 Doctor        @relation(fields: [doctor_id], references: [id])
+  icd10_code             String?
+  status                 ProblemStatus @default(ACTIVE)
+  symptoms               String
+  diagnosis              String
+  notes                  String?
+  prescribed_medications String?
+  follow_up_plan         String?
 
-  medical          MedicalRecords @relation(fields: [medical_id ], references: [id], onDelete: Cascade)
+  medical                MedicalRecords @relation(fields: [medical_id], references: [id], onDelete: Cascade)
+  bodyFindings           BodyFinding[]
 
-  created_at       DateTime  @default(now())
-  updated_at       DateTime  @updatedAt
+  created_at             DateTime @default(now())
+  updated_at             DateTime @updatedAt
 
   @@index([patient_id])
   @@index([medical_id])
   @@index([doctor_id])
+}
+
+model BodyFinding {
+  id           String              @id @default(cuid())
+  patient_id   String
+  patient      Patient             @relation(fields: [patient_id], references: [id], onDelete: Cascade)
+  author_id    String
+  diagnosis_id Int?
+  diagnosis    Diagnosis?          @relation(fields: [diagnosis_id], references: [id], onDelete: SetNull)
+  label        String
+  body_region  String
+  coord_x      Float
+  coord_y      Float
+  coord_z      Float
+  severity     BodyFindingSeverity @default(MODERATE)
+  status       ProblemStatus       @default(ACTIVE)
+  notes        String?
+  created_at   DateTime            @default(now())
+  updated_at   DateTime            @updatedAt
+
+  @@index([patient_id, status])
+  @@index([diagnosis_id])
+}
+
+model Prescription {
+  id            Int                @id @default(autoincrement())
+  patient_id    String
+  patient       Patient            @relation(fields: [patient_id], references: [id], onDelete: Cascade)
+  doctor_id     String
+  doctor        Doctor             @relation(fields: [doctor_id], references: [id])
+  medical_id    Int
+  medical       MedicalRecords     @relation(fields: [medical_id], references: [id], onDelete: Cascade)
+  drug_name     String
+  dosage        String
+  route         String?
+  morning       Boolean            @default(false)
+  afternoon     Boolean            @default(false)
+  evening       Boolean            @default(false)
+  night         Boolean            @default(false)
+  prn           Boolean            @default(false)
+  duration_days Int?
+  instructions  String?
+  status        PrescriptionStatus @default(ACTIVE)
+  created_at    DateTime           @default(now())
+  updated_at    DateTime           @updatedAt
+
+  @@index([patient_id, status])
+  @@index([medical_id])
+  @@index([doctor_id])
+}
+
+model Immunization {
+  id              Int      @id @default(autoincrement())
+  patient_id      String
+  patient         Patient  @relation(fields: [patient_id], references: [id], onDelete: Cascade)
+  vaccine_name    String
+  dose_number     Int      @default(1)
+  administered_at DateTime
+  notes           String?
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  @@index([patient_id, administered_at])
 }
 
 model AuditLog {

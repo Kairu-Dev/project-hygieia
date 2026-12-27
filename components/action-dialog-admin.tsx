@@ -12,7 +12,7 @@ import {
 import { useRouter } from "next/navigation";
 import { Button } from "./ui/button";
 import { Trash2 } from "lucide-react";
-import { FaQuestion } from "react-icons/fa6";
+import { Question } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { deleteDataById } from "@/app/actions/general";
 import { ProfileImage } from "./profile-image";
@@ -75,7 +75,7 @@ export const ActionDialog = ({
           <div className="flex flex-col items-center justify-center py-2 text-center">
             <DialogTitle className="flex flex-col items-center gap-3">
               <div className="rounded-full bg-status-danger-subtle p-3 text-status-danger-foreground">
-                <FaQuestion className="h-6 w-6" aria-hidden="true" />
+                <Question className="h-6 w-6" weight="bold" aria-hidden="true" />
               </div>
               <span className="text-lg font-semibold text-foreground">
                 Delete Confirmation

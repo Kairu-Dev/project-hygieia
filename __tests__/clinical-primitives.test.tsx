@@ -1,93 +1,149 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { Users } from "lucide-react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import {
+  BentoPanel,
+  DataTableShell,
+  EmptyState,
+  KeyValueGrid,
+  KpiStrip,
+  PageHeader,
+  StatusBadge,
+  UserCell,
+  WorkspaceTabs,
+} from "@/components/primitives";
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn() }),
-  usePathname: () => "/record/appointments",
-  useSearchParams: () => new URLSearchParams(""),
-}));
-
-import StatCard from "@/components/stat-card";
-import AppointmentStatusIndicator from "@/components/appointment-status-indicator";
-import AppointmentPriorityIndicator from "@/components/AppointmentPriorityIndicator";
-import { NoDataFound } from "@/components/no-data-found";
-import { Pagination } from "@/components/pagination";
-import { ProfileImage } from "@/components/profile-image";
-
-describe("Clinical dashboard and status primitives", () => {
-  it("renders StatCard with tabular clinical numerals and visible link", () => {
+describe("Clinical UI primitives", () => {
+  it("renders PageHeader with display title, subtitle, badge, and actions", () => {
     render(
-      <StatCard
-        title="Patients"
-        icon={Users}
-        note="Total registered patients"
-        value={1248}
-        link="/record/patients"
+      <PageHeader
+        title="Lab Workspace"
+        subtitle="Pending specimen queue"
+        badge={<StatusBadge variant="scrub-medtech">MedTech</StatusBadge>}
+        actions={<button type="button">Order Lab</button>}
       />
     );
 
-    const link = screen.getByRole("link", { name: /see details for patients/i });
-    expect(link).toHaveAttribute("href", "/record/patients");
-    expect(screen.getByText("1,248")).toHaveClass("font-clinical");
-    expect(screen.getByText("Total registered patients")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Lab Workspace" })).toBeInTheDocument();
+    expect(screen.getByText("Pending specimen queue")).toBeInTheDocument();
+    expect(screen.getByText("MedTech")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Order Lab" })).toBeInTheDocument();
   });
 
-  it("renders semantic status indicators for every AppointmentStatus", () => {
-    const statuses = [
-      { status: "PENDING" as const, label: "Pending" },
-      { status: "SCHEDULED" as const, label: "Scheduled" },
-      { status: "COMPLETED" as const, label: "Completed" },
-      { status: "CANCELLED" as const, label: "Cancelled" },
-    ];
+  it("renders BentoPanel with soft bento radius and optional divided mode", () => {
+    const { container } = render(
+      <BentoPanel title="Active Orders" subtitle="Today" divided>
+        <div>Order A</div>
+        <div>Order B</div>
+      </BentoPanel>
+    );
 
-    const { rerender } = render(<AppointmentStatusIndicator status="PENDING" />);
-    for (const { status, label } of statuses) {
-      rerender(<AppointmentStatusIndicator status={status} />);
-      expect(screen.getByText(label)).toBeInTheDocument();
-    }
+    const section = container.querySelector("section");
+    expect(section).toHaveClass("rounded-2xl", "h-fit");
+    expect(screen.getByText("Active Orders")).toBeInTheDocument();
+    expect(container.querySelector(".divide-y")).toBeInTheDocument();
   });
 
-  it("renders priority indicator with accessible progressbar and override badge", () => {
+  it("renders KpiStrip with clinical tabular monospace values", () => {
     render(
-      <AppointmentPriorityIndicator
-        priorityLevel="EMERGENCY"
-        priorityScore={92}
-        priorityOverride={true}
+      <KpiStrip
+        columns={2}
+        items={[
+          { label: "Pending Labs", value: 14, meta: "3 STAT" },
+          { label: "Unpaid e-SOA", value: "₱12,400.00" },
+        ]}
       />
     );
 
-    expect(screen.getByText("Emergency")).toBeInTheDocument();
-    expect(screen.getByText("Override")).toBeInTheDocument();
-    expect(screen.getByRole("progressbar", { name: /priority score 92/i })).toHaveAttribute(
-      "aria-valuenow",
-      "92"
+    expect(screen.getByText("Pending Labs")).toBeInTheDocument();
+    expect(screen.getByText("14")).toHaveClass("font-clinical");
+    expect(screen.getByText("₱12,400.00")).toHaveClass("font-clinical");
+  });
+
+  it("supports keyboard arrow navigation on WorkspaceTabs", () => {
+    const onTabChange = vi.fn();
+    render(
+      <WorkspaceTabs
+        activeTab="overview"
+        onTabChange={onTabChange}
+        tabs={[
+          { id: "overview", label: "Overview" },
+          { id: "labs", label: "Labs", count: 4 },
+          { id: "rx", label: "Prescriptions", disabled: true },
+        ]}
+      />
     );
+
+    const overviewTab = screen.getByRole("tab", { name: "Overview" });
+    expect(overviewTab).toHaveAttribute("aria-selected", "true");
+
+    fireEvent.keyDown(overviewTab, { key: "ArrowRight" });
+    expect(onTabChange).toHaveBeenCalledWith("labs");
   });
 
-  it("renders NoDataFound fallback and custom note", () => {
-    const { rerender } = render(<NoDataFound />);
-    expect(screen.getByText("No records found")).toBeInTheDocument();
-
-    rerender(<NoDataFound note="No matching appointments" />);
-    expect(screen.getByText("No matching appointments")).toBeInTheDocument();
-  });
-
-  it("renders Pagination range cleanly and hides when totalRecords is zero", () => {
-    const { container, rerender } = render(
-      <Pagination totalRecords={0} currentPage={1} totalPages={0} limit={10} />
+  it("renders DataTableShell empty state and pagination summary", () => {
+    const onNextPage = vi.fn();
+    render(
+      <DataTableShell
+        isEmpty
+        emptyState={
+          <EmptyState
+            title="No pending labs"
+            description="Orders placed by doctors appear here."
+            action={<button type="button">Refresh</button>}
+          />
+        }
+        pagination={{
+          page: 1,
+          pageSize: 10,
+          totalItems: 25,
+          onPrevPage: vi.fn(),
+          onNextPage,
+        }}
+      >
+        <table>
+          <tbody />
+        </table>
+      </DataTableShell>
     );
-    expect(container.firstChild).toBeNull();
 
-    rerender(<Pagination totalRecords={25} currentPage={2} totalPages={3} limit={10} />);
-    expect(screen.getByText(/Showing 11–20 of 25/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Previous" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
+    expect(screen.getByText("No pending labs")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Refresh" })).toBeInTheDocument();
+    expect(screen.getByText("Showing 1-10 of 25 · Page 1 of 3")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(onNextPage).toHaveBeenCalledTimes(1);
   });
 
-  it("renders ProfileImage initials when no URL is supplied", () => {
-    render(<ProfileImage name="Kyle Soliman" />);
-    expect(screen.getByText("KS")).toBeInTheDocument();
+  it("renders UserCell with Hospital Scrub ring accent and initials fallback", () => {
+    const { container } = render(
+      <UserCell name="Dr. Elena Santos" meta="MD-10492" scrubTone="doctor" />
+    );
+
+    expect(screen.getByText("Dr. Elena Santos")).toBeInTheDocument();
+    expect(screen.getByText("MD-10492")).toHaveClass("font-clinical");
+    expect(screen.getByText("ES")).toBeInTheDocument();
+    expect(container.querySelector(".ring-scrub-doctor")).toBeInTheDocument();
+  });
+
+  it("renders KeyValueGrid with mono values and StatusBadge variants", () => {
+    render(
+      <>
+        <KeyValueGrid
+          columns={2}
+          items={[
+            { label: "SOA No.", value: "SOA-2026-0042", mono: true },
+            { label: "Discount", value: <StatusBadge variant="info" dot>Senior Citizen</StatusBadge> },
+          ]}
+        />
+        <StatusBadge variant="danger">STAT</StatusBadge>
+        <StatusBadge variant="scrub-patient">Patient</StatusBadge>
+      </>
+    );
+
+    expect(screen.getByText("SOA-2026-0042")).toHaveClass("font-clinical");
+    expect(screen.getByText("Senior Citizen").parentElement).toHaveClass("whitespace-nowrap");
+    expect(screen.getByText("STAT")).toBeInTheDocument();
+    expect(screen.getByText("Patient")).toBeInTheDocument();
   });
 });
