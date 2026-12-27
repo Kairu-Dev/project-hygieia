@@ -19,13 +19,21 @@ export interface AllergyConflictBannerProps {
   className?: string;
 }
 
+export function normalizeAllergies(allergies?: string | null): string | null {
+  const normalized = (allergies ?? "").trim();
+  if (NO_ALLERGY_VALUES.has(normalized.toLowerCase())) {
+    return null;
+  }
+  return normalized;
+}
+
 export function AllergyConflictBanner({
   allergies,
   contextLabel = "Review before prescribing or administering medications.",
   className,
 }: AllergyConflictBannerProps) {
-  const normalized = (allergies ?? "").trim();
-  if (NO_ALLERGY_VALUES.has(normalized.toLowerCase())) {
+  const normalized = normalizeAllergies(allergies);
+  if (!normalized) {
     return null;
   }
 

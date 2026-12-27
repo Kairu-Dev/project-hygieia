@@ -14,6 +14,7 @@ import {
   appointmentAction,
   overrideAppointmentPriority,
 } from "@/app/actions/appointment";
+import { normalizeAllergies } from "@/components/clinical/allergy-conflict-banner";
 import {
   EmptyState,
   StatusBadge,
@@ -130,12 +131,7 @@ export function ShiftCockpitQueue({ items }: { items: ShiftQueueItem[] }) {
       <div className="divide-y divide-border">
         {items.map((item) => {
           const fullName = `${item.patient.first_name} ${item.patient.last_name}`;
-          const hasAllergy = Boolean(
-            item.patient.allergies &&
-              !["none", "nka", "nkda", ""].includes(
-                item.patient.allergies.trim().toLowerCase()
-              )
-          );
+          const hasAllergy = Boolean(normalizeAllergies(item.patient.allergies));
           const conditionLabel =
             item.priorityAssessment?.condition || item.note || item.type;
 

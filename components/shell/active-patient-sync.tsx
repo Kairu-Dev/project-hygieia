@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { normalizeAllergies } from "@/components/clinical/allergy-conflict-banner";
 import {
   useActivePatient,
   type ActivePatientSummary,
@@ -16,7 +17,13 @@ export function ActivePatientSync({
   const { setActivePatient } = useActivePatient();
 
   React.useEffect(() => {
-    setActivePatient({ id, fullName, mrn, ageSex, allergies });
+    setActivePatient({
+      id,
+      fullName,
+      mrn,
+      ageSex,
+      allergies: normalizeAllergies(allergies),
+    });
     return () => {
       setActivePatient(null);
     };

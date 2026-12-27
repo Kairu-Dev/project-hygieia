@@ -155,6 +155,12 @@ export async function appointmentAction(
   }
 }
 
+const PRIORITY_SCORE_FLOOR: Record<PriorityLevel, number> = {
+  NORMAL: 0,
+  URGENT: 60,
+  EMERGENCY: 90,
+};
+
 export async function overrideAppointmentPriority(input: {
   id: string | number;
   priority_level: PriorityLevel;
@@ -174,10 +180,21 @@ export async function overrideAppointmentPriority(input: {
       };
     }
 
+    const existing = await db.appointment.findUnique({
+      where: { id: parsed.data.id },
+      select: { priority_score: true },
+    });
+    const floor = PRIORITY_SCORE_FLOOR[parsed.data.priority_level];
+    const nextScore =
+      parsed.data.priority_level === "NORMAL"
+        ? Math.min(existing?.priority_score ?? 0, 59)
+        : Math.max(existing?.priority_score ?? 0, floor);
+
     const updated = await db.appointment.update({
       where: { id: parsed.data.id },
       data: {
         priority_level: parsed.data.priority_level,
+        priority_score: nextScore,
         priority_override: true,
         override_reason: parsed.data.override_reason,
       },

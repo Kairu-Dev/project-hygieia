@@ -170,7 +170,7 @@ function CreateReferralForm({
 
     setSubmitting(true);
     try {
-      const refNum = `REF-${Date.now().toString().slice(-6)}`;
+      const refNum = `REF-${Date.now().toString(36).toUpperCase()}-${crypto.randomUUID().slice(0, 4).toUpperCase()}`;
       const res = await createReferral({
         referral_number: refNum,
         patient_id: trimmedPatient,

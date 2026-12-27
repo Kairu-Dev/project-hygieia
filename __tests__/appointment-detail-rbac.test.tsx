@@ -156,4 +156,29 @@ describe("07-full-functional-e2e-coverage: AppointmentDetailsPage clinical overv
     expect(mockGetOverview).toHaveBeenCalledWith("patient_1");
     expect(screen.getByTestId("clinical-overview")).toBeInTheDocument();
   });
+
+  it.each(["lab_technician", "cashier"])(
+    "blocks vitals and diagnosis panels for %s even when requested via query param",
+    async (role) => {
+      mockGetRole.mockResolvedValue(role);
+      const { unmount } = render(
+        await AppointmentDetailsPage({
+          params: Promise.resolve({ id: "42" }),
+          searchParams: Promise.resolve({ category: "vitals" }),
+        })
+      );
+      expect(screen.queryByTestId("vital-signs")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("chart-container")).not.toBeInTheDocument();
+      unmount();
+
+      render(
+        await AppointmentDetailsPage({
+          params: Promise.resolve({ id: "42" }),
+          searchParams: Promise.resolve({ category: "diagnosis" }),
+        })
+      );
+      expect(screen.queryByTestId("diagnosis-container")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("medical-history")).not.toBeInTheDocument();
+    }
+  );
 });

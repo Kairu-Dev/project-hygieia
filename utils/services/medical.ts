@@ -228,6 +228,8 @@ function summarizeVitals(
 export const getVitalSignData = async (
   id: string
 ): Promise<VitalSignSeriesResult> => {
+  await requirePatientOwnershipOrRoles(id, ["admin", "doctor", "nurse"]);
+
   const sevenDaysAgo = new Date();
   sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
 

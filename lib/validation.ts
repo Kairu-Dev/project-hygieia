@@ -212,16 +212,22 @@ export const PatientFormSchema = z.object({
           })
           .min(20, "Diastolic BP must be at least 20 mmHg")
           .max(160, "Diastolic BP must be at most 160 mmHg"),
-        respiratory_rate: z.coerce
-          .number()
-          .min(4, "Respiratory rate must be at least 4 breaths/min")
-          .max(60, "Respiratory rate must be at most 60 breaths/min")
-          .optional(),
-        oxygen_saturation: z.coerce
-          .number()
-          .min(50, "SpO2 must be at least 50%")
-          .max(100, "SpO2 cannot exceed 100%")
-          .optional(),
+        respiratory_rate: z.preprocess(
+          (val) => (val === "" || val === null ? undefined : val),
+          z.coerce
+            .number()
+            .min(4, "Respiratory rate must be at least 4 breaths/min")
+            .max(60, "Respiratory rate must be at most 60 breaths/min")
+            .optional()
+        ),
+        oxygen_saturation: z.preprocess(
+          (val) => (val === "" || val === null ? undefined : val),
+          z.coerce
+            .number()
+            .min(50, "SpO2 must be at least 50%")
+            .max(100, "SpO2 cannot exceed 100%")
+            .optional()
+        ),
         weight: z.coerce
           .number({ error: "Enter recorded weight (Kg)" })
           .positive("Weight must be positive")
@@ -261,7 +267,10 @@ export const PatientFormSchema = z.object({
 
     export const BodyFindingSchema = z.object({
       patient_id: z.string().trim().min(1, "Patient ID is required"),
-      diagnosis_id: z.coerce.number().int().positive().optional(),
+      diagnosis_id: z.preprocess(
+        (val) => (val === "" || val === null ? undefined : val),
+        z.coerce.number().int().positive().optional()
+      ),
       label: z.string().trim().min(2, "Finding label is required").max(120),
       body_region: z.string().trim().min(2, "Body region is required").max(80),
       coord_x: z.coerce.number().finite().default(0),
@@ -284,7 +293,10 @@ export const PatientFormSchema = z.object({
       evening: z.boolean().default(false),
       night: z.boolean().default(false),
       prn: z.boolean().default(false),
-      duration_days: z.coerce.number().int().positive().max(365).optional(),
+      duration_days: z.preprocess(
+        (val) => (val === "" || val === null ? undefined : val),
+        z.coerce.number().int().positive().max(365).optional()
+      ),
       instructions: z.string().trim().max(500).optional(),
       status: z.enum(["ACTIVE", "COMPLETED", "DISCONTINUED"]).default("ACTIVE"),
     });
@@ -297,8 +309,14 @@ export const PatientFormSchema = z.object({
         urgency: z.enum(["STAT", "URGENT", "ROUTINE"]).default("ROUTINE"),
         notes: z.string().trim().max(1000).optional(),
         unit: z.string().trim().max(40).optional(),
-        norm_min: z.coerce.number().finite().optional(),
-        norm_max: z.coerce.number().finite().optional(),
+        norm_min: z.preprocess(
+          (val) => (val === "" || val === null ? undefined : val),
+          z.coerce.number().finite().optional()
+        ),
+        norm_max: z.preprocess(
+          (val) => (val === "" || val === null ? undefined : val),
+          z.coerce.number().finite().optional()
+        ),
       })
       .refine(
         (data) =>

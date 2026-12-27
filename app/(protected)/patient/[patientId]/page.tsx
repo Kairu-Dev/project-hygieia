@@ -24,6 +24,7 @@ import {
 import { ProfileImage } from "@/components/profile-image";
 import { ActivePatientSync } from "@/components/shell/active-patient-sync";
 import { Button } from "@/components/ui/button";
+import { getRoleHomePath } from "@/lib/routes";
 import { calculateAge } from "@/utils";
 import { getRole } from "@/utils/roles";
 import { getPatientClinicalOverview } from "@/utils/services/medical";
@@ -59,8 +60,15 @@ const PatientProfilePage = async (props: ParamsProps) => {
   }
 
   const id = patientId === "self" ? userId : patientId;
+  const isStaff = role === "admin" || role === "doctor" || role === "nurse";
+  const canViewInvoices =
+    role === "admin" || role === "cashier" || role === "patient";
+
   if (role === "patient" && id !== userId) {
     redirect("/patient/self");
+  }
+  if (!isStaff && !(role === "patient" && id === userId)) {
+    redirect(getRoleHomePath(role));
   }
   if (!id) {
     notFound();
@@ -76,8 +84,7 @@ const PatientProfilePage = async (props: ParamsProps) => {
   }
 
   const patientName = `${data.first_name} ${data.last_name}`;
-  const isStaff = role === "admin" || role === "doctor" || role === "nurse";
-  const ageSex = `${calculateAge(data.date_of_birth)}${data.gender?.[0] ?? ""}`;
+  const ageSex = `${calculateAge(data.date_of_birth)}${data.gender?.[0] ? ` · ${data.gender[0]}` : ""}`;
 
   const structuredRx = clinicalOverview.structuredPrescriptions ?? [];
   const structuredLabs = clinicalOverview.structuredLabs ?? [];
@@ -149,7 +156,8 @@ const PatientProfilePage = async (props: ParamsProps) => {
             id: "invoices",
             label: "Invoices",
             href: "?category=invoices",
-            count: invoices.length || undefined,
+            count: canViewInvoices ? invoices.length || undefined : undefined,
+            disabled: !canViewInvoices,
             icon: <Receipt className="h-4 w-4" />,
           },
         ]}
@@ -397,7 +405,7 @@ const PatientProfilePage = async (props: ParamsProps) => {
         </BentoPanel>
       ) : null}
 
-      {activeTab === "invoices" ? (
+      {activeTab === "invoices" && canViewInvoices ? (
         <BentoPanel
           title="Patient Invoices & e-SOA History"
           subtitle="Billing records denominated in Philippine Peso (₱)"

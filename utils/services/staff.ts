@@ -172,7 +172,11 @@ export async function getNurseIntakeStationData() {
             take: 1,
           },
         },
-        orderBy: [{ priority_score: "desc" }, { appointment_date: "asc" }],
+        orderBy: [
+          { priority_level: "desc" },
+          { priority_score: "desc" },
+          { appointment_date: "asc" },
+        ],
         take: 30,
       }),
       db.doctor.findMany({

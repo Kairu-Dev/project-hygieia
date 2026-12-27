@@ -93,4 +93,44 @@ describe("IntakeVitalsStation", () => {
       );
     });
   });
+
+  it("resets form across patients and preserves omitted optional SpO2/RR as undefined", async () => {
+    const secondItem: NurseQueueItem = {
+      ...sampleNurseItem,
+      id: 23,
+      patient: { ...sampleNurseItem.patient, id: "pat-3", first_name: "Andres" },
+    };
+    render(<IntakeVitalsStation items={[sampleNurseItem, secondItem]} />);
+
+    const buttons = screen.getAllByRole("button", { name: /Quick Vitals/i });
+    fireEvent.click(buttons[0]);
+    fireEvent.change(screen.getByLabelText(/Systolic/i), {
+      target: { value: "155" },
+    });
+
+    fireEvent.click(buttons[1]);
+    expect((screen.getByLabelText(/Systolic/i) as HTMLInputElement).value).toBe(
+      "120"
+    );
+
+    fireEvent.change(screen.getByLabelText(/SpO2/i), {
+      target: { value: "" },
+    });
+    fireEvent.change(screen.getByLabelText(/Resp Rate/i), {
+      target: { value: "" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Save Vitals/i }));
+
+    await waitFor(() => {
+      expect(mockAddVitalSigns).toHaveBeenCalledWith(
+        expect.objectContaining({
+          patient_id: "pat-3",
+          oxygen_saturation: undefined,
+          respiratory_rate: undefined,
+        }),
+        "23",
+        "doc-1"
+      );
+    });
+  });
 });
