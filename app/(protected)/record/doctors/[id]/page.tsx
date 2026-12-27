@@ -9,10 +9,15 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import React from 'react'
 
-import { BsCalendarDateFill, BsPersonWorkspace } from "react-icons/bs";
-import { FaBriefcaseMedical, FaCalendarDays } from "react-icons/fa6";
-import { IoTimeSharp } from "react-icons/io5";
-import { MdEmail, MdOutlineLocalPhone } from "react-icons/md";
+import {
+  Briefcase,
+  Calendar,
+  CalendarDots,
+  Clock,
+  Envelope,
+  FirstAidKit,
+  Phone,
+} from "@phosphor-icons/react/dist/ssr";
 
 const DoctorProfile = async(props: {params: Promise <{id: string}>}) => {
     const params = await props.params;
@@ -54,19 +59,19 @@ const DoctorProfile = async(props: {params: Promise <{id: string}>}) => {
 
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <div className="flex items-center justify-center gap-2 text-foreground sm:justify-start">
-                      <FaBriefcaseMedical className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                      <FirstAidKit className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
                       <span className="truncate capitalize">{data?.specialization}</span>
                     </div>
                     <div className="flex items-center justify-center gap-2 text-foreground sm:justify-start">
-                      <BsPersonWorkspace className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                      <Briefcase className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
                       <span className="truncate capitalize">{data?.type}</span>
                     </div>
                     <div className="flex items-center justify-center gap-2 text-muted-foreground sm:col-span-2 sm:justify-start">
-                      <MdEmail className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      <Envelope className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                       <span className="break-all text-xs sm:text-sm">{data?.email}</span>
                     </div>
                     <div className="flex items-center justify-center gap-2 text-muted-foreground sm:col-span-2 sm:justify-start">
-                      <MdOutlineLocalPhone className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      <Phone className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                       <span className="font-clinical text-xs sm:text-sm">{data?.phone}</span>
                     </div>
                   </div>
@@ -77,22 +82,22 @@ const DoctorProfile = async(props: {params: Promise <{id: string}>}) => {
 
           <div className="grid grid-cols-2 gap-3 lg:col-span-5">
             <div className="flex flex-col items-center justify-center gap-1 rounded-lg border border-border bg-card p-4 text-center">
-              <FaBriefcaseMedical className="h-4 w-4 text-primary" aria-hidden="true" />
+              <FirstAidKit className="h-4 w-4 text-primary" aria-hidden="true" />
               <p className="font-clinical text-xl font-semibold text-foreground">{totalAppointment}</p>
               <span className="text-xs text-muted-foreground">Appointments</span>
             </div>
             <div className="flex flex-col items-center justify-center gap-1 rounded-lg border border-border bg-card p-4 text-center">
-              <FaCalendarDays className="h-4 w-4 text-primary" aria-hidden="true" />
+              <CalendarDots className="h-4 w-4 text-primary" aria-hidden="true" />
               <p className="font-clinical text-xl font-semibold text-foreground">{data?.working_days?.length}</p>
               <span className="text-xs text-muted-foreground">Working Days</span>
             </div>
             <div className="flex flex-col items-center justify-center gap-1 rounded-lg border border-border bg-card p-4 text-center">
-              <IoTimeSharp className="h-4 w-4 text-primary" aria-hidden="true" />
+              <Clock className="h-4 w-4 text-primary" aria-hidden="true" />
               <p className="font-clinical text-sm font-semibold text-foreground">{availableDays({ data: data.working_days })}</p>
               <span className="text-xs text-muted-foreground">Working Hours</span>
             </div>
             <div className="flex flex-col items-center justify-center gap-1 rounded-lg border border-border bg-card p-4 text-center">
-              <BsCalendarDateFill className="h-4 w-4 text-primary" aria-hidden="true" />
+              <Calendar className="h-4 w-4 text-primary" weight="fill" aria-hidden="true" />
               <p className="font-clinical text-sm font-semibold text-foreground">{format(data?.created_at, 'yyyy-MM-dd')}</p>
               <span className="text-xs text-muted-foreground">Join Date</span>
             </div>

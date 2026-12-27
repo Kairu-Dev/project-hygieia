@@ -73,7 +73,7 @@ export const PaymentsContainer = async ({
           {format(item?.bill_date, "MMM d, yyyy")}
         </td>
         <td className="hidden whitespace-nowrap py-3 pr-3 font-clinical text-xs text-muted-foreground md:table-cell">
-          {format(item?.payment_date, "MMM d, yyyy")}
+          {item?.payment_date ? format(item.payment_date, "MMM d, yyyy") : "Unpaid"}
         </td>
         <td className="whitespace-nowrap py-3 pr-3 font-clinical text-xs font-medium text-foreground">
           ₱{item?.total_amount.toFixed(2)}

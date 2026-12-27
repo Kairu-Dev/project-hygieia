@@ -18,8 +18,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { appointmentAction } from "@/app/actions/appointment";
 
-import {GiConfirmed} from "react-icons/gi";
-import {MdCancel} from "react-icons/md";
+import { CheckCircle, XCircle } from "@phosphor-icons/react";
 
 
 interface ActionsProps {
@@ -98,11 +97,11 @@ export const AppointmentActionDialog = ({
           <DialogTitle className="flex flex-col items-center gap-3">
             {type === "approve" ? (
               <div className="rounded-full bg-status-success-subtle p-3 text-status-success-foreground">
-                <GiConfirmed className="h-7 w-7" aria-hidden="true" />
+                <CheckCircle className="h-7 w-7" weight="duotone" aria-hidden="true" />
               </div>
             ) : (
               <div className="rounded-full bg-status-danger-subtle p-3 text-status-danger-foreground">
-                <MdCancel className="h-7 w-7" aria-hidden="true" />
+                <XCircle className="h-7 w-7" weight="duotone" aria-hidden="true" />
               </div>
             )}
             <span className="text-lg font-semibold text-foreground">

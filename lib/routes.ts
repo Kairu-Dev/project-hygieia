@@ -8,6 +8,8 @@ export const routeAccess: RouteAccessProps = {
   "/patient(.*)": ["patient", "admin", "doctor", "nurse"],
   "/doctor(.*)": ["doctor"],
   "/nurse(.*)": ["nurse", "admin"],
+  "/lab_technician(.*)": ["lab_technician", "admin"],
+  "/cashier(.*)": ["cashier", "admin"],
   "/staff(.*)": ["nurse", "lab_technician", "cashier"],
   "/system-settings(.*)": ["admin", "doctor"],
   "/record/users": ["admin"],
@@ -35,8 +37,8 @@ const ROLE_HOME_PATHS: Record<string, string> = {
   doctor: "/doctor",
   nurse: "/nurse",
   patient: "/patient",
-  lab_technician: "/record/medical-records",
-  cashier: "/record/billing",
+  lab_technician: "/lab_technician",
+  cashier: "/cashier",
   "sign-in": "/sign-in",
 };
 

@@ -55,8 +55,11 @@ describe("bounded dashboard statistics queries", () => {
     expect(res.appointmentCounts).toEqual({
       PENDING: 100,
       SCHEDULED: 0,
+      CHECKED_IN: 0,
+      IN_CONSULTATION: 0,
       COMPLETED: 900,
       CANCELLED: 0,
+      NO_SHOW: 0,
     });
     expect(mockDb.appointment.groupBy).toHaveBeenCalledWith({
       by: ["status"],

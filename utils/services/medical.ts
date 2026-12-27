@@ -284,7 +284,7 @@ export const getPatientClinicalOverview = async (
   const labs: LabIndicatorInput[] = recentLabs.map((lab) => ({
     id: lab.id,
     name: lab.services?.service_name ?? "Lab Panel",
-    result: lab.result,
+    result: lab.result ?? "",
     status: lab.status,
     test_date: lab.test_date,
     notes: lab.notes,
