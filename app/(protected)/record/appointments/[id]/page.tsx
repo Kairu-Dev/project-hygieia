@@ -84,13 +84,15 @@ const AppointmentDetailsPage = async ({
 
   const canViewClinicalOverview =
     role === "admin" || role === "doctor" || role === "nurse" || role === "patient";
+  const canViewVitals = canViewClinicalOverview;
+  const canViewHistory = canViewClinicalOverview;
   const canViewDiagnosis = role === "admin" || role === "doctor";
   const canViewBilling = role !== "nurse";
   const patientName = data.patient
     ? `${data.patient.first_name} ${data.patient.last_name}`
     : "Patient";
   const ageSex = data.patient
-    ? `${calculateAge(data.patient.date_of_birth)}${data.patient.gender?.[0] ?? ""}`
+    ? `${calculateAge(data.patient.date_of_birth)}${data.patient.gender?.[0] ? ` · ${data.patient.gender[0]}` : ""}`
     : undefined;
 
   const clinicalOverview =
@@ -138,13 +140,14 @@ const AppointmentDetailsPage = async ({
             id: "vitals",
             label: "Vitals",
             href: "?category=vitals",
+            disabled: !canViewVitals,
             icon: <Heartbeat className="h-4 w-4" />,
           },
           {
             id: "diagnosis",
             label: "Diagnosis",
             href: "?category=diagnosis",
-            disabled: !canViewDiagnosis && role !== "nurse" && role !== "patient",
+            disabled: !canViewHistory,
             icon: <Stethoscope className="h-4 w-4" />,
           },
           {
@@ -189,7 +192,7 @@ const AppointmentDetailsPage = async ({
             </>
           ) : null}
 
-          {activeTab === "vitals" ? (
+          {activeTab === "vitals" && canViewVitals ? (
             <>
               <VitalSigns
                 id={id}
@@ -200,7 +203,7 @@ const AppointmentDetailsPage = async ({
             </>
           ) : null}
 
-          {activeTab === "diagnosis" ? (
+          {activeTab === "diagnosis" && canViewHistory ? (
             <>
               {canViewDiagnosis ? (
                 <DiagnosisContainer

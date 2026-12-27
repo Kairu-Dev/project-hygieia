@@ -100,10 +100,9 @@ const NurseDashboard = async () => {
           >
             {intake.onDutyDoctors.length > 0 ? (
               intake.onDutyDoctors.map((doc) => (
-                <Link
+                <div
                   key={doc.id}
-                  href={`/record/doctors/${doc.id}`}
-                  className="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-surface-subtle/60"
+                  className="flex items-center justify-between gap-3 px-5 py-3"
                 >
                   <UserCell
                     name={doc.name}
@@ -115,7 +114,7 @@ const NurseDashboard = async () => {
                   <StatusBadge variant="scrub-doctor">
                     {doc.availability_status || "AVAILABLE"}
                   </StatusBadge>
-                </Link>
+                </div>
               ))
             ) : (
               <div className="p-5">

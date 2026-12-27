@@ -201,7 +201,11 @@ export async function getAdminCommandData() {
           doctor: { select: { name: true, department: true } },
           patient: { select: { first_name: true, last_name: true } },
         },
-        orderBy: [{ priority_score: "desc" }, { appointment_date: "asc" }],
+        orderBy: [
+          { priority_level: "desc" },
+          { priority_score: "desc" },
+          { appointment_date: "asc" },
+        ],
         take: 100,
       }),
       db.payment.count({

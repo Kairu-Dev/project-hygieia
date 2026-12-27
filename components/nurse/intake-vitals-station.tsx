@@ -14,6 +14,7 @@ import {
   appointmentAction,
   overrideAppointmentPriority,
 } from "@/app/actions/appointment";
+import { normalizeAllergies } from "@/components/clinical/allergy-conflict-banner";
 import { EmptyState, StatusBadge, UserCell } from "@/components/primitives";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -155,11 +156,7 @@ export function IntakeVitalsStation({ items }: { items: NurseQueueItem[] }) {
     setBusyId(item.id);
     try {
       const res = await addVitalSigns(
-        {
-          ...parsed.data,
-          respiratory_rate: parsed.data.respiratory_rate ?? 16,
-          oxygen_saturation: parsed.data.oxygen_saturation ?? 98,
-        } as never,
+        parsed.data,
         String(item.id),
         item.doctor.id
       );
@@ -190,12 +187,7 @@ export function IntakeVitalsStation({ items }: { items: NurseQueueItem[] }) {
       {items.map((item) => {
         const latestVital = item.medical[0]?.vital_signs[0] ?? null;
         const isExpanded = expandedId === item.id;
-        const hasAllergy = Boolean(
-          item.patient.allergies &&
-            !["none", "nka", "nkda", ""].includes(
-              item.patient.allergies.trim().toLowerCase()
-            )
-        );
+        const hasAllergy = Boolean(normalizeAllergies(item.patient.allergies));
 
         return (
           <div key={item.id} className="space-y-3 px-5 py-4">
@@ -263,6 +255,7 @@ export function IntakeVitalsStation({ items }: { items: NurseQueueItem[] }) {
                   variant={isExpanded ? "secondary" : "default"}
                   onClick={() => {
                     setFormError(null);
+                    setForm(DEFAULT_VITALS);
                     setExpandedId(isExpanded ? null : item.id);
                   }}
                 >
@@ -425,7 +418,11 @@ export function IntakeVitalsStation({ items }: { items: NurseQueueItem[] }) {
                     type="button"
                     size="sm"
                     variant="outline"
-                    onClick={() => setExpandedId(null)}
+                    onClick={() => {
+                      setFormError(null);
+                      setForm(DEFAULT_VITALS);
+                      setExpandedId(null);
+                    }}
                   >
                     Cancel
                   </Button>

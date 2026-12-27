@@ -25,7 +25,6 @@ import {
 const DoctorProfile = async (props: { params: Promise<{ id: string }> }) => {
   const params = await props.params;
   const { data, totalAppointment } = await getDoctorById(params?.id);
-  /* eslint-disable */
 
   if (!data) notFound();
 

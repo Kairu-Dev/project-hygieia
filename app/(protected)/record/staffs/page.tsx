@@ -41,7 +41,6 @@ const StaffList = async (props: SearchParamsProps) => {
   const searchParams = await props.searchParams;
   const page = searchParams?.p || ('1' as string);
   const searchQuery = searchParams?.q || ('' as string);
-  /* eslint-disable */
 
   const { data, totalPages, totalRecords, currentPage } = await getAllStaff({
     page,

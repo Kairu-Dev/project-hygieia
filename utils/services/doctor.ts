@@ -313,6 +313,7 @@ export async function getDoctorShiftCockpitData(doctorId: string) {
             },
           },
           orderBy: [
+            { priority_level: "desc" },
             { priority_score: "desc" },
             { appointment_date: "asc" },
           ],

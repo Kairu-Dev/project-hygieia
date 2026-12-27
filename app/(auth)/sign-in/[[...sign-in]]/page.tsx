@@ -547,34 +547,6 @@ const SignInPage = () => {
           </div>
         </div>
       </div>
-
-      <div className="hidden lg:flex lg:w-1/2 flex-col justify-between border-l border-border bg-surface-subtle p-12">
-        <Link href="/" className="flex items-center gap-2.5">
-          <span className="flex size-9 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <Activity className="size-5" aria-hidden="true" />
-          </span>
-          <span className="text-lg font-semibold tracking-tight text-foreground">
-            Project Hygieia
-          </span>
-        </Link>
-
-        <div className="max-w-md space-y-4">
-          <p className="font-clinical text-xs font-medium uppercase tracking-wider text-primary">
-            Clinical Operations Platform
-          </p>
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground">
-            Built for clear clinical handoffs across every shift.
-          </h1>
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            Access patient queues, vital signs, diagnoses, referrals, and billing
-            with role-scoped permissions and daylight or night-shift visibility.
-          </p>
-        </div>
-
-        <p className="text-xs text-muted-foreground">
-          © {new Date().getFullYear()} Project Hygieia IHMS
-        </p>
-      </div>
     </div>
   );
 };

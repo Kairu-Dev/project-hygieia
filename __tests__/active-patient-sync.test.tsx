@@ -53,6 +53,25 @@ describe("ActivePatientSync", () => {
 
     expect(screen.getByTestId("active-patient").textContent).toBe("none");
   });
+
+  it("normalizes non-allergy values like None and NKDA to null in context", () => {
+    render(
+      <ActivePatientProvider>
+        <ActivePatientProbe />
+        <ActivePatientSync
+          id="pat-456"
+          fullName="Juan Dela Cruz"
+          mrn="MRN-0099"
+          ageSex="41 · M"
+          allergies="No Known Allergies"
+        />
+      </ActivePatientProvider>
+    );
+
+    expect(screen.getByTestId("active-patient").textContent).toBe(
+      "Juan Dela Cruz|MRN-0099|"
+    );
+  });
 });
 
 describe("AllergyConflictBanner", () => {

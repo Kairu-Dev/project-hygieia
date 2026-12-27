@@ -49,6 +49,27 @@ describe("phase-3b clinical validation guardrails", () => {
     ).toBe(false);
   });
 
+  it("treats empty strings on optional numeric fields as undefined instead of 0", () => {
+    const parsedVitals = VitalSignsSchema.safeParse({
+      ...validVitals,
+      respiratory_rate: "",
+      oxygen_saturation: "",
+    });
+    expect(parsedVitals.success).toBe(true);
+    if (parsedVitals.success) {
+      expect(parsedVitals.data.respiratory_rate).toBeUndefined();
+      expect(parsedVitals.data.oxygen_saturation).toBeUndefined();
+    }
+
+    const parsedLab = LabTestOrderSchema.safeParse({
+      record_id: 5,
+      service_id: 2,
+      norm_min: "",
+      norm_max: "",
+    });
+    expect(parsedLab.success).toBe(true);
+  });
+
   it("validates triage priority override reason", () => {
     expect(
       TriageOverrideSchema.safeParse({
